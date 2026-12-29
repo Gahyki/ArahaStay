@@ -1,0 +1,104 @@
+import type { HotelSettings, Occupancy, Stay } from "@gahyki/thehotel";
+import { type FieldIssue, isHotelError, TIER_KINDS, type TierKind } from "@gahyki/thehotel/client";
+import { assertBookableStay, parseStay } from "@gahyki/thehotel/dates";
+
+// The stay in a URL, shared by search, the property page and booking:
+// ?checkIn=YYYY-MM-DD&checkOut=YYYY-MM-DD&guests=N&rooms=N&tier=<tier class>
+export const STAY_PARAMS = ["checkIn", "checkOut", "guests", "rooms", "tier"] as const;
+export type StayParam = (typeof STAY_PARAMS)[number];
+
+export interface StayQuery {
+  /** Null until the guest picks dates. */
+  stay: Stay | null;
+  guests: number;
+  rooms: number;
+  /** The lowest tier class to show; null for every tier. */
+  tier: TierKind | null;
+}
+
+export const DEFAULT_STAY_QUERY: StayQuery = { stay: null, guests: 2, rooms: 1, tier: null };
+
+export interface StayQueryContext {
+  /** The server's clock, never the browser's: "today" is in Asia/Tokyo. */
+  now: Date;
+  settings: Pick<HotelSettings, "maxStayNights" | "bookingHorizonDays" | "maxRoomsPerHold">;
+}
+
+/** Each issue's path is the URL parameter to show the error on. Invalid values fall back to the defaults. */
+export interface ReadStayQuery {
+  query: StayQuery;
+  issues: FieldIssue[];
+}
+
+type ParamSource = URLSearchParams | Readonly<Record<string, string | string[] | undefined>>;
+
+export function readStayQuery(source: ParamSource, context: StayQueryContext): ReadStayQuery {
+  const param = (name: StayParam) => first(source instanceof URLSearchParams ? source.get(name) : source[name]);
+  const issues: FieldIssue[] = [];
+  const query = { ...DEFAULT_STAY_QUERY };
+
+  const checkIn = param("checkIn");
+  const checkOut = param("checkOut");
+  if (checkIn !== null || checkOut !== null) {
+    try {
+      const stay = parseStay({ checkIn, checkOut });
+      assertBookableStay(stay, context);
+      query.stay = stay;
+    } catch (error) {
+      if (!isHotelError(error)) throw error;
+      issues.push(...(error.details.issues ?? []));
+    }
+  }
+
+  const guests = count(param("guests"));
+  const rooms = count(param("rooms"));
+  if (guests === undefined) issues.push({ path: "guests", code: "OCCUPANCY_INVALID" });
+  else if (guests !== null) query.guests = guests;
+  if (rooms === undefined || (rooms !== null && rooms > context.settings.maxRoomsPerHold)) {
+    issues.push({ path: "rooms", code: "OCCUPANCY_INVALID" });
+  } else if (rooms !== null) query.rooms = rooms;
+  if (query.rooms > query.guests) {
+    issues.push({ path: "rooms", code: "OCCUPANCY_INVALID" });
+    query.rooms = Math.min(DEFAULT_STAY_QUERY.rooms, query.guests);
+  }
+
+  const tier = param("tier");
+  if (tier !== null) {
+    if (isTierKind(tier)) query.tier = tier;
+    else issues.push({ path: "tier", code: "VALIDATION_FAILED" });
+  }
+
+  return { query, issues };
+}
+
+export function writeStayQuery(query: StayQuery): URLSearchParams {
+  const params = new URLSearchParams();
+  if (query.stay) {
+    params.set("checkIn", query.stay.checkIn);
+    params.set("checkOut", query.stay.checkOut);
+  }
+  params.set("guests", String(query.guests));
+  params.set("rooms", String(query.rooms));
+  if (query.tier) params.set("tier", query.tier);
+  return params;
+}
+
+/** TheHotel's occupancy for the URL's guests: the site does not ask for children separately. */
+export function occupancyOf(query: Pick<StayQuery, "guests" | "rooms">): Occupancy {
+  return { adults: query.guests, children: 0, rooms: query.rooms };
+}
+
+function first(value: string | string[] | null | undefined): string | null {
+  const one = Array.isArray(value) ? value[0] : value;
+  return one === undefined || one === null || one === "" ? null : one;
+}
+
+// null: absent; undefined: present but not a whole number from 1 to 999.
+function count(value: string | null): number | null | undefined {
+  if (value === null) return null;
+  return /^[1-9]\d{0,2}$/.test(value) ? Number(value) : undefined;
+}
+
+function isTierKind(value: string): value is TierKind {
+  return (TIER_KINDS as readonly string[]).includes(value);
+}

@@ -388,6 +388,12 @@ for kind in identities tags; do
     }' >> "$findings"
 done
 
+# A lockfile's words are npm package names (the Prisma CLI needs is-wsl, for one), not this
+# machine's setup; where its packages come from is checked above.
+grep -v -E '^([^:]*/)?package-lock\.json( \(an older version, blob [0-9a-f]+\))?:[0-9]+: disk or OS setup$' \
+  "$findings" > "$work/kept"
+mv "$work/kept" "$findings"
+
 if [ -s "$findings" ]; then
   # A file whose name fails a rule is named by a stand-in, so the matched text never shows.
   sort -u "$findings" | awk '

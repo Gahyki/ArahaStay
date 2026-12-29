@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["sin1"],
+  "schedules": {
+    "hotel-jobs": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/jobs",
+      "requestMethod": "POST"
+    }
+  }
+}

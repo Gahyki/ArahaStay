@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { photos } from "@/lib/photos";
-import { messageAreas } from "./messages";
+import { messageAreas, serverMessageAreas } from "./messages";
 import { routing } from "./routing";
 
 type Tree = { [key: string]: string | Tree };
@@ -19,7 +19,7 @@ function flatten(tree: Tree, prefix = ""): Record<string, string> {
 
 const args = (text: string) => [...text.matchAll(/\{(\w+)/g)].map((m) => m[1]).sort();
 
-describe.each(messageAreas)("messages/<locale>/%s.json", (area) => {
+describe.each([...messageAreas, ...serverMessageAreas])("messages/<locale>/%s.json", (area) => {
   const english = flatten(read("en", area));
 
   it.each(routing.locales)("%s has every English key, filled, with the same placeholders", (locale) => {

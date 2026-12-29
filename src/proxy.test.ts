@@ -46,4 +46,11 @@ describe("content security policy", () => {
     expect(policy).toContain("frame-ancestors 'none'");
     expect(policy).toContain("object-src 'none'");
   });
+
+  it("allows map tiles only as images from the tile host", () => {
+    const policy = proxy(request("/en")).headers.get("content-security-policy") ?? "";
+    const directive = (name: string) => policy.split("; ").find((d) => d.startsWith(`${name} `)) ?? "";
+    expect(directive("img-src")).toBe("img-src 'self' data: https://tile.openstreetmap.org");
+    expect(directive("connect-src")).toBe("connect-src 'self'");
+  });
 });

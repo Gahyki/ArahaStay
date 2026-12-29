@@ -1,8 +1,14 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 // Runs against a production server: `npm run build` first. E2E_BASE_URL points at a server you started yourself.
 const port = process.env.E2E_PORT ?? "3100";
 const baseURL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${port}`;
+
+// The server gets DATABASE_URL from the environment: a migrated and seeded database (`npm run seed`).
+// It runs with the mock payment force switch, one-minute holds and emails written to E2E_MAIL_DIR.
+export const e2eMailDir = process.env.E2E_MAIL_DIR ?? join(tmpdir(), "arahastay-e2e-mail");
 
 export default defineConfig({
   testDir: "e2e",
@@ -17,5 +23,16 @@ export default defineConfig({
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined
-    : { command: "npm run start", env: { PORT: port }, url: `${baseURL}/en`, reuseExistingServer: !process.env.CI },
+    : {
+        command: "npm run start",
+        env: {
+          PORT: port,
+          MOCK_PAYMENT_CONTROLS: "1",
+          HOTEL_HOLD_MINUTES: "1",
+          MAIL_TRANSPORT: "file",
+          MAIL_DIR: e2eMailDir,
+        },
+        url: `${baseURL}/en`,
+        reuseExistingServer: !process.env.CI,
+      },
 });

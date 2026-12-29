@@ -1,8 +1,12 @@
 import type { Locale } from "./routing";
 
 // One file per area under messages/<locale>/, so parallel sections never edit the same file.
-export const messageAreas = ["common", "photos", "home", "search", "booking", "admin"] as const;
+// These areas reach the browser through NextIntlClientProvider.
+export const messageAreas = ["common", "photos", "home", "search", "stays", "booking", "admin"] as const;
 export type MessageArea = (typeof messageAreas)[number];
+
+// Read only by server code (src/email), never sent to browsers.
+export const serverMessageAreas = ["email"] as const;
 
 export async function loadMessages(locale: Locale): Promise<Record<MessageArea, Record<string, unknown>>> {
   const entries = await Promise.all(

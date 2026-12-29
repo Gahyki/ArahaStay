@@ -1,0 +1,34 @@
+{
+  "brand": "Araha Stay",
+  "skipToContent": "본문으로 건너뛰기",
+  "bookDirect": "공식 사이트 직접 예약 · 최저가",
+  "language": {
+    "label": "언어",
+    "current": "언어: {name}"
+  },
+  "price": {
+    "taxIncluded": "세금 포함",
+    "perNight": "1박 기준",
+    "total": "총액"
+  },
+  "footer": {
+    "tagline": "오키나와 차탄의 넓은 아파트형 숙소.",
+    "pricesNote": "모든 요금은 일본 엔화 기준이며 세금이 포함되어 있습니다.",
+    "photoCredits": "사진 출처",
+    "copyright": "© {year} Araha Stay"
+  },
+  "notFound": {
+    "title": "페이지를 찾을 수 없습니다",
+    "body": "페이지가 없거나 다른 곳으로 이동했습니다.",
+    "back": "홈으로 돌아가기"
+  },
+  "credits": {
+    "title": "사진 출처",
+    "intro": "이 사이트에 사용된 사진과 각 사진의 라이선스입니다.",
+    "by": "사진: {name}",
+    "source": "출처",
+    "license": "라이선스",
+    "changes": "웹용으로 크기를 줄이고 압축했습니다.",
+    "publicDomain": "퍼블릭 도메인"
+  }
+}

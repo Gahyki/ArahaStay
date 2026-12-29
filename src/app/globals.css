@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+/* Design tokens. Only these colors exist: Tailwind's default palette is removed so every page stays on-brand.
+   Contrast pairs are checked in src/lib/contrast.test.ts; see docs/ui.md. */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+
+  /* Natural light and warm sand */
+  --color-sand-50: #fbf8f3;
+  --color-sand-100: #f4ecdf;
+  --color-sand-200: #e9dac1;
+  --color-sand-700: #5e4a33;
+
+  /* Soft turquoise: 50-300 for surfaces and decoration only, 700+ for text and buttons */
+  --color-lagoon-50: #e6f6f4;
+  --color-lagoon-100: #cdefec;
+  --color-lagoon-300: #7fd3cf;
+  --color-lagoon-700: #0e716d;
+  --color-lagoon-800: #0a5c59;
+  --color-lagoon-900: #083f3d;
+
+  /* Text and lines */
+  --color-ink-900: #1d2b2f;
+  --color-ink-600: #4b5b60;
+  --color-ink-400: #76878b;
+
+  /* Urgency (truthful scarcity only) */
+  --color-coral-50: #fdebe3;
+  --color-coral-700: #a2401f;
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+
+  --shadow-soft: 0 1px 2px rgb(29 43 47 / 0.06), 0 8px 24px rgb(29 43 47 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(29 43 47 / 0.08), 0 16px 40px rgb(29 43 47 / 0.14);
+}
+
+/* System fonts per locale: zero font bytes, no swap, and each language's own Han forms (see docs/ui.md).
+   The lang attribute also makes the browser's own fallback pick the regional font. */
+@layer base {
+  html {
+    background-color: var(--color-sand-50);
+    color: var(--color-ink-900);
+    -webkit-text-size-adjust: 100%;
+    --color-focus: var(--color-lagoon-900);
+  }
+
+  [lang="ja"] {
+    font-family:
+      ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans",
+      "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", Meiryo, "Noto Sans JP", "Noto Sans CJK JP",
+      "Source Han Sans JP", sans-serif;
+    line-break: strict;
+  }
+  [lang="zh-CN"] {
+    font-family:
+      ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+      "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+  }
+  [lang="zh-TW"] {
+    font-family:
+      ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei UI",
+      "Microsoft JhengHei", "Noto Sans TC", "Noto Sans CJK TC", "Source Han Sans TC", sans-serif;
+  }
+  [lang="ko"] {
+    font-family:
+      ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic",
+      "Noto Sans KR", "Noto Sans CJK KR", "Source Han Sans KR", sans-serif;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  html:is([lang="ja"], [lang="zh-CN"], [lang="zh-TW"], [lang="ko"]) body {
+    line-height: 1.75;
+  }
+  html:is([lang="ja"], [lang="zh-CN"], [lang="zh-TW"]) {
+    text-autospace: normal;
+  }
+  html[lang="ja"] :is(h1, h2, h3) {
+    word-break: auto-phrase;
+  }
+
+  /* One visible focus style everywhere; .on-dark flips it for photos and dark bands. */
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .on-dark {
+    --color-focus: var(--color-white);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@utility texture-wood {
+  background-image: url("/textures/wood-grain.svg");
+  background-size: 640px auto;
+}
+
+/* Room for the mobile bottom bar so it never covers the end of a page. */
+@utility pb-bottom-bar {
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+/* A page's own bottom bar replaces the layout's default one. */
+body:has([data-bottom-bar="page"]) [data-bottom-bar="default"] {
+  display: none;
+}

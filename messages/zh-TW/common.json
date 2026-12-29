@@ -1,0 +1,34 @@
+{
+  "brand": "Araha Stay",
+  "skipToContent": "跳至主要內容",
+  "bookDirect": "官網直訂 · 價格最優",
+  "language": {
+    "label": "語言",
+    "current": "語言：{name}"
+  },
+  "price": {
+    "taxIncluded": "含稅",
+    "perNight": "每晚",
+    "total": "總價"
+  },
+  "footer": {
+    "tagline": "沖繩北谷的寬敞公寓式住宿。",
+    "pricesNote": "所有價格均以日圓計價，並已含稅。",
+    "photoCredits": "圖片來源",
+    "copyright": "© {year} Araha Stay"
+  },
+  "notFound": {
+    "title": "找不到頁面",
+    "body": "此頁面不存在或已移動。",
+    "back": "返回首頁"
+  },
+  "credits": {
+    "title": "圖片來源",
+    "intro": "本網站使用的圖片及其各自的授權條款。",
+    "by": "攝影：{name}",
+    "source": "來源",
+    "license": "授權條款",
+    "changes": "已為網頁調整尺寸並壓縮。",
+    "publicDomain": "公有領域"
+  }
+}

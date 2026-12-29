@@ -1,0 +1,34 @@
+{
+  "brand": "Araha Stay",
+  "skipToContent": "Skip to main content",
+  "bookDirect": "Book direct – best rate",
+  "language": {
+    "label": "Language",
+    "current": "Language: {name}"
+  },
+  "price": {
+    "taxIncluded": "tax incl.",
+    "perNight": "per night",
+    "total": "total"
+  },
+  "footer": {
+    "tagline": "Spacious apartment stays in Chatan, Okinawa.",
+    "pricesNote": "All prices are in Japanese yen and include tax.",
+    "photoCredits": "Photo credits",
+    "copyright": "© {year} Araha Stay"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This page doesn't exist or has moved.",
+    "back": "Back to home"
+  },
+  "credits": {
+    "title": "Photo credits",
+    "intro": "The photos on this site and the license each one is used under.",
+    "by": "Photo by {name}",
+    "source": "Source",
+    "license": "License",
+    "changes": "Resized and compressed for the web.",
+    "publicDomain": "Public domain"
+  }
+}

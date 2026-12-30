@@ -70,3 +70,56 @@ jobs:
             test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  # The property's own photos never reach git, so this job builds with stand-ins for every photo the plan names
+  # (scripts/photos/fixture.ts) and runs e2e/photos against them: the slots and the hero's scrim.
+  own-photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Import stand-in photos
+        run: |
+          node scripts/photos/fixture.ts "$RUNNER_TEMP/originals"
+          npm run photos:import -- "$RUNNER_TEMP/originals"
+      - name: Start Postgres
+        run: |
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          docker run -d --name ci-postgres -e POSTGRES_PASSWORD="$password" -p 127.0.0.1:5432:5432 \
+            --health-cmd "pg_isready -U postgres -h 127.0.0.1" --health-interval 2s --health-retries 30 \
+            postgres:17-alpine
+          for _ in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' ci-postgres)" = healthy ] && break
+            sleep 1
+          done
+          docker exec ci-postgres createdb -U postgres arahastay
+          echo "DATABASE_URL=postgres://postgres:$password@127.0.0.1:5432/arahastay" >> "$GITHUB_ENV"
+      - run: npm run build
+      # The manifest is bundled into whatever imports it; only server code may.
+      - name: No own-photo manifest in the browser's files
+        run: |
+          if grep -rlF /photos/site/ .next/static; then
+            echo "the own-photo manifest reached the browser's files"
+            exit 1
+          fi
+      - run: npm run db:migrate
+      - run: npm run seed
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test e2e/photos
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-report-own-photos
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore

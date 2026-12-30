@@ -2,9 +2,11 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { IsoDate } from "@gahyki/thehotel";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parseSitePhotos } from "../../src/lib/site-photos/manifest.ts";
+import { buildSeed } from "../../src/seed/build.ts";
 import { t } from "../../src/seed/text.ts";
 import { buildSitePhotos } from "./build.ts";
 import { plan as ownPlan, type PhotoPlan } from "./plan.ts";
@@ -88,5 +90,20 @@ describe("photos:import", () => {
         properties: ownPlan.properties,
       }),
     ).not.toThrow();
+  });
+
+  // A slot that names no seeded property or room type would quietly keep its placeholder.
+  it("has a plan whose properties and room type codes are the seed's", () => {
+    const seed = buildSeed("2026-12-30" as IsoDate);
+    const planned = Object.entries(ownPlan.properties).flatMap(([slug, slots]) => [
+      slug,
+      ...Object.keys(slots.rooms).map((code) => `${slug} ${code}`),
+    ]);
+    const seeded = seed.properties.flatMap(({ property, roomTypes }) => [
+      property.slug,
+      ...roomTypes.map((room) => `${property.slug} ${room.code}`),
+    ]);
+    expect(planned.length).toBeGreaterThan(1);
+    expect(planned.filter((slot) => !seeded.includes(slot))).toEqual([]);
   });
 });

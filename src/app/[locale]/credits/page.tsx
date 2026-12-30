@@ -19,7 +19,7 @@ export default function CreditsPage() {
   return (
     <Container className="py-12 md:py-16">
       <h1 className="text-3xl font-bold">{t("title")}</h1>
-      {/* The property's own photos need no credit; the placeholders below keep theirs. */}
+      {/* The property's own photos are its own or used with permission; the placeholders below keep their credits. */}
       <p className="mt-3 max-w-2xl text-ink-600">
         {joinSentences(locale, t(sitePhotos.all.length > 0 ? "ownPhotos" : "intro"), t("changes"))}
       </p>

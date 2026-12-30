@@ -2,7 +2,7 @@
 
 The direct-booking site for Araha Stay: spacious apartment stays in Okinawa for guests from Japan, China, Taiwan, Korea and beyond. Guests search by region, dates, guests, rooms and minimum room tier, pick a room (Double King is always the top tier), and book in three steps with a mocked card, Alipay, WeChat Pay or Kakao Pay payment, in Japanese, English, Simplified Chinese, Traditional Chinese or Korean. Prices are in yen with tax included.
 
-Japanese is the default: `/` opens in Japanese unless the browser asks for a language the site has. A browser set to Chinese, Korean or English starts in its own language (Hong Kong and Traditional Chinese browsers in Traditional Chinese), and the language switcher's choice is kept for the next visit and beats the browser's.
+Japanese is the default: `/` opens in Japanese unless the browser asks for a language the site has. A browser set to Chinese, Korean or English starts in its own language (Hong Kong and Traditional Chinese browsers in Traditional Chinese), and the language of the last page opened, picked with the switcher or reached by a link, is kept for the next visit and beats the browser's.
 
 Next.js 16 (App Router), TypeScript, Tailwind CSS 4, next-intl 4, Postgres through Prisma 8. Bookings, rooms, prices, cancellation rules and guest profiles come from the [TheHotel](https://github.com/Gahyki/TheHotel) library, pinned to a commit in `package.json`.
 
@@ -66,16 +66,17 @@ Playwright starts three production servers (ports 3100, 3101 and 3102, or `E2E_P
 
 ## Photos
 
-The property's own photos stay out of git, since the repo is public. They live in `public/photos/site/`, which `.gitignore` ignores and `npm run check:leaks` fails on if a file from it is tracked, about to be added or in any commit. A clone without the folder (a fresh clone, CI) shows the openly licensed placeholders, exactly as before.
+The property's own photos stay out of git, since the repo is public. They live in `public/photos/site/`, which `.gitignore` ignores and `npm run check:leaks` fails on if a file from it is tracked, about to be added or in any commit. A clone without the folder (a fresh clone, CI's main job) shows the openly licensed placeholders, exactly as before.
 
 ```sh
 npm run photos:import -- <folder with the original photos>   # rewrites public/photos/site/ and nothing else
 npm run build                                                 # or restart npm run dev: the build reads the folder
 ```
 
-- `scripts/photos/plan.ts` names the original for each slot, with its alt text in all five languages; edit it to use other photos. The import resizes (at most 2048 px wide, never enlarged), re-encodes as JPEG without metadata, names each file by its content (a changed photo gets a new URL) and writes `manifest.json` with sizes, blur placeholders, alt text and captions.
-- Slots: the home hero, and for the seed's real building (`araha-beach`) its gallery (the first photo is its cover on the home page and in search), each room card by room type code and three neighborhood photos above its map. A slot the manifest leaves out keeps its placeholder, and the two fictional properties keep all of theirs. The credits page then says the property's own photos are its own and lists the placeholders. TheHotel's JSON API still returns the stored placeholders.
+- `scripts/photos/plan.ts` names the original for each slot, with its alt text in all five languages; edit it to use other photos. Its property slugs and room type codes must be the seed's (`scripts/photos/build.test.ts`), or the slots would quietly keep their placeholders. The import resizes (at most 2048 px wide, never enlarged), re-encodes as JPEG without metadata, names each file by its content (a changed photo gets a new URL) and writes `manifest.json` with sizes, blur placeholders, alt text and captions.
+- Slots: the home hero, and for the seed's real building (`araha-beach`) its gallery (the first photo is its cover on the home page and in search), each room card by room type code (photos without beds until the seed has the real units, whose beds differ from the seed's) and three neighborhood photos above its map. A slot the manifest leaves out keeps its placeholder, and the two fictional properties keep all of theirs. The credits page then says the property's own photos are its own or used with permission, and lists the placeholders. TheHotel's JSON API still returns the stored placeholders.
 - `next.config.ts` points the `site-photos-manifest` import at the manifest when the folder is there (else `src/lib/site-photos/none.json`), so the pages get it at build time and `next/image` serves the files from `public/`. Unit tests always see none.
+- CI's `own-photos` job imports a flat-colored stand-in for every photo the plan names (`node scripts/photos/fixture.ts <folder>`), builds, checks that no file in `.next/static` names `/photos/site/`, and runs `e2e/photos` on that build, so the slots and the hero's scrim are tested without the real photos.
 - Local preview: import (or copy the folder in) in the clone the preview builds from, then build.
 - Vercel: `vercel deploy` from that clone uploads the folder, since the CLI skips only its own defaults and `.vercelignore`'s entries, never `.gitignore`'s ([docs/deploy.md](docs/deploy.md#the-propertys-own-photos)). Keep the folder out of `.vercelignore`. A deployment built from Git has only the placeholders.
 

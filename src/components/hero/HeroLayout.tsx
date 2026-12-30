@@ -26,6 +26,7 @@ export function HeroLayout({ photo, alt, title, subtitle, datePicker, cta, socia
           fill
           preload
           fetchPriority="high"
+          // Phones draw the photo wider than the screen; a file that wide costs more than it shows (docs/ui.md).
           sizes="100vw"
           placeholder="blur"
           blurDataURL={photo.blurDataURL}
@@ -34,6 +35,7 @@ export function HeroLayout({ photo, alt, title, subtitle, datePicker, cta, socia
         />
         <div
           aria-hidden="true"
+          data-scrim={deepScrim ? "deep" : "light"}
           className={`absolute inset-0 -z-10 bg-linear-to-t ${deepScrim ? "from-ink-900/90 via-ink-900/70 via-60% to-ink-900/40" : "from-ink-900/90 via-ink-900/55 to-ink-900/10"}`}
         />
         <Container className="on-dark pt-28 pb-8 text-white [text-shadow:0_1px_16px_rgb(29_43_47/0.45)] md:pb-12">

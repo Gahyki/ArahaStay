@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { routing } from "./src/i18n/routing";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -15,6 +16,11 @@ const securityHeaders = [
 const ownPhotos = "./public/photos/site/manifest.json";
 const sitePhotosManifest = existsSync(ownPhotos) ? ownPhotos : "./src/lib/site-photos/none.json";
 
+// A path with a dot skips the proxy (photos, icons). A missing one outside every locale would match [locale], whose
+// layout's notFound() sends an empty page the browser fills only with JavaScript. After the files in public/, send it
+// to the root, which no route matches, so app/not-found.tsx answers: static HTML in Japanese, status 404.
+const notALocale = `(?!(?:api|_next|_vercel|${routing.locales.join("|")})(?:/|$))[^/]+`;
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // `next dev` would otherwise write an AGENTS.md into every checkout.
@@ -26,6 +32,9 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [75],
+  },
+  async rewrites() {
+    return { afterFiles: [{ source: `/:first(${notALocale})/:rest*`, destination: "/" }] };
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

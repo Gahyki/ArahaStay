@@ -81,6 +81,12 @@ test.describe("a browser in Korean", () => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/en$/);
   });
+
+  test("keeps the language of the last page opened, also one a link led to", async ({ page }) => {
+    await page.goto("/ja/credits");
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/ja$/);
+  });
 });
 
 test("the booking API answers in Japanese unless the request names another language", async ({
@@ -117,9 +123,22 @@ test("the booking API answers in Japanese unless the request names another langu
   });
 });
 
-test("a path outside every locale gets the not-found page in Japanese", async ({ page }) => {
+test("a missing file outside every locale gets the not-found page in Japanese, in the server's HTML", async ({
+  page,
+  request,
+}) => {
+  const title = messages("ja", "common").notFound.title;
+  for (const path of ["/no-such-file.txt", "/no-such-folder/file.txt"]) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(404);
+    const html = await response.text();
+    expect(html, path).toMatch(/^<!DOCTYPE html><html lang="ja">/);
+    expect(html, path).toContain(`<h1>${title}</h1>`);
+  }
+  // Files in public/ are still served as they are.
+  expect((await request.get("/photos/ATTRIBUTION.md")).status()).toBe(200);
   const response = await page.goto("/no-such-file.txt");
   expect(response?.status()).toBe(404);
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(messages("ja", "common").notFound.title);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
 });

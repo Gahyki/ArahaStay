@@ -1,6 +1,7 @@
 import { defineRouting } from "next-intl/routing";
 
-// Japanese unless the NEXT_LOCALE cookie (the switcher's choice) or, on a first visit, Accept-Language names another.
+// Japanese unless the NEXT_LOCALE cookie (the last page's language, picked with the switcher or reached by a link) or,
+// on a first visit, Accept-Language names another.
 export const routing = defineRouting({
   locales: ["en", "zh-CN", "zh-TW", "ja", "ko"],
   defaultLocale: "ja",

@@ -53,15 +53,26 @@ async function galleryOf(page: Page, request: APIRequestContext, slug: string) {
 }
 
 test.describe(own ? "with the property's own photos" : "with the placeholders only", () => {
-  test("the home hero, fetched before any other photo", async ({ page }) => {
+  test("the home hero, fetched before any other photo, behind its scrim", async ({ page }) => {
     const asked = await optimized(page, () => page.goto("/ja"));
-    const hero = page.locator("section[aria-labelledby='hero-title'] img").first();
-    const expected = own?.hero?.photo.src ?? photos.arahaBeach.src;
-    expect(await shown(hero)).toBe(expected);
+    const section = page.locator("section[aria-labelledby='hero-title']");
+    const hero = section.locator("img").first();
+    const photo = own?.hero?.photo ?? photos.arahaBeach;
+    expect(await shown(hero)).toBe(photo.src);
     await expect(hero).toHaveAttribute("alt", own?.hero ? own.hero.photo.alt.ja : text("ja", "photos", "arahaBeach"));
     await expect(hero).toHaveCSS("object-position", own?.hero?.position ?? "50% 50%");
-    expect(asked[0]).toBe(expected);
+    expect(asked[0]).toBe(photo.src);
     if (!own) expect(asked.filter((src) => src.startsWith("/photos/site/"))).toEqual([]);
+    // The owner's photo is brighter behind the text, so it gets the deeper scrim (docs/ui.md, HeroLayout).
+    const scrim = section.locator("[data-scrim]");
+    await expect(scrim).toHaveAttribute("data-scrim", own?.hero ? "deep" : "light");
+    // The stops ui.md's contrast figures were measured with.
+    await expect(scrim).toHaveCSS(
+      "background-image",
+      own?.hero
+        ? /\/ 0\.9\) 0%, .*\/ 0\.7\) 60%, .*\/ 0\.4\) 100%\)$/
+        : /\/ 0\.9\) 0%, .*\/ 0\.55\) 50%, .*\/ 0\.1\) 100%\)$/,
+    );
   });
 
   test("the home stay cards: the real building's cover, the fictional ones' placeholders", async ({
@@ -69,6 +80,12 @@ test.describe(own ? "with the property's own photos" : "with the placeholders on
     request,
   }) => {
     const { properties } = await apiProperties(request);
+    // A manifest slot for a property the site does not have would quietly leave that property its placeholders.
+    if (own) {
+      expect(ownSlots, `the manifest's slots for ${SLUGS.arahaBeach}`).toBeDefined();
+      const slugs = properties.map((property) => property.slug);
+      expect(Object.keys(own.properties).filter((slug) => !slugs.includes(slug))).toEqual([]);
+    }
     await page.goto("/en");
     for (const property of properties) {
       const card = page.locator(`[data-stay="${property.slug}"] img`);
@@ -92,6 +109,8 @@ test.describe(own ? "with the property's own photos" : "with the placeholders on
     await page.goto(`/en/stays/${SLUGS.arahaBeach}`);
     const { detail, images } = await galleryOf(page, request, SLUGS.arahaBeach);
     const rooms = ownSlots?.rooms ?? {};
+    const codes = detail.roomTypes.map((room) => room.code);
+    expect(Object.keys(rooms).filter((code) => !codes.includes(code))).toEqual([]);
     const roomPhoto = (room: PropertyDetail["roomTypes"][number]) => rooms[room.code]?.src ?? room.photos[0]?.src;
     const expected = ownSlots
       ? [...new Set([...ownSlots.gallery.map((photo) => photo.src), ...detail.roomTypes.map(roomPhoto)])]

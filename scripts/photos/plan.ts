@@ -99,14 +99,34 @@ export const plan: PhotoPlan = {
         "노란 물방울무늬 안락의자, 회색 소파, 노란 러그가 있는 넓은 거실, 뒤쪽에 식탁과 주방",
       ),
     },
-    "bedroom-three-beds": {
-      file: "top-family-room.jpg",
+    "living-cream-sofa": {
+      file: "room402-slide01.jpg",
       alt: t(
-        "Three beds with teal and navy cushions, one beyond a sliding partition",
-        "ティールと紺のクッションが置かれたベッド3台。1台は間仕切りの向こう側",
-        "三张床，放着青绿色和藏青色靠垫，其中一张在推拉隔断另一侧",
-        "三張床，放著青綠色和深藍色抱枕，其中一張在拉門隔間另一側",
-        "청록색과 남색 쿠션이 놓인 침대 3개, 그중 하나는 미닫이 칸막이 너머",
+        "Living, dining and kitchen in one room: a cream leather sofa, a red wingback armchair, a table for four and an island kitchen",
+        "クリーム色の革張りソファ、赤いウイングバックチェア、4人掛けのテーブル、アイランドキッチンがひと続きになったリビングダイニング",
+        "客厅、餐厅和厨房连成一体：奶油色皮沙发、红色高背扶手椅、四人餐桌和岛式厨房",
+        "客廳、餐廳和廚房連成一體：奶油色皮沙發、紅色高背扶手椅、四人餐桌和中島廚房",
+        "크림색 가죽 소파, 빨간 윙백 체어, 4인용 식탁, 아일랜드 주방이 하나로 이어진 거실 겸 식당",
+      ),
+    },
+    "lounge-pink-chair": {
+      file: "royal-501-slide08.jpg",
+      alt: t(
+        "Sitting area with a pink shell-back armchair, a grey sofa, a coffee table with yellow flowers and a TV",
+        "ピンクの貝殻形アームチェア、グレーのソファ、黄色い花を飾ったローテーブル、テレビがあるくつろぎスペース",
+        "休息区，有粉色贝壳形扶手椅、灰色沙发、摆着黄色花束的茶几和电视",
+        "休息區，有粉色貝殼形扶手椅、灰色沙發、擺著黃色花束的茶几和電視",
+        "분홍색 조개 모양 안락의자, 회색 소파, 노란 꽃을 올린 커피 테이블, TV가 있는 휴식 공간",
+      ),
+    },
+    "kitchen-window": {
+      file: "royal-501-slide07.jpg",
+      alt: t(
+        "Kitchen with a long white counter, a sink, a gas hob, a fridge, a microwave, a rice cooker and a kettle, by a window onto the balcony",
+        "長い白のカウンター、シンク、ガスコンロ、冷蔵庫、電子レンジ、炊飯器、電気ケトルがあるキッチン。横にバルコニーに面した窓",
+        "厨房，有白色长台面、水槽、燃气灶、冰箱、微波炉、电饭煲和电热水壶，旁边是朝向阳台的窗户",
+        "廚房，有白色長檯面、水槽、瓦斯爐、冰箱、微波爐、電子鍋和電熱水壺，旁邊是朝向陽台的窗戶",
+        "긴 흰색 조리대, 싱크대, 가스레인지, 냉장고, 전자레인지, 전기밥솥, 전기 주전자가 있는 주방, 옆에 발코니 쪽 창",
       ),
     },
     "bedroom-blue-headboards": {
@@ -171,15 +191,18 @@ export const plan: PhotoPlan = {
         "bedroom-three-doubles",
         "kitchen",
         "living-dining-teal",
+        "bedroom-blue-headboards",
+        "bedroom-wood-beds",
         "bathtub",
         "parking",
       ],
-      // No real bed is king-size, so the Double King card shows the largest unit's living room.
+      // No bedroom on a room card: the seed's beds are not the real units' (all real beds are doubles or
+      // semi-doubles), so a real bedroom would contradict its card. Map bedrooms with the real-units seed.
       rooms: {
         double_king_room: "living-yellow",
-        family_suite_room: "bedroom-three-beds",
-        deluxe_twin_room: "bedroom-blue-headboards",
-        standard_twin_room: "bedroom-wood-beds",
+        family_suite_room: "living-cream-sofa",
+        deluxe_twin_room: "lounge-pink-chair",
+        standard_twin_room: "kitchen-window",
       },
       places: [
         { photo: "araha-beach", caption: t("Araha Beach", "アラハビーチ", "安良波海滩", "安良波海灘", "아라하 비치") },

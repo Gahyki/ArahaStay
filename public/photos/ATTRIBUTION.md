@@ -18,6 +18,6 @@ Each was resized to at most 2400 px wide (1600 px for the square one; never enla
 | `living-room-teal.jpg` | Condos CCSCA | [Living Room - Condo Apartment Flat Condominium Bright Modern Stylish Luxury (15)](https://www.flickr.com/photos/148720310@N05/25772918227/) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | `living-room-white.jpg` | Hugh Williams | [spacious-living-room-white-sofas](https://www.flickr.com/photos/200871378@N03/53842829537/) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 
-The property's own photos are not here: they are Araha Stay's, need no credit, and stay out of git in `public/photos/site/` (README, Photos).
+The property's own photos are not here: the owner says Araha Stay owns them or has the right to use them, and they stay out of git in `public/photos/site/` (README, Photos). Before launch, ask the owner which of them are licensed (the area shots most of all) and whether a license asks for a credit; credit those on the credits page too.
 CC BY photos need visible credit on the site: the footer links to the photo credits page, which lists every photo from `src/lib/photos.ts`.
 People appear in some photos. Before launch, replace them with the property's own photos (or confirm a model release) so no one appears to endorse the property.

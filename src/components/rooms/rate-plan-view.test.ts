@@ -2,7 +2,7 @@ import { renderPolicyText } from "@gahyki/thehotel/i18n";
 import { describe, expect, it } from "vitest";
 import type { Locale } from "@/i18n/routing";
 import { ratePlanSummary } from "./rate-plan-view";
-import { CHECK_IN_AT, quote, ratePlan, staysT } from "./test-data";
+import { CHECK_IN_AT, policy, quote, ratePlan, staysT } from "./test-data";
 
 const HOUR = 3_600_000;
 const checkIn = new Date(CHECK_IN_AT).getTime();
@@ -47,6 +47,20 @@ describe("cancellation", () => {
     });
   });
 
+  it("never says free cancellation has ended when the policy had no free window", () => {
+    const noFreeWindow = (rules: { hoursBeforeCheckIn: number; chargeBasisPoints: number }[]) =>
+      ratePlanSummary(ratePlan(true, 82_500, { policy: { ...policy(true), rules } }), {
+        ...en,
+        now: new Date("2027-01-01T00:00:00Z"),
+      });
+    expect(noFreeWindow([{ hoursBeforeCheckIn: 72, chargeBasisPoints: 3000 }])).toMatchObject({
+      refundable: true,
+      freeNow: false,
+      cancellation: "Cancelling now costs 30% of the total",
+    });
+    expect(noFreeWindow([]).cancellation).toBe("Cancelling now costs the full price");
+  });
+
   it("marks a non-refundable plan as such, with no deadline", () => {
     expect(summary(false, new Date("2027-01-01T00:00:00Z"))).toMatchObject({
       refundable: false,
@@ -64,8 +78,15 @@ describe("cancellation", () => {
 });
 
 describe("prices", () => {
-  it("shows the tax-inclusive total and the total per night", () => {
-    expect(summary(true, new Date(0))).toMatchObject({ totalYen: 82_500, perNightYen: 41_250, nights: 2, rooms: 1 });
+  it("shows TheHotel's tax-inclusive total and the total per night, never a pre-tax amount", () => {
+    const plan = ratePlan(true, 82_500);
+    expect(plan.quote.taxableYen).toBeLessThan(plan.quote.totalYen);
+    expect(ratePlanSummary(plan, { ...en, now: new Date(0) })).toMatchObject({
+      totalYen: 82_500,
+      perNightYen: 41_250,
+      nights: 2,
+      rooms: 1,
+    });
   });
 
   it("rounds the per-night price to the nearest yen", () => {

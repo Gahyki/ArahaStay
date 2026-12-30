@@ -19,16 +19,12 @@ const couple = { adults: 2, children: 0, rooms: 1 };
 describeDb("room cards over the demo seed", (database) => {
   let deps: HotelDeps;
   const now = hotelLocalToInstant(TODAY, "09:00");
-  const cards = async (slug: string, stay: Stay, locale: "en" | "ja" = "en") => {
+  const detailAndCards = async (slug: string, stay: Stay, locale: "en" | "ja" = "en") => {
     const detail = await getPropertyDetail(deps, { slug }, { stay, occupancy: couple });
-    return roomCards(detail, {
-      locale,
-      t: staysT(locale),
-      now,
-      occupancy: couple,
-      scarcityThreshold: deps.settings.scarcityThreshold,
-    });
+    return { detail, cards: roomCards(detail, { locale, t: staysT(locale), now, occupancy: couple }) };
   };
+  const cards = async (slug: string, stay: Stay, locale: "en" | "ja" = "en") =>
+    (await detailAndCards(slug, stay, locale)).cards;
 
   beforeAll(async () => {
     await writeSeed(database().db, seed);
@@ -66,12 +62,24 @@ describeDb("room cards over the demo seed", (database) => {
   });
 
   it("gives each rate plan a tax-inclusive total and a JST deadline from the seeded policy", async () => {
-    const [doubleKing] = await cards(SLUGS.arahaBeach, plan.open[0] as Stay);
+    const { detail, cards: list } = await detailAndCards(SLUGS.arahaBeach, plan.open[0] as Stay);
+    const [doubleKing] = list;
     if (doubleKing?.availability.kind !== "open") throw new Error("Double King should be open");
     const [nonref, flex] = doubleKing.availability.ratePlans;
     expect(nonref).toMatchObject({ refundable: false, cancellation: "No refund if you cancel" });
     expect(flex?.refundable).toBe(true);
     expect(flex?.cancellation).toMatch(/^Free cancellation until \w{3}, \w{3} \d{1,2}, \d{4}, 15:00 JST$/);
     expect(flex?.totalYen).toBeGreaterThan(nonref?.totalYen ?? 0);
+
+    // Every price is TheHotel's total with fees and tax, never an amount before tax.
+    const quotes = new Map(detail.offers?.flatMap((offer) => offer.ratePlans.map((p) => [p.ratePlanId, p.quote])));
+    const shown = list.flatMap((card) => (card.availability.kind === "open" ? card.availability.ratePlans : []));
+    expect(shown.length).toBeGreaterThan(0);
+    for (const ratePlan of shown) {
+      const quote = quotes.get(ratePlan.id);
+      expect(quote?.taxYen).toBeGreaterThan(0);
+      expect(ratePlan.totalYen).toBe(quote?.totalYen);
+      expect(ratePlan.totalYen).toBeGreaterThan(quote?.taxableYen ?? Number.POSITIVE_INFINITY);
+    }
   });
 });

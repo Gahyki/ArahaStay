@@ -4,9 +4,10 @@ import { useTranslations } from "next-intl";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Price } from "@/components/ui/Price";
 import { useBooking } from "./BookingSelection";
+import type { NoRoomReason } from "./room-view";
 
 // The page's own MobileBottomBar content: dates, the selected total and Book, within thumb reach.
-export function StayBar({ dates }: { dates: string | null }) {
+export function StayBar({ dates, unavailable }: { dates: string | null; unavailable: NoRoomReason | null }) {
   const { stay, selected, book, pending } = useBooking();
   const t = useTranslations("stays.bar");
 
@@ -20,11 +21,16 @@ export function StayBar({ dates }: { dates: string | null }) {
       </>
     );
   }
+  const tooSmall = unavailable === "too_small";
   return (
     <>
       <div className="min-w-0 flex-1 leading-tight">
         <p className="truncate text-sm text-ink-600">{dates}</p>
-        {selected ? <Price amount={selected.totalYen} /> : <p className="font-semibold text-ink-900">{t("soldOut")}</p>}
+        {selected ? (
+          <Price amount={selected.totalYen} />
+        ) : (
+          <p className="font-semibold text-ink-900">{t(tooSmall ? "tooSmall" : "soldOut")}</p>
+        )}
       </div>
       {selected ? (
         <Button
@@ -38,7 +44,7 @@ export function StayBar({ dates }: { dates: string | null }) {
         </Button>
       ) : (
         <a href="#dates" className={buttonClass("secondary", "md", "shrink-0")}>
-          {t("changeDates")}
+          {t(tooSmall ? "changeGuests" : "changeDates")}
         </a>
       )}
     </>

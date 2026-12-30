@@ -39,6 +39,8 @@
     "chooseDates": "选择日期",
     "soldOutAll": "所选日期已全部订满",
     "soldOutAllHint": "换个日期试试，提前或推后一天也许就有空房。",
+    "tooSmallAll": "床位不足，无法容纳您的同行人数",
+    "tooSmallAllHint": "可增加房间数分开入住，或调整入住人数。",
     "topTier": "{tier} · 最高等级",
     "size": "{size}平方米",
     "sleeps": "最多可住{count}人",
@@ -60,16 +62,20 @@
     "freeUntil": "截至{deadline}可免费取消",
     "freeEnded": "免费取消期限已过，现在取消将收取总价的{percent}%",
     "freeEndedFull": "免费取消期限已过，现在取消将收取全额",
+    "chargeNow": "现在取消将收取总价的{percent}%",
+    "chargeNowFull": "现在取消将收取全额",
     "book": "预订",
     "holding": "正在保留…",
     "label": "{room}，{plan}",
     "stayLength": "{nights}晚 · {rooms}间",
+    "perNightRooms": "每晚 · {rooms}间合计",
     "policy": "取消政策"
   },
   "notices": {
     "justBooked": {
       "title": "刚刚被其他客人订走了",
       "room": "您所选日期的最后一间{room}刚刚被订走。以下为最新空房信息。",
+      "rooms": "刚刚有客人订走了一间{room}，您所选日期已不足{rooms}间。以下为最新空房信息。",
       "body": "该房间刚刚被订走。以下为最新空房信息。"
     },
     "rateChanged": {
@@ -78,7 +84,7 @@
     },
     "holdLimit": {
       "title": "您已有保留中的房间",
-      "titleCount": "最多可同时保留{count}间房",
+      "titleCount": "最多可同时进行{count}笔预订",
       "body": "请先完成或取消进行中的预订，或稍后再试：房间保留{minutes}分钟后会自动释放。"
     },
     "network": "网络连接失败，请检查网络后重试。",
@@ -90,7 +96,9 @@
     "chooseDates": "选择日期",
     "dates": "{checkIn} – {checkOut}",
     "soldOut": "已订满",
+    "tooSmall": "床位不足",
     "changeDates": "更改日期",
+    "changeGuests": "更改人数",
     "book": "预订",
     "holding": "正在保留…",
     "selection": "{room}，{plan}"

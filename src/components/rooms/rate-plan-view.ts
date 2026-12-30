@@ -35,10 +35,11 @@ export function ratePlanSummary(
   else if (freeNow) cancellation = t("ratePlan.freeUntil", { deadline: formatHotelDateTime(deadline, locale) });
   else {
     const { chargeBasisPoints } = evaluateCancellation(policy, { at: now, totalYen: quote.totalYen, paidYen: 0 });
-    cancellation =
-      chargeBasisPoints >= 10_000
-        ? t("ratePlan.freeEndedFull")
-        : t("ratePlan.freeEnded", { percent: chargeBasisPoints / 100 });
+    const full = chargeBasisPoints >= 10_000;
+    const percent = chargeBasisPoints / 100;
+    // Without a deadline the policy never had a free window, so nothing has "ended".
+    if (deadline === null) cancellation = full ? t("ratePlan.chargeNowFull") : t("ratePlan.chargeNow", { percent });
+    else cancellation = full ? t("ratePlan.freeEndedFull") : t("ratePlan.freeEnded", { percent });
   }
   return {
     id: plan.ratePlanId,

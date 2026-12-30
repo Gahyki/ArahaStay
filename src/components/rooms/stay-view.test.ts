@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS } from "@gahyki/thehotel";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readStayQuery } from "@/lib/stay-query";
 import { stayShortText, stayText } from "./stay-view";
 import { staysT } from "./test-data";
@@ -24,10 +24,23 @@ describe("the stay in words", () => {
     );
   });
 
-  it("shortens to month and day for the phone's bottom bar, on Japan's calendar", () => {
-    const stay = chosen("checkIn=2026-12-31&checkOut=2027-01-02");
-    expect(stayShortText(stay, "en", staysT("en"))).toBe("Dec 31 – Jan 2");
-    expect(stayShortText(stay, "ja", staysT("ja"))).toBe("12月31日〜1月2日");
-    expect(stayShortText(stay, "ko", staysT("ko"))).toBe("12월 31일 ~ 1월 2일");
+  describe("on a server far west of Japan", () => {
+    // Noon in Tokyo is the day before in Honolulu, so only Japan's calendar gives these dates.
+    const zone = process.env.TZ;
+    beforeAll(() => {
+      process.env.TZ = "Pacific/Honolulu";
+    });
+    afterAll(() => {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    });
+
+    it("shortens to month and day for the phone's bottom bar, on Japan's calendar", () => {
+      expect(new Date(2026, 11, 31).getTimezoneOffset()).toBe(600);
+      const stay = chosen("checkIn=2026-12-31&checkOut=2027-01-02");
+      expect(stayShortText(stay, "en", staysT("en"))).toBe("Dec 31 – Jan 2");
+      expect(stayShortText(stay, "ja", staysT("ja"))).toBe("12月31日〜1月2日");
+      expect(stayShortText(stay, "ko", staysT("ko"))).toBe("12월 31일 ~ 1월 2일");
+    });
   });
 });

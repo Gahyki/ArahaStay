@@ -1,10 +1,13 @@
 import { type Locale, localize } from "@gahyki/thehotel/client";
 import type { PropertyDetail } from "@gahyki/thehotel/search";
 
-/** Japanese order, largest unit first: 〒904-0116 沖縄県中頭郡北谷町北前0-3-12 (building). */
-export function japaneseAddress(address: PropertyDetail["address"]): string {
+/** Japanese order, largest unit first, with the postal code on its own line: 〒904-0116 / 沖縄県中頭郡北谷町北前0-3-12 (building). */
+export function japaneseAddress(address: PropertyDetail["address"]): { postalCode: string; place: string } {
   const { postalCode, prefecture, municipality, streetAddress, building } = address;
-  return `〒${postalCode} ${prefecture}${municipality}${streetAddress}${building ? ` ${building}` : ""}`;
+  return {
+    postalCode: `〒${postalCode}`,
+    place: `${prefecture}${municipality}${streetAddress}${building ? ` ${building}` : ""}`,
+  };
 }
 
 export interface TierStep {
@@ -20,17 +23,15 @@ export function roomAnchor(code: string): string {
   return `room-${code}`;
 }
 
-/** Best first, so Double King is on top. */
+/** In TheHotel's order, best first, so Double King is on top. */
 export function tierLadder(detail: Pick<PropertyDetail, "tiers" | "roomTypes">, locale: Locale): TierStep[] {
-  return [...detail.tiers]
-    .sort((a, b) => a.rank - b.rank)
-    .map((tier) => {
-      const room = detail.roomTypes.find((type) => type.tier.id === tier.id);
-      return {
-        code: tier.code,
-        name: localize(tier.name, locale),
-        top: tier.kind === "double_king",
-        href: room ? `#${roomAnchor(room.code)}` : null,
-      };
-    });
+  return detail.tiers.map((tier) => {
+    const room = detail.roomTypes.find((type) => type.tier.id === tier.id);
+    return {
+      code: tier.code,
+      name: localize(tier.name, locale),
+      top: tier.kind === "double_king",
+      href: room ? `#${roomAnchor(room.code)}` : null,
+    };
+  });
 }

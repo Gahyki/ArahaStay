@@ -37,8 +37,6 @@ export interface RoomCardContext {
   now: Date;
   /** The guests asked for, or null before dates are chosen (no offers then). */
   occupancy: Occupancy | null;
-  /** HotelSettings.scarcityThreshold: "Only N left" never shows above it. */
-  scarcityThreshold: number;
 }
 
 const BED_KINDS = ["king", "queen", "double", "single", "sofa"] as const;
@@ -91,11 +89,9 @@ export function bedsText(beds: RoomTypeView["beds"], t: StaysTranslator): string
     .join(" · ");
 }
 
-/** "Only N left" comes from real inventory only: TheHotel marks the offer scarce and N is at or below the threshold. */
-export function scarcityText(offer: RoomOffer, threshold: number, t: StaysTranslator): string | null {
-  return offer.scarce && offer.availableRooms <= threshold
-    ? t("rooms.onlyLeft", { count: offer.availableRooms })
-    : null;
+/** "Only N left" comes from real inventory only: TheHotel marks an offer scarce at or below its scarcityThreshold. */
+export function scarcityText(offer: RoomOffer, t: StaysTranslator): string | null {
+  return offer.scarce ? t("rooms.onlyLeft", { count: offer.availableRooms }) : null;
 }
 
 function availability(room: RoomTypeView, offer: RoomOffer | null, context: RoomCardContext): RoomAvailability {
@@ -105,15 +101,24 @@ function availability(room: RoomTypeView, offer: RoomOffer | null, context: Room
     return {
       kind: "open",
       ratePlans: offer.ratePlans.map((plan) => ratePlanSummary(plan, context)),
-      scarcity: scarcityText(offer, context.scarcityThreshold, t),
+      scarcity: scarcityText(offer, t),
     };
   }
   // TheHotel offers only rooms that fit: at most maxGuests in each room.
   const guests = occupancy.adults + occupancy.children;
   if (guests > room.maxGuests * occupancy.rooms) {
-    return { kind: "too_small", text: t("rooms.tooSmall", { count: room.maxGuests, guests }) };
+    return { kind: "too_small", text: t("rooms.tooSmall", { guests }) };
   }
   return { kind: "sold_out" };
+}
+
+export type NoRoomReason = "sold_out" | "too_small";
+
+/** Why nothing is on sale for the chosen stay: sold out, or no room sleeps the party. Null while anything is. */
+export function noRoomReason(cards: RoomCardView[]): NoRoomReason | null {
+  const kinds = cards.map((card) => card.availability.kind);
+  if (kinds.length === 0 || kinds.some((kind) => kind === "open" || kind === "no_dates")) return null;
+  return kinds.every((kind) => kind === "too_small") ? "too_small" : "sold_out";
 }
 
 export interface SelectablePlan {

@@ -14,22 +14,22 @@ describe("address", () => {
     romanized: "0-3-12 Kitamae, Chatan, Nakagami District, Okinawa 904-0116",
   };
 
-  it("is written in Japanese order: postal code, prefecture, municipality, street", () => {
-    expect(japaneseAddress(address)).toBe("〒904-0116 沖縄県中頭郡北谷町北前0-3-12");
+  it("is written in Japanese order: postal code, then prefecture, municipality, street", () => {
+    expect(japaneseAddress(address)).toEqual({ postalCode: "〒904-0116", place: "沖縄県中頭郡北谷町北前0-3-12" });
   });
 
   it("ends with the building when there is one", () => {
-    expect(japaneseAddress({ ...address, building: "アラハハイツ201" })).toBe(
-      "〒904-0116 沖縄県中頭郡北谷町北前0-3-12 アラハハイツ201",
+    expect(japaneseAddress({ ...address, building: "アラハハイツ201" }).place).toBe(
+      "沖縄県中頭郡北谷町北前0-3-12 アラハハイツ201",
     );
   });
 });
 
 describe("tier ladder", () => {
-  it("puts Double King on top and labels only it as the top tier", () => {
+  it("keeps TheHotel's order, Double King on top, and labels only it as the top tier", () => {
     const doubleKing = roomType("double_king");
     const ladder = tierLadder(
-      { tiers: [tier("standard"), tier("double_king"), tier("suite")], roomTypes: [doubleKing] },
+      { tiers: [tier("double_king"), tier("suite"), tier("standard")], roomTypes: [doubleKing] },
       "en",
     );
     expect(ladder).toEqual([

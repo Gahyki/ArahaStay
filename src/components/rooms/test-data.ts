@@ -70,17 +70,20 @@ export function policy(refundable: boolean): PolicySnapshot {
   };
 }
 
+/** A tax-inclusive total with a ¥3,000 cleaning fee and 10% tax inside it, so no pre-tax amount equals the total. */
 export function quote(totalYen: number, nights = 2, rooms = 1): PriceQuote {
+  const taxableYen = Math.round((totalYen * 10) / 11);
+  const feesYen = 3_000;
   return {
     version: 1,
     currency: "JPY",
     nights,
     rooms,
     lines: [],
-    roomSubtotalYen: totalYen,
-    feesYen: 0,
-    taxableYen: totalYen,
-    taxYen: 0,
+    roomSubtotalYen: taxableYen - feesYen,
+    feesYen,
+    taxableYen,
+    taxYen: totalYen - taxableYen,
     totalYen,
     taxBasisPoints: 1000,
     taxRounding: "floor",

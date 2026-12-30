@@ -1,14 +1,15 @@
 "use client";
 
 import { CircleAlert, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { useBooking } from "./BookingSelection";
 import { noticeMessage } from "./hold-request";
 
 // Why a hold was refused. When rooms or rates moved the offers reload behind it, so the cards below are current.
 export function BookingNotice({ holdMinutes }: { holdMinutes: number }) {
-  const { notice, dismiss } = useBooking();
+  const { stay, notice, dismiss } = useBooking();
+  const locale = useLocale();
   const t = useTranslations("stays");
   const ref = useRef<HTMLDivElement>(null);
 
@@ -16,10 +17,13 @@ export function BookingNotice({ holdMinutes }: { holdMinutes: number }) {
     if (notice) ref.current?.scrollIntoView({ block: "center" });
   }, [notice]);
 
-  const message = notice ? noticeMessage(notice.outcome, { room: notice.room, holdMinutes, t }) : null;
+  const message = notice
+    ? noticeMessage(notice.outcome, { room: notice.room, rooms: stay?.rooms ?? 1, holdMinutes, locale, t })
+    : null;
 
+  // Always in the accessibility tree (out of the flow while empty), so screen readers announce what lands in it.
   return (
-    <div ref={ref} aria-live="polite" className="scroll-mt-24 empty:hidden">
+    <div ref={ref} role="status" className="scroll-mt-24 empty:sr-only">
       {notice && (
         <div
           data-notice={notice.outcome.kind}

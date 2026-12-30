@@ -1,4 +1,4 @@
-import type { Locale } from "@gahyki/thehotel/client";
+import { ERROR_CODES, type ErrorCode, errorMessage, type Locale } from "@gahyki/thehotel/client";
 import { occupancyOf, type StayQuery } from "@/lib/stay-query";
 import type { StaysTranslator } from "./translator";
 
@@ -36,8 +36,8 @@ export type HoldOutcome =
   /** The rate plan or a night's rate changed since the page loaded. */
   | { kind: "rate_changed" }
   | { kind: "hold_limit"; maxHolds: number | null }
-  /** Any other refusal, with TheHotel's message in the request's locale when it sent one. */
-  | { kind: "error"; message: string | null }
+  /** Any other refusal, with TheHotel's code when it sent one. */
+  | { kind: "error"; code: ErrorCode | null }
   /** No answer at all. */
   | { kind: "network" };
 
@@ -48,8 +48,8 @@ export function holdOutcome(status: number, body: unknown): HoldOutcome {
   const holdId = field(data, "id");
   if (status === 201 && typeof holdId === "string" && UUID.test(holdId)) return { kind: "held", holdId };
   const error = field(body, "error");
-  const message = field(error, "message");
-  switch (field(error, "code")) {
+  const code = field(error, "code");
+  switch (code) {
     case "INVENTORY_UNAVAILABLE":
       return { kind: "just_booked" };
     case "RATE_NOT_AVAILABLE":
@@ -60,7 +60,7 @@ export function holdOutcome(status: number, body: unknown): HoldOutcome {
       return { kind: "hold_limit", maxHolds: Number.isSafeInteger(max) ? (max as number) : null };
     }
     default:
-      return { kind: "error", message: typeof message === "string" && message !== "" ? message : null };
+      return { kind: "error", code: ERROR_CODES.includes(code as ErrorCode) ? (code as ErrorCode) : null };
   }
 }
 
@@ -72,14 +72,17 @@ export function reloadsOffers(outcome: HoldOutcome): boolean {
 /** What the page tells the guest about a refused hold, in the page's language. */
 export function noticeMessage(
   outcome: Exclude<HoldOutcome, { kind: "held" }>,
-  { room, holdMinutes, t }: { room: string | null; holdMinutes: number; t: StaysTranslator },
+  {
+    room,
+    rooms,
+    holdMinutes,
+    locale,
+    t,
+  }: { room: string | null; rooms: number; holdMinutes: number; locale: Locale; t: StaysTranslator },
 ): { title: string; body: string | null } {
   switch (outcome.kind) {
     case "just_booked":
-      return {
-        title: t("notices.justBooked.title"),
-        body: room ? t("notices.justBooked.room", { room }) : t("notices.justBooked.body"),
-      };
+      return { title: t("notices.justBooked.title"), body: justBookedBody(room, rooms, t) };
     case "rate_changed":
       return { title: t("notices.rateChanged.title"), body: t("notices.rateChanged.body") };
     case "hold_limit":
@@ -92,8 +95,15 @@ export function noticeMessage(
     case "network":
       return { title: t("notices.network"), body: null };
     case "error":
-      return { title: outcome.message ?? t("notices.error"), body: null };
+      // TheHotel's own message is English for INTERNAL and for unknown routes, so translate the code here.
+      return { title: outcome.code ? errorMessage(outcome.code, locale) : t("notices.error"), body: null };
   }
+}
+
+// With more than one room, the room type can still be on sale with fewer rooms left than asked for.
+function justBookedBody(room: string | null, rooms: number, t: StaysTranslator): string {
+  if (!room) return t("notices.justBooked.body");
+  return rooms > 1 ? t("notices.justBooked.rooms", { room, rooms }) : t("notices.justBooked.room", { room });
 }
 
 function field(value: unknown, name: string): unknown {

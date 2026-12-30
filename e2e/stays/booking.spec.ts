@@ -28,12 +28,15 @@ test("last room: two guests book at once; one goes on to step 3, the other is to
     for (const page of pages) {
       await page.goto(stayUrl("en", SLUGS.arahaBeach, stay));
       await expect(doubleKing(page)).toContainText("Only 1 left");
+      // The notice's live region is in the accessibility tree before anything lands in it.
+      await expect(page.locator("#rooms").getByRole("status")).toHaveCount(1);
     }
     // On phones one guest books from the bottom bar (its default is Double King) and the other from the card.
     const buttons: Locator[] = isMobile ? [barBook(pages[0] as Page), cardBook(pages[1] as Page)] : pages.map(cardBook);
     const plans = isMobile
       ? [await chosenPlan(pages[0] as Page), await cardPlan(pages[1] as Page)]
       : await Promise.all(pages.map(cardPlan));
+    const totals = await Promise.all(pages.map((page, index) => planTotal(page, plans[index] ?? null)));
     await Promise.all(buttons.map((button) => button.click()));
 
     const state = async (page: Page) =>
@@ -48,12 +51,17 @@ test("last room: two guests book at once; one goes on to step 3, the other is to
     const winner = (await state(pages[0] as Page)) === "held" ? 0 : 1;
     const [held, refused] = [pages[winner] as Page, pages[1 - winner] as Page];
 
-    // The winner's hold is real and is for the plan it chose.
+    // The winner's hold is real, is for the plan it chose, and costs the tax-inclusive total its card showed.
     const holdId = new URL(held.url()).pathname.split("/").at(-1) ?? "";
     expect(holdId).toMatch(HOLD_ID);
     const hold = await held.request.get(`/api/hotel/holds/${holdId}`);
     expect(hold.status()).toBe(200);
-    expect((await hold.json()).data).toMatchObject({ status: "active", ratePlanId: plans[winner], stay });
+    expect((await hold.json()).data).toMatchObject({
+      status: "active",
+      ratePlanId: plans[winner],
+      stay,
+      quote: { totalYen: totals[winner] },
+    });
 
     // The other guest reads why, and the offers have reloaded: Double King is gone, the other rooms are still on sale.
     const notice = refused.locator('[data-notice="just_booked"]');
@@ -122,6 +130,11 @@ async function cardPlan(page: Page): Promise<string | null> {
 
 async function chosenPlan(page: Page): Promise<string | null> {
   return page.locator("[data-rate-plan]:has(input:checked)").getAttribute("data-rate-plan");
+}
+
+async function planTotal(page: Page, ratePlanId: string | null): Promise<number> {
+  if (!ratePlanId) throw new Error("no rate plan");
+  return Number(await page.locator(`[data-rate-plan="${ratePlanId}"] [data-total]`).getAttribute("data-total"));
 }
 
 async function selectedTotal(page: Page): Promise<number> {

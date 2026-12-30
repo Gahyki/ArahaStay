@@ -21,6 +21,8 @@ for (const locale of locales) {
     await expect(firstRoom.getByRole("heading", { level: 3 })).toHaveText(doubleKing);
     await expect(firstRoom).toContainText(message(locale, "rooms.topTier", { tier: doubleKing }));
     await expect(firstRoom.locator("[data-rate-plan]")).not.toHaveCount(0);
+    // Every plan on the page is in one radio group, so each radio names its room.
+    await expect(firstRoom.getByRole("radio").first()).toHaveAccessibleName(new RegExp(`^${doubleKing}`));
 
     const ladder = page.locator("[data-tier]");
     await expect(ladder.first()).toContainText(doubleKing);
@@ -70,13 +72,44 @@ test("a property sold out tonight shows no offers", async ({ page, isMobile }) =
   }
 });
 
-test("without dates the rooms ask for dates and show no prices", async ({ page }) => {
+test("without dates the rooms ask for dates and show no prices", async ({ page, isMobile }) => {
   await page.goto(stayUrl("ja", SLUGS.miyakojima, null));
   await expect(page.locator("[data-stay-summary]")).toHaveText(message("ja", "rooms.datesPrompt"));
   await expect(page.locator("[data-rate-plan]")).toHaveCount(0);
   await expect(page.locator("article[data-room]").first().getByRole("heading", { level: 3 })).toHaveText(
     tierKindLabel("double_king", "ja"),
   );
+  // Nothing is sold out or too small before there are dates.
+  await expect(page.locator("[data-sold-out], [data-too-small]")).toHaveCount(0);
+  if (isMobile) {
+    const bar = page.locator('[data-bottom-bar="page"]');
+    await expect(bar).toContainText(message("ja", "bar.noDates"));
+    await expect(bar.getByRole("link", { name: message("ja", "bar.chooseDates") })).toBeVisible();
+  }
+});
+
+test("a party no room sleeps is told to add a room, not that the property is booked up", async ({ page, isMobile }) => {
+  // The largest seeded room sleeps 5.
+  const url = `${stayUrl("en", SLUGS.arahaBeach, openNight)}&guests=6`;
+  await page.goto(url);
+  await expect(page.locator("[data-too-small]")).toContainText(message("en", "rooms.tooSmallAll"));
+  await expect(page.locator("[data-sold-out]")).toHaveCount(0);
+  await expect(page.locator("[data-rate-plan]")).toHaveCount(0);
+  for (const room of await page.locator("article[data-room]").all()) {
+    await expect(room.locator("[data-unavailable]")).toHaveText(message("en", "rooms.tooSmall", { guests: 6 }));
+  }
+  if (isMobile) {
+    const bar = page.locator('[data-bottom-bar="page"]');
+    await expect(bar).toContainText(message("en", "bar.tooSmall"));
+    await expect(bar).not.toContainText(message("en", "bar.soldOut"));
+    await expect(bar.getByRole("link", { name: message("en", "bar.changeGuests") })).toBeVisible();
+  }
+
+  // In two rooms the same party fits, and the per-night price says it covers both.
+  await page.goto(`${url}&rooms=2`);
+  await expect(page.locator("[data-too-small], [data-sold-out]")).toHaveCount(0);
+  const plan = page.locator("#room-double_king_room [data-rate-plan]").first();
+  await expect(plan.locator("[data-per-night]")).toContainText(message("en", "ratePlan.perNightRooms", { rooms: 2 }));
 });
 
 test("29 February 2027 in the URL is refused on the page, in the guest's language", async ({ page }) => {

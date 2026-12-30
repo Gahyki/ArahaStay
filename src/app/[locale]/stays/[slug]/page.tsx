@@ -1,5 +1,4 @@
-import { errorMessage, formatHotelTime, isHotelError, localize } from "@gahyki/thehotel/client";
-import { getPropertyDetail } from "@gahyki/thehotel/search";
+import { errorMessage, formatHotelTime, localize } from "@gahyki/thehotel/client";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -14,38 +13,21 @@ import { TierLadder } from "@/components/property/TierLadder";
 import { BookingSelection } from "@/components/rooms/BookingSelection";
 import { holdStayOf } from "@/components/rooms/hold-request";
 import { RoomsSection } from "@/components/rooms/RoomsSection";
-import { defaultPlanId, roomCards, selectablePlans } from "@/components/rooms/room-view";
+import { defaultPlanId, noRoomReason, roomCards, selectablePlans } from "@/components/rooms/room-view";
 import { StayBar } from "@/components/rooms/StayBar";
 import { stayShortText, stayText } from "@/components/rooms/stay-view";
 import { Container } from "@/components/ui/Container";
 import { MobileBottomBar } from "@/components/ui/MobileBottomBar";
 import type { Locale } from "@/i18n/routing";
-import { occupancyOf, readStayQuery, type StayQuery } from "@/lib/stay-query";
+import { occupancyOf } from "@/lib/stay-query";
 import { hotel } from "@/server/hotel";
+import { loadStayPage } from "./load";
 
 type Props = PageProps<"/[locale]/stays/[slug]">;
 type Search = Awaited<Props["searchParams"]>;
 
 // One read per request for the page and its metadata (cache keys on the slug and the query string).
-// Dates and guests come from the URL, checked with the server's clock.
-const load = cache(async (slug: string, search: string) => {
-  const now = hotel.clock.now();
-  const read = readStayQuery(new URLSearchParams(search), { now, settings: hotel.settings });
-  let query: StayQuery = read.query;
-  const issues = read.issues.map((issue) => issue.code);
-  try {
-    const options = query.stay ? { stay: query.stay, occupancy: occupancyOf(query) } : {};
-    return { now, query, issues, detail: await getPropertyDetail(hotel, { slug }, options) };
-  } catch (error) {
-    if (!isHotelError(error)) throw error;
-    if (error.code === "PROPERTY_NOT_FOUND") notFound();
-    // A stay that turned invalid since the URL was read (midnight in Tokyo): show the property without prices.
-    if (!query.stay || !error.details.issues?.length) throw error;
-    issues.push(...error.details.issues.map((issue) => issue.code));
-    query = { ...query, stay: null };
-    return { now, query, issues, detail: await getPropertyDetail(hotel, { slug }) };
-  }
-});
+const load = cache(async (slug: string, search: string) => (await loadStayPage(hotel, slug, search)) ?? notFound());
 
 function queryString(search: Search): string {
   const params = new URLSearchParams();
@@ -67,13 +49,8 @@ export default async function StayPage({ params, searchParams }: Props) {
   const { now, query, issues, detail } = await load(slug, queryString(await searchParams));
   const t = await getTranslations("stays");
 
-  const rooms = roomCards(detail, {
-    locale,
-    t,
-    now,
-    occupancy: query.stay ? occupancyOf(query) : null,
-    scarcityThreshold: hotel.settings.scarcityThreshold,
-  });
+  const rooms = roomCards(detail, { locale, t, now, occupancy: query.stay ? occupancyOf(query) : null });
+  const unavailable = noRoomReason(rooms);
   const chosen = query.stay ? { ...query, stay: query.stay } : null;
   const name = localize(detail.name, locale);
 
@@ -149,6 +126,7 @@ export default async function StayPage({ params, searchParams }: Props) {
         <RoomsSection
           rooms={rooms}
           stay={chosen ? stayText(chosen, locale, t) : null}
+          unavailable={unavailable}
           issues={[...new Set(issues)].map((code) => errorMessage(code, locale))}
           holdMinutes={hotel.settings.holdMinutes}
           stepIndicator={slots.stepIndicator}
@@ -171,7 +149,7 @@ export default async function StayPage({ params, searchParams }: Props) {
       </Container>
 
       <MobileBottomBar>
-        <StayBar dates={chosen ? stayShortText(chosen, locale, t) : null} />
+        <StayBar dates={chosen ? stayShortText(chosen, locale, t) : null} unavailable={unavailable} />
       </MobileBottomBar>
     </BookingSelection>
   );

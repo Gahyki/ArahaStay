@@ -1,6 +1,13 @@
-import { DEFAULT_SETTINGS } from "@gahyki/thehotel";
 import { describe, expect, it } from "vitest";
-import { bedsText, defaultPlanId, type RoomCardContext, roomCards, scarcityText, selectablePlans } from "./room-view";
+import {
+  bedsText,
+  defaultPlanId,
+  noRoomReason,
+  type RoomCardContext,
+  roomCards,
+  scarcityText,
+  selectablePlans,
+} from "./room-view";
 import { offer, ratePlan, roomType, staysT, text } from "./test-data";
 
 const t = staysT("en");
@@ -10,7 +17,6 @@ const context: RoomCardContext = {
   t,
   now: new Date("2027-01-01T00:00:00Z"),
   occupancy: couple,
-  scarcityThreshold: DEFAULT_SETTINGS.scarcityThreshold,
 };
 
 describe("tier order", () => {
@@ -92,16 +98,12 @@ describe("scarcity", () => {
   const room = roomType("double_king");
 
   it("says 'Only N left' when TheHotel marks the offer scarce", () => {
-    expect(scarcityText(offer(room, { availableRooms: 1, scarce: true }), 2, t)).toBe("Only 1 left");
-    expect(scarcityText(offer(room, { availableRooms: 2, scarce: true }), 2, t)).toBe("Only 2 left");
+    expect(scarcityText(offer(room, { availableRooms: 1, scarce: true }), t)).toBe("Only 1 left");
+    expect(scarcityText(offer(room, { availableRooms: 2, scarce: true }), t)).toBe("Only 2 left");
   });
 
   it("says nothing when the offer is not scarce", () => {
-    expect(scarcityText(offer(room, { availableRooms: 1, scarce: false }), 2, t)).toBeNull();
-  });
-
-  it("never shows a count above the threshold, even if an offer claims to be scarce", () => {
-    expect(scarcityText(offer(room, { availableRooms: 3, scarce: true }), 2, t)).toBeNull();
+    expect(scarcityText(offer(room, { availableRooms: 1, scarce: false }), t)).toBeNull();
   });
 
   it("puts it on the open room's card", () => {
@@ -133,6 +135,25 @@ describe("availability", () => {
     // Exactly full is a fit, so a missing room that sleeps the whole party is sold out.
     const [full] = roomCards({ roomTypes: [room], offers: [] }, context);
     expect(full?.availability.kind).toBe("sold_out");
+  });
+
+  it("says why nothing is on sale: sold out, or no room sleeps the party", () => {
+    const big = roomType("double_king", { maxGuests: 5 });
+    const small = roomType("suite", { maxGuests: 2 });
+    const reason = (offers: ReturnType<typeof offer>[] | null, adults: number, occupancy = true) =>
+      noRoomReason(
+        roomCards(
+          { roomTypes: [big, small], offers },
+          { ...context, occupancy: occupancy ? { ...couple, adults } : null },
+        ),
+      );
+    expect(reason([offer(big)], 2)).toBeNull();
+    expect(reason([], 2)).toBe("sold_out");
+    // Double King would sleep 4 but is sold out, so other dates can help.
+    expect(reason([], 4)).toBe("sold_out");
+    expect(reason([], 6)).toBe("too_small");
+    expect(reason(null, 2, false)).toBeNull();
+    expect(noRoomReason([])).toBeNull();
   });
 
   it("asks for dates when no stay was given", () => {

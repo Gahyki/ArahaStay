@@ -39,6 +39,8 @@
     "chooseDates": "날짜 선택",
     "soldOutAll": "선택하신 날짜는 모든 객실이 만실입니다",
     "soldOutAllHint": "다른 날짜를 선택해 보세요. 하루만 앞당기거나 미루셔도 빈 객실이 있을 수 있습니다.",
+    "tooSmallAll": "일행 인원에 맞는 객실이 없습니다",
+    "tooSmallAllHint": "객실 수를 늘려 나누어 묵으시거나 인원을 변경해 주세요.",
     "topTier": "{tier} · 최상위 등급",
     "size": "{size}m²",
     "sleeps": "최대 {count}명",
@@ -60,16 +62,20 @@
     "freeUntil": "{deadline}까지 무료로 취소하실 수 있습니다",
     "freeEnded": "무료 취소 기간이 지났습니다. 지금 취소하시면 총 금액의 {percent}%가 부과됩니다",
     "freeEndedFull": "무료 취소 기간이 지났습니다. 지금 취소하시면 전액이 부과됩니다",
+    "chargeNow": "지금 취소하시면 총 금액의 {percent}%가 부과됩니다",
+    "chargeNowFull": "지금 취소하시면 전액이 부과됩니다",
     "book": "예약하기",
     "holding": "확보 중…",
     "label": "{room}, {plan}",
     "stayLength": "{nights}박 · 객실 {rooms}개",
+    "perNightRooms": "1박 기준 · 객실 {rooms}개 합계",
     "policy": "취소 규정"
   },
   "notices": {
     "justBooked": {
       "title": "방금 다른 고객님이 예약하셨습니다",
       "room": "선택하신 날짜의 마지막 {room} 객실이 방금 예약되었습니다. 아래 객실 정보는 최신 상태입니다.",
+      "rooms": "방금 다른 고객님이 {room} 객실을 예약하셔서 선택하신 날짜에 남은 객실이 {rooms}개 미만입니다. 아래 객실 정보는 최신 상태입니다.",
       "body": "이 객실은 방금 예약되었습니다. 아래 객실 정보는 최신 상태입니다."
     },
     "rateChanged": {
@@ -78,7 +84,7 @@
     },
     "holdLimit": {
       "title": "이미 임시로 확보하신 객실이 있습니다",
-      "titleCount": "동시에 확보하실 수 있는 객실은 최대 {count}개입니다",
+      "titleCount": "동시에 진행하실 수 있는 예약은 최대 {count}건입니다",
       "body": "진행 중인 예약을 완료하시거나 취소해 주세요. 임시 확보는 {minutes}분 후 자동으로 해제되므로 잠시 후 다시 시도하셔도 됩니다."
     },
     "network": "연결할 수 없습니다. 네트워크 연결을 확인하신 뒤 다시 시도해 주세요.",
@@ -90,7 +96,9 @@
     "chooseDates": "날짜 선택",
     "dates": "{checkIn} ~ {checkOut}",
     "soldOut": "만실",
+    "tooSmall": "정원 초과",
     "changeDates": "날짜 변경",
+    "changeGuests": "인원 변경",
     "book": "예약하기",
     "holding": "확보 중…",
     "selection": "{room}, {plan}"

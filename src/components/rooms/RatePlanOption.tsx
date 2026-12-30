@@ -7,6 +7,8 @@ import { useBooking } from "./BookingSelection";
 
 type Props = {
   id: string;
+  /** The room's name: every plan on the page is in one radio group, so each radio says which room it is for. */
+  room: string;
   /** Room and plan, for screen readers: every plan has its own Book button. */
   label: string;
   info: ReactNode;
@@ -15,7 +17,7 @@ type Props = {
 };
 
 // Choosing a plan selects it for the bottom bar; Book holds it at once.
-export function RatePlanOption({ id, label, info, price, policy }: Props) {
+export function RatePlanOption({ id, room, label, info, price, policy }: Props) {
   const { selected, select, book, pending } = useBooking();
   const t = useTranslations("stays.ratePlan");
   const checked = selected?.id === id;
@@ -34,6 +36,7 @@ export function RatePlanOption({ id, label, info, price, policy }: Props) {
             onChange={() => select(id)}
             className="mt-1 size-5 shrink-0 accent-lagoon-700"
           />
+          <span className="sr-only">{room}</span>
           <span className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6">
             <span className="min-w-0">{info}</span>
             <span className="sm:text-right">{price}</span>

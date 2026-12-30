@@ -39,6 +39,8 @@
     "chooseDates": "Choose dates",
     "soldOutAll": "Fully booked for these dates",
     "soldOutAllHint": "Try other dates: even a day earlier or later can open up rooms.",
+    "tooSmallAll": "Not enough beds for your group",
+    "tooSmallAllHint": "Add a room to split your group, or change the number of guests.",
     "topTier": "{tier} · Top tier",
     "size": "{size} m²",
     "sleeps": "Up to {count, plural, one {# guest} other {# guests}}",
@@ -60,16 +62,20 @@
     "freeUntil": "Free cancellation until {deadline}",
     "freeEnded": "Free cancellation has ended: cancelling now costs {percent}% of the total",
     "freeEndedFull": "Free cancellation has ended: cancelling now costs the full price",
+    "chargeNow": "Cancelling now costs {percent}% of the total",
+    "chargeNowFull": "Cancelling now costs the full price",
     "book": "Book",
     "holding": "Holding…",
     "label": "{room}, {plan}",
     "stayLength": "{nights, plural, one {# night} other {# nights}}, {rooms, plural, one {# room} other {# rooms}}",
+    "perNightRooms": "per night, {rooms} rooms",
     "policy": "Cancellation policy"
   },
   "notices": {
     "justBooked": {
       "title": "Someone just booked it",
       "room": "The last {room} for your dates was booked a moment ago. The rooms below are up to date.",
+      "rooms": "Someone just booked a {room}, so fewer than {rooms} are left for your dates. The rooms below are up to date.",
       "body": "That room was booked a moment ago. The rooms below are up to date."
     },
     "rateChanged": {
@@ -78,7 +84,7 @@
     },
     "holdLimit": {
       "title": "You already have rooms on hold",
-      "titleCount": "Up to {count, plural, one {# room} other {# rooms}} can be on hold at a time",
+      "titleCount": "Up to {count, plural, one {# booking} other {# bookings}} can be in progress at a time",
       "body": "Finish or cancel a booking you've started, or try again in a few minutes: a hold ends {minutes} minutes after it starts."
     },
     "network": "We couldn't connect. Check your connection and try again.",
@@ -90,7 +96,9 @@
     "chooseDates": "Choose dates",
     "dates": "{checkIn} – {checkOut}",
     "soldOut": "Sold out",
+    "tooSmall": "No room fits",
     "changeDates": "Change dates",
+    "changeGuests": "Edit guests",
     "book": "Book",
     "holding": "Holding…",
     "selection": "{room}, {plan}"

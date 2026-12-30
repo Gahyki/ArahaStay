@@ -1,4 +1,6 @@
 import { DEFAULT_SETTINGS } from "@gahyki/thehotel";
+import { errorMessage } from "@gahyki/thehotel/client";
+import { errorResponse } from "@gahyki/thehotel/http";
 import { describe, expect, it } from "vitest";
 import { readStayQuery } from "@/lib/stay-query";
 import { holdOutcome, holdRequest, holdStayOf, noticeMessage, reloadsOffers } from "./hold-request";
@@ -46,7 +48,7 @@ describe("TheHotel's answer", () => {
   });
 
   it("never navigates to an id that is not a hold id", () => {
-    expect(holdOutcome(201, { data: { id: "../admin" } })).toEqual({ kind: "error", message: null });
+    expect(holdOutcome(201, { data: { id: "../admin" } })).toEqual({ kind: "error", code: null });
     expect(holdOutcome(200, { data: { id: HOLD } })).toMatchObject({ kind: "error" });
   });
 
@@ -71,19 +73,29 @@ describe("TheHotel's answer", () => {
     expect(holdOutcome(429, refused("HOLD_LIMIT_REACHED"))).toEqual({ kind: "hold_limit", maxHolds: null });
   });
 
-  it("shows TheHotel's translated message for any other refusal", () => {
+  it("keeps the code of any other refusal, never TheHotel's message", () => {
     const outcome = holdOutcome(400, refused("STAY_IN_PAST", {}, "Check-in cannot be in the past."));
-    expect(outcome).toEqual({ kind: "error", message: "Check-in cannot be in the past." });
+    expect(outcome).toEqual({ kind: "error", code: "STAY_IN_PAST" });
     expect(reloadsOffers(outcome)).toBe(false);
-    expect(holdOutcome(500, null)).toEqual({ kind: "error", message: null });
-    expect(holdOutcome(502, "Bad gateway")).toEqual({ kind: "error", message: null });
+  });
+
+  it("keeps INTERNAL, which TheHotel sends with an English message whatever the locale", async () => {
+    const response = errorResponse(new Error("database down"));
+    expect(holdOutcome(response.status, await response.json())).toEqual({ kind: "error", code: "INTERNAL" });
+  });
+
+  it("has no code for route errors, unknown codes or answers that are not TheHotel's", () => {
+    expect(holdOutcome(404, refused("NOT_FOUND", {}, "Not found"))).toEqual({ kind: "error", code: null });
+    expect(holdOutcome(400, refused("toString"))).toEqual({ kind: "error", code: null });
+    expect(holdOutcome(500, null)).toEqual({ kind: "error", code: null });
+    expect(holdOutcome(502, "Bad gateway")).toEqual({ kind: "error", code: null });
   });
 });
 
 describe("what the guest reads", () => {
   const t = staysT("en");
-  const message = (outcome: Parameters<typeof noticeMessage>[0], room: string | null = null) =>
-    noticeMessage(outcome, { room, holdMinutes: 15, t });
+  const message = (outcome: Parameters<typeof noticeMessage>[0], room: string | null = null, rooms = 1) =>
+    noticeMessage(outcome, { room, rooms, holdMinutes: 15, locale: "en", t });
 
   it("says the room was just booked", () => {
     expect(message({ kind: "just_booked" }, "Double King")).toEqual({
@@ -95,24 +107,38 @@ describe("what the guest reads", () => {
     );
   });
 
-  it("explains the hold limit and how long a hold lasts", () => {
+  it("does not call it the last one when the guest asked for more rooms than are left", () => {
+    expect(message({ kind: "just_booked" }, "Double King", 2).body).toBe(
+      "Someone just booked a Double King, so fewer than 2 are left for your dates. The rooms below are up to date.",
+    );
+  });
+
+  it("explains the hold limit, counted in bookings, and how long a hold lasts", () => {
     expect(message({ kind: "hold_limit", maxHolds: 3 })).toEqual({
-      title: "Up to 3 rooms can be on hold at a time",
+      title: "Up to 3 bookings can be in progress at a time",
       body: "Finish or cancel a booking you've started, or try again in a few minutes: a hold ends 15 minutes after it starts.",
     });
     expect(message({ kind: "hold_limit", maxHolds: null }).title).toBe("You already have rooms on hold");
   });
 
-  it("uses TheHotel's message, or its own when there is none or no answer came", () => {
-    expect(message({ kind: "error", message: "Sorry." })).toEqual({ title: "Sorry.", body: null });
-    expect(message({ kind: "error", message: null }).title).toBe("Something went wrong. Please try again.");
+  it("translates the code with TheHotel's messages, or uses its own when there is none or no answer came", () => {
+    expect(message({ kind: "error", code: "STAY_IN_PAST" })).toEqual({
+      title: errorMessage("STAY_IN_PAST", "en"),
+      body: null,
+    });
+    expect(message({ kind: "error", code: null }).title).toBe("Something went wrong. Please try again.");
     expect(message({ kind: "network" }).title).toBe("We couldn't connect. Check your connection and try again.");
     expect(message({ kind: "rate_changed" }).title).toBe("This rate just changed");
   });
 
-  it("speaks the page's language", () => {
-    expect(noticeMessage({ kind: "just_booked" }, { room: null, holdMinutes: 15, t: staysT("ko") }).title).toBe(
-      "방금 다른 고객님이 예약하셨습니다",
-    );
+  it("speaks the page's language, server errors included", async () => {
+    const ko = { room: null, rooms: 1, holdMinutes: 15, locale: "ko" as const, t: staysT("ko") };
+    expect(noticeMessage({ kind: "just_booked" }, ko).title).toBe("방금 다른 고객님이 예약하셨습니다");
+    const response = errorResponse(new Error("database down"));
+    const outcome = holdOutcome(response.status, await response.json());
+    if (outcome.kind !== "error") throw new Error("expected an error");
+    const ja = noticeMessage(outcome, { ...ko, locale: "ja", t: staysT("ja") }).title;
+    expect(ja).toBe(errorMessage("INTERNAL", "ja"));
+    expect(ja).not.toMatch(/[A-Za-z]/);
   });
 });

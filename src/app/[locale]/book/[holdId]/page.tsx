@@ -98,7 +98,13 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
           serverNow={now.getTime()}
           mockPayment={readMockPayment(query.mockPayment)}
           guest={
-            state.bookingId ? null : { countries: phoneCountries(locale), defaultCountry: defaultPhoneCountry(locale) }
+            state.bookingId
+              ? null
+              : {
+                  countries: phoneCountries(locale),
+                  defaultCountry: defaultPhoneCountry(locale),
+                  emails: sendsEmail(),
+                }
           }
           summary={<StaySummary hold={hold} locale={locale} free={free} />}
           review={

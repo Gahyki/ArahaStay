@@ -78,13 +78,15 @@ type Props = {
   fields: GuestFields;
   errors: FieldErrors;
   countries: { priority: PhoneCountry[]; others: PhoneCountry[] };
+  /** The site sends emails (src/email/transport.ts sendsEmail): only then does the hint promise one. */
+  emails: boolean;
   disabled: boolean;
   onChange: <F extends GuestField>(field: F, value: GuestFields[F]) => void;
 };
 
 const countryLabel = (country: PhoneCountry) => `${country.name} +${country.dial}`;
 
-export function GuestForm({ locale, fields, errors, countries, disabled, onChange }: Props) {
+export function GuestForm({ locale, fields, errors, countries, emails, disabled, onChange }: Props) {
   const t = useTranslations("booking.fields");
   const latin = latinNeeded(fields);
   const text = (field: GuestField): Pick<ComponentProps<"input">, "value" | "onChange" | "disabled"> => ({
@@ -145,7 +147,7 @@ export function GuestForm({ locale, fields, errors, countries, disabled, onChang
         </div>
       )}
 
-      <Field field="email" label={t("email")} hint={t("emailHint")} error={errors.email}>
+      <Field field="email" label={t("email")} hint={t(emails ? "emailHint" : "emailHintDemo")} error={errors.email}>
         {(props) => (
           <input
             {...props}

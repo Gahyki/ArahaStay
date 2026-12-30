@@ -33,7 +33,7 @@ Servers listen on 127.0.0.1 only; `PORT=4000 npm run dev` picks another port. `n
 | Variable                                  | What it does                                                                                   |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`                            | Postgres for the app, the CLI and the seed (on Vercel: Neon's pooled string)                   |
-| `HOTEL_CLIENT_KEY_SECRET`                 | Key of the per-client hold cap; 32 or more random characters, required on Vercel               |
+| `HOTEL_CLIENT_KEY_SECRET`                 | Keys the per-client hold cap and signs the hold cookie; 32 or more characters, Vercel needs it |
 | `CRON_SECRET`                             | Bearer token for `POST /api/jobs` (16 or more characters); unset, the route refuses everything |
 | `MAIL_TRANSPORT`, `MAIL_DIR`, `MAIL_FROM` | `file` (local default: one `.txt`, `.html` and `.json` per email in `MAIL_DIR`) or `log`       |
 | `MAP_TILE_URL`, `MAP_TILE_ATTRIBUTION`    | Map tiles; OpenStreetMap by default, which allows light use only                               |

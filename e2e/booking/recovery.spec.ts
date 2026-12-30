@@ -193,48 +193,57 @@ test("WeChat Pay: a payment cancelled on the phone shows here as declined, and a
 
 test("switching language keeps what the guest typed, in this tab only", async ({ page, isMobile }, testInfo) => {
   const errors = await watchForErrors(page);
-  const holdId = await holdAnyRoom(page.request, lane("expiry"), runIndex("en", testInfo), "en");
-  await page.goto(`/en/book/${holdId}`);
-  await fillGuest(page, "ko");
-  const bar = isMobile ? page.locator('[data-bottom-bar="page"]') : page.locator("header");
-  await bar.getByRole("button", { name: /English/ }).click();
-  await page.getByRole("link", { name: "한국어" }).click();
-  await page.waitForURL(`/ko/book/${holdId}`);
-  await expect(page.locator("html")).toHaveAttribute("lang", "ko");
-  await expect(page.locator("#guest-givenName")).toHaveValue("민준");
-  await expect(page.locator("#guest-familyName")).toHaveValue("김");
-  await expect(page.locator("#guest-email")).toHaveValue("guest+ko@example.com");
-  await expect(page.locator("#guest-phone")).toHaveValue("010-1234-5678");
-  // Consent is asked again.
-  await expect(page.locator("#guest-acceptTerms")).not.toBeChecked();
-  // Another tab of the same browser starts empty.
-  const other = await page.context().newPage();
-  await other.goto(`/ko/book/${holdId}`);
-  await expect(other.locator("#guest-givenName")).toHaveValue("");
-  await other.close();
-  expect(errors).toEqual([]);
+  // A night no other test holds rooms on.
+  const holdId = await holdAnyRoom(page.request, openStay("payments", 3, testInfo), 0, "en");
+  try {
+    await page.goto(`/en/book/${holdId}`);
+    await fillGuest(page, "ko");
+    const bar = isMobile ? page.locator('[data-bottom-bar="page"]') : page.locator("header");
+    await bar.getByRole("button", { name: /English/ }).click();
+    await page.getByRole("link", { name: "한국어" }).click();
+    await page.waitForURL(`/ko/book/${holdId}`);
+    await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+    await expect(page.locator("#guest-givenName")).toHaveValue("민준");
+    await expect(page.locator("#guest-familyName")).toHaveValue("김");
+    await expect(page.locator("#guest-email")).toHaveValue("guest+ko@example.com");
+    await expect(page.locator("#guest-phone")).toHaveValue("010-1234-5678");
+    // Consent is asked again.
+    await expect(page.locator("#guest-acceptTerms")).not.toBeChecked();
+    // Another tab of the same browser starts empty.
+    const other = await page.context().newPage();
+    await other.goto(`/ko/book/${holdId}`);
+    await expect(other.locator("#guest-givenName")).toHaveValue("");
+    await other.close();
+    expect(errors).toEqual([]);
+  } finally {
+    await page.request.delete(`/api/hotel/holds/${holdId}`);
+  }
 });
 
 test("a payment-method issue from the server takes focus to the payment step", async ({ page }, testInfo) => {
   const holdId = await holdAnyRoom(page.request, lane("expiry"), runIndex("en", testInfo), "en");
-  await page.goto(`/en/book/${holdId}`);
-  await page.route(isPlace, (route) =>
-    route.fulfill({
-      status: 400,
-      json: {
-        error: {
-          code: "VALIDATION_FAILED",
-          message: "Invalid input",
-          details: { issues: [{ path: "payment.method", code: "VALIDATION_FAILED" }] },
+  try {
+    await page.goto(`/en/book/${holdId}`);
+    await page.route(isPlace, (route) =>
+      route.fulfill({
+        status: 400,
+        json: {
+          error: {
+            code: "VALIDATION_FAILED",
+            message: "Invalid input",
+            details: { issues: [{ path: "payment.method", code: "VALIDATION_FAILED" }] },
+          },
         },
-      },
-    }),
-  );
-  await fillGuest(page, "en");
-  await chooseMethod(page, "card");
-  await pay(page, testInfo);
-  await expect(page.locator("#payment-heading")).toBeFocused();
-  await expect(page.getByText(text("en", "booking", "fields.errors.general"))).toBeVisible();
+      }),
+    );
+    await fillGuest(page, "en");
+    await chooseMethod(page, "card");
+    await pay(page, testInfo);
+    await expect(page.locator("#payment-heading")).toBeFocused();
+    await expect(page.getByText(text("en", "booking", "fields.errors.general"))).toBeVisible();
+  } finally {
+    await page.request.delete(`/api/hotel/holds/${holdId}`);
+  }
 });
 
 test("the force switch outlasts a form the server refused, and applies to the payment", async ({ page }, testInfo) => {

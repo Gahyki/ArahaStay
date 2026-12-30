@@ -1,8 +1,9 @@
+import { createHmac } from "node:crypto";
 import type { IsoDate, Stay } from "@gahyki/thehotel";
 import { freeCancellationDeadline } from "@gahyki/thehotel/cancellation";
 import { formatHotelDate, formatHotelDateTime } from "@gahyki/thehotel/client";
 import { addDays } from "@gahyki/thehotel/dates";
-import type { Page } from "@playwright/test";
+import type { APIResponse, Page } from "@playwright/test";
 import { guests, holdAnyRoom, placeBooking } from "../support/api";
 import { bookingsOfHold, cancelBookingsOf, holdOf } from "../support/db";
 import { watchForErrors } from "../support/errors";
@@ -25,6 +26,7 @@ for (const locale of LOCALES) {
     test("the three steps end on a confirmation in this language, which another browser cannot open", async ({
       page,
       browser,
+      baseURL,
     }, testInfo) => {
       const errors = await watchForErrors(page);
       const holdId = await holdAnyRoom(page.request, lane("flow"), runIndex(locale, testInfo), locale);
@@ -34,6 +36,8 @@ for (const locale of LOCALES) {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(text(locale, "booking", "page.title"));
       await expect(page.getByTestId("hold-countdown")).toBeVisible();
       await expect(page.getByTestId("policy-text")).toContainText("JST");
+      // This server writes emails to a mailbox, so the form may promise one.
+      await expect(page.locator("#guest-email-hint")).toHaveText(text(locale, "booking", "fields.emailHint"));
       const total = (await page.getByTestId("review-total").innerText()).split("\n")[0] ?? "";
       expect(total).toMatch(/\d,\d{3}/);
 
@@ -66,13 +70,35 @@ for (const locale of LOCALES) {
       const replay = await other.request.post("/api/hotel/bookings", {
         data: { holdId, guest: guests.en, payment: { method: "card", token: "tok_mock_e2e" }, acceptTerms: true },
       });
-      for (const answer of [recheck, replay]) {
-        expect(answer.status()).toBe(200);
+      // Nor the hold's id, which a stranger could put in a cookie of its own.
+      const secrets = [booking?.reference ?? "-", guestName(locale)];
+      const expectRedacted = async (answer: APIResponse, label: string) => {
+        expect(answer.status(), label).toBe(200);
         const { data } = await answer.json();
-        expect(data).toMatchObject({ outcome: "confirmed", booking: { id: bookingId, holdId } });
-        expect(Object.keys(data.booking)).not.toContain("guest");
-        expect(Object.keys(data.booking)).not.toContain("reference");
-        expect(JSON.stringify(data)).not.toContain(booking?.reference ?? "-");
+        expect(data, label).toMatchObject({ outcome: "confirmed", booking: { id: bookingId } });
+        for (const field of ["guest", "reference", "holdId"]) expect(data.booking, label).not.toHaveProperty(field);
+        for (const secret of [...secrets, holdId]) expect(JSON.stringify(data), label).not.toContain(secret);
+      };
+      await expectRedacted(recheck, "re-check");
+      await expectRedacted(replay, "replay");
+
+      // The cookie holds hold ids the server signed: one a stranger writes, bare or with a made-up tag, opens nothing.
+      const madeUp = createHmac("sha256", "a guess").update(holdId).digest("base64url");
+      for (const forged of [holdId, `${holdId}~${madeUp}`]) {
+        await other.clearCookies();
+        await other.addCookies([{ name: "arahastay_holds", value: forged, url: baseURL ?? "" }]);
+        await expectRedacted(
+          await other.request.post(`/api/hotel/bookings/${bookingId}/payment`, { data: {} }),
+          `forged ${forged}`,
+        );
+        await stranger.goto(`/${locale}/book/confirmation/${bookingId}`);
+        await expect(stranger.getByTestId("check-email")).toBeVisible();
+        await expect(stranger.getByText(booking?.reference ?? "-")).toHaveCount(0);
+        const opened = await other.request.get(`/${locale}/book/${holdId}`, { maxRedirects: 0 });
+        expect(opened.status(), `forged ${forged}`).toBe(200);
+        for (const secret of secrets) expect(await opened.text()).not.toContain(secret);
+        await stranger.goto(`/${locale}/book/${holdId}`);
+        await expect(stranger.getByTestId("screen-used")).toBeVisible();
       }
       await other.close();
       // The browser that booked still gets both.

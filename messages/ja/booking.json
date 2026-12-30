@@ -35,6 +35,7 @@
     "latinIntro": "パスポートと同じつづりで、ローマ字（A〜Z）のお名前もご入力ください。",
     "email": "メールアドレス",
     "emailHint": "予約確認メールをこちらにお送りします。",
+    "emailHintDemo": "ご予約の情報として保存します。このデモサイトではメールを送信しません。",
     "phoneCountry": "国番号",
     "phoneCountryPlaceholder": "選択してください",
     "phone": "携帯電話番号",

@@ -88,22 +88,37 @@ test("Back from step 3, then Book again: the guest goes on with their own hold, 
   isMobile,
 }) => {
   const errors = await watchForErrors(page);
-  // The last two last-room nights, one per project; the hold is released at the end, so a retry can use it again.
+  // The last two last-room nights, one per project; the holds are released at the end, so a retry can use them again.
   const stay = plan.lastRoom[8 + (isMobile ? 1 : 0)];
   if (!stay) throw new Error("no last-room night");
   await page.goto(stayUrl("en", SLUGS.arahaBeach, stay));
   await expect(doubleKing(page)).toContainText("Only 1 left");
+  const plans = doubleKing(page).locator("[data-rate-plan]");
+  await expect(plans).toHaveCount(2);
+  const [first, other] = [await cardPlan(page), await plans.nth(1).getAttribute("data-rate-plan")];
   await cardBook(page).click();
   await page.waitForURL(/\/en\/book\/[0-9a-f-]{36}$/);
   const holdId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+  const holdIds = [holdId];
   try {
     await page.goBack();
     await cardBook(page).click();
     await expect(page).toHaveURL(`/en/book/${holdId}`);
     await expect(page.getByTestId("hold-countdown")).toBeVisible();
+
+    // Back again for the room's other plan: the new hold replaces the guest's own, which goes back on sale.
+    await page.goBack();
+    await plans.nth(1).getByRole("button").click();
+    await page.waitForURL((url) => /^\/en\/book\/[0-9a-f-]{36}$/.test(url.pathname) && !url.pathname.endsWith(holdId));
+    const replacing = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+    holdIds.push(replacing);
+    await expect(page.getByTestId("hold-countdown")).toBeVisible();
+    const holdOf = async (id: string) => (await (await page.request.get(`/api/hotel/holds/${id}`)).json()).data;
+    expect(await holdOf(holdId)).toMatchObject({ status: "released", ratePlanId: first });
+    expect(await holdOf(replacing)).toMatchObject({ status: "active", ratePlanId: other, stay });
     expect(errors).toEqual([]);
   } finally {
-    await page.request.delete(`/api/hotel/holds/${holdId}`);
+    for (const id of holdIds) await page.request.delete(`/api/hotel/holds/${id}`);
   }
 });
 

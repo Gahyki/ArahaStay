@@ -35,6 +35,7 @@
     "latinIntro": "請同時以英文字母（A–Z）填寫姓名，拼法須與護照相同。",
     "email": "電子郵件",
     "emailHint": "訂房確認信會寄到這個信箱。",
+    "emailHintDemo": "會隨訂房資料一起保存。這個示範網站不會寄送電子郵件。",
     "phoneCountry": "國碼",
     "phoneCountryPlaceholder": "請選擇",
     "phone": "手機號碼",

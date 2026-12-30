@@ -50,7 +50,11 @@ type Props = {
   /** ?mockPayment=, sent once as x-mock-payment with the next payment. */
   mockPayment: string | null;
   /** The guest form's setup; null when the booking already has the guest's details. */
-  guest: { countries: { priority: PhoneCountry[]; others: PhoneCountry[] }; defaultCountry: string } | null;
+  guest: {
+    countries: { priority: PhoneCountry[]; others: PhoneCountry[] };
+    defaultCountry: string;
+    emails: boolean;
+  } | null;
   summary?: ReactNode;
   review?: ReactNode;
   searchAgainHref: string;
@@ -108,7 +112,7 @@ export function BookingFlow(props: Props) {
     (booking: WireBooking) => {
       bookingRef.current = booking.id;
       setBookingId(booking.id);
-      setHoldId(booking.holdId);
+      if (booking.holdId) setHoldId(booking.holdId);
       setTotal(booking.quote.totalYen);
       setSearchHref(searchHrefFor(booking));
       // A reload or Back then opens this booking's payment step, not an empty form whose changes would be ignored.
@@ -369,6 +373,7 @@ export function BookingFlow(props: Props) {
                   fields={fields}
                   errors={errors}
                   countries={guest.countries}
+                  emails={guest.emails}
                   disabled={busy}
                   onChange={update}
                 />

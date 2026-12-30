@@ -3,7 +3,8 @@ import { DEFAULT_SETTINGS } from "@gahyki/thehotel";
 import { e2eMailDir } from "../../playwright.config";
 import { holdRoom, placeBooking } from "../support/api";
 import { cancelBookingsOf } from "../support/db";
-import { openStay, SLUGS } from "../support/plan";
+import { text } from "../support/messages";
+import { LOCALES, openStay, SLUGS } from "../support/plan";
 import { vercelBaseURL } from "../support/servers";
 import { expect, test } from "../support/test";
 
@@ -49,4 +50,21 @@ test("the payment force switch and short holds do nothing on a deployment", asyn
   } finally {
     await cancelBookingsOf(holdId);
   }
+});
+
+test.describe(() => {
+  // Its own client address, so its hold does not count towards the other tests' hold cap.
+  test.use({ extraHTTPHeaders: { "x-real-ip": "203.0.113.11" } });
+
+  test("the guest form promises no email there, in every language", async ({ page }, testInfo) => {
+    const { holdId } = await holdRoom(page.request, { slug: SLUGS.miyakojima, stay: openStay("vercel", 1, testInfo) });
+    try {
+      for (const locale of LOCALES) {
+        await page.goto(`/${locale}/book/${holdId}`);
+        await expect(page.locator("#guest-email-hint")).toHaveText(text(locale, "booking", "fields.emailHintDemo"));
+      }
+    } finally {
+      await page.request.delete(`/api/hotel/holds/${holdId}`);
+    }
+  });
 });

@@ -35,6 +35,7 @@
     "latinIntro": "Please also write your name in Latin letters (A–Z), as on your passport.",
     "email": "Email",
     "emailHint": "We'll send your confirmation here.",
+    "emailHintDemo": "Kept with your booking. This demo site sends no emails.",
     "phoneCountry": "Country code",
     "phoneCountryPlaceholder": "Choose",
     "phone": "Mobile number",

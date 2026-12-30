@@ -35,6 +35,7 @@
     "latinIntro": "여권과 같은 철자로 영문(A–Z) 이름도 입력해 주세요.",
     "email": "이메일",
     "emailHint": "예약 확인 메일을 이 주소로 보내 드립니다.",
+    "emailHintDemo": "예약 정보와 함께 저장됩니다. 이 데모 사이트는 이메일을 보내지 않습니다.",
     "phoneCountry": "국가 번호",
     "phoneCountryPlaceholder": "선택",
     "phone": "휴대전화 번호",

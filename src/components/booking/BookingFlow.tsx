@@ -110,6 +110,10 @@ export function BookingFlow(props: Props) {
         focusField(next.errors);
         return;
       }
+      if (next.kind === "settled" && !(next.bookingId ?? bookingRef.current)) {
+        setScreen({ kind: "error", code: "BOOKING_STATE_INVALID", retry: false });
+        return;
+      }
       setScreen(next);
       if (next.kind === "confirmed" || next.kind === "settled") {
         const id = next.bookingId ?? bookingRef.current;
@@ -272,7 +276,7 @@ export function BookingFlow(props: Props) {
           <HoldCountdown expiresAt={expiresAt} serverNow={props.serverNow} offset={offset} onExpire={onExpire} />
         </div>
       )}
-      <div className="grid gap-6 [grid-template-areas:'summary'_'guest'_'review'_'payment'] lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-8 lg:[grid-template-areas:'guest_aside'_'payment_aside']">
+      <div className="grid gap-6 [grid-template-areas:'summary'_'guest'_'review'_'payment'] lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-8 lg:[grid-template-areas:'main_aside']">
         {(props.summary || props.review) && (
           <div className="contents lg:sticky lg:top-24 lg:block lg:space-y-6 lg:self-start lg:[grid-area:aside]">
             {props.summary && <Card className="p-5 [grid-area:summary]">{props.summary}</Card>}
@@ -280,72 +284,75 @@ export function BookingFlow(props: Props) {
           </div>
         )}
 
-        {guest && (
-          <Card className="p-5 [grid-area:guest] sm:p-6">
-            {booked ? (
-              <SavedGuest fields={fields} locale={locale} />
-            ) : (
-              <GuestForm
+        {/* On large screens the guest and payment cards stack in one column beside the summary. */}
+        <div className="contents lg:flex lg:flex-col lg:gap-8 lg:[grid-area:main]">
+          {guest && (
+            <Card className="p-5 [grid-area:guest] sm:p-6">
+              {booked ? (
+                <SavedGuest fields={fields} locale={locale} />
+              ) : (
+                <GuestForm
+                  locale={locale}
+                  fields={fields}
+                  errors={errors}
+                  countries={guest.countries}
+                  disabled={busy}
+                  onChange={update}
+                />
+              )}
+            </Card>
+          )}
+
+          <Card className="flex flex-col gap-6 p-5 [grid-area:payment] sm:p-6" data-testid="pay-step">
+            {finishing && <ReturnNotice />}
+            {screen && screen.kind !== "fields" && (
+              <ScreenNotice
+                screen={screen}
+                headingRef={headingRef}
                 locale={locale}
-                fields={fields}
-                errors={errors}
-                countries={guest.countries}
-                disabled={busy}
-                onChange={update}
+                methodName={methodName}
+                rechecked={rechecks > 0}
+                busy={busy}
+                onCheckAgain={() => {
+                  if ((screen.kind === "network" || screen.kind === "error") && last.current) void send(last.current);
+                  else recheck(bookingId);
+                }}
+                searchAgainHref={searchHref}
               />
             )}
-          </Card>
-        )}
-
-        <Card className="flex flex-col gap-6 p-5 [grid-area:payment] sm:p-6" data-testid="pay-step">
-          {finishing && <ReturnNotice />}
-          {screen && screen.kind !== "fields" && (
-            <ScreenNotice
-              screen={screen}
-              headingRef={headingRef}
-              locale={locale}
-              methodName={methodName}
-              rechecked={rechecks > 0}
-              busy={busy}
-              onCheckAgain={() => {
-                if ((screen.kind === "network" || screen.kind === "error") && last.current) void send(last.current);
-                else recheck(bookingId);
-              }}
-              searchAgainHref={searchHref}
-            />
-          )}
-          {showPayment && (
-            <>
-              <PaymentMethodPicker methods={methods} value={method} disabled={!canPay} onChange={setMethod} />
-              {!booked && guest && (
-                <div>
-                  <Checkbox
-                    id={fieldId("acceptTerms")}
-                    checked={fields.acceptTerms}
-                    disabled={busy}
-                    invalid={Boolean(errors.acceptTerms)}
-                    describedBy={errors.acceptTerms ? `${fieldId("acceptTerms")}-error` : undefined}
-                    onChange={(checked) => update("acceptTerms", checked)}
-                  >
-                    {t("fields.acceptTerms")}
-                  </Checkbox>
-                  {errors.acceptTerms && (
-                    <FieldError id={`${fieldId("acceptTerms")}-error`}>{t("fields.errors.acceptTerms")}</FieldError>
-                  )}
+            {showPayment && (
+              <>
+                <PaymentMethodPicker methods={methods} value={method} disabled={!canPay} onChange={setMethod} />
+                {!booked && guest && (
+                  <div>
+                    <Checkbox
+                      id={fieldId("acceptTerms")}
+                      checked={fields.acceptTerms}
+                      disabled={busy}
+                      invalid={Boolean(errors.acceptTerms)}
+                      describedBy={errors.acceptTerms ? `${fieldId("acceptTerms")}-error` : undefined}
+                      onChange={(checked) => update("acceptTerms", checked)}
+                    >
+                      {t("fields.acceptTerms")}
+                    </Checkbox>
+                    {errors.acceptTerms && (
+                      <FieldError id={`${fieldId("acceptTerms")}-error`}>{t("fields.errors.acceptTerms")}</FieldError>
+                    )}
+                  </div>
+                )}
+                {hasErrors && (
+                  <p role="alert" className="font-semibold text-ink-900">
+                    {errors.method ? t("fields.errors.general") : t("fields.errors.summary")}
+                  </p>
+                )}
+                <div className="hidden flex-wrap items-center justify-between gap-4 md:flex">
+                  {total !== null && <Price amount={total} unit="total" size="lg" />}
+                  <PayButton disabled={!canPay} busy={busy} label={payLabel} />
                 </div>
-              )}
-              {hasErrors && (
-                <p role="alert" className="font-semibold text-ink-900">
-                  {errors.method ? t("fields.errors.general") : t("fields.errors.summary")}
-                </p>
-              )}
-              <div className="hidden flex-wrap items-center justify-between gap-4 md:flex">
-                {total !== null && <Price amount={total} unit="total" size="lg" />}
-                <PayButton disabled={!canPay} busy={busy} label={payLabel} />
-              </div>
-            </>
-          )}
-        </Card>
+              </>
+            )}
+          </Card>
+        </div>
       </div>
 
       {total !== null && (showPayment || bookingId !== null) && (

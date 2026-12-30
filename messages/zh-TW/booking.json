@@ -196,7 +196,6 @@
     "thanks": "{name}，感謝您的訂房，期待您的光臨。",
     "reference": "訂房編號",
     "emailed": "確認信已寄到您的信箱。辦理入住時請準備好訂房編號。",
-    "stay": "行程",
     "room": "房型",
     "guests": "人數",
     "total": "總金額",
@@ -216,7 +215,6 @@
   "meta": {
     "book": "填寫資料並付款",
     "confirmation": "訂房確認",
-    "checkEmail": "請查看您的電子郵件",
     "return": "正在完成付款"
   }
 }

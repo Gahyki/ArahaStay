@@ -51,12 +51,14 @@ export function ReviewPanel({ hold, locale, policyText, freeUntil }: Props) {
           ] as const
         ).map(([key, date, time]) => (
           <div key={key} className="flex items-start justify-between gap-3 px-3 py-2.5">
-            <dt className="flex shrink-0 items-center gap-1.5 text-sm text-ink-600">
+            <dt className="flex min-w-0 items-center gap-1.5 text-sm text-ink-600">
               <CalendarDays aria-hidden="true" className="size-4 text-lagoon-700" strokeWidth={1.75} />
               {t(key)}
             </dt>
             <dd className="text-right" data-testid={`review-${key}`}>
-              <span className="block font-semibold text-ink-900">{formatHotelDate(date, locale)}</span>
+              <span className="block font-semibold whitespace-nowrap text-ink-900">
+                {formatHotelDate(date, locale)}
+              </span>
               <span className="block text-sm text-ink-600">{time}</span>
             </dd>
           </div>

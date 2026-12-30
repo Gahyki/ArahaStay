@@ -50,6 +50,7 @@ export default async function WalletReturnPage({
     if (state.kind === "failed") {
       return page(
         <TerminalNotice
+          level={1}
           screen={{ kind: "failed", reason: state.reason }}
           holdId={null}
           locale={locale}

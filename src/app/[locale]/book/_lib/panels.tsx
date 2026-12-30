@@ -23,10 +23,11 @@ export function CheckEmailPanel() {
     <>
       <Notice
         icon={mail}
+        level={1}
         title={t("checkEmail.title")}
         testId="check-email"
         actions={
-          <ButtonLink href="/" variant="secondary">
+          <ButtonLink href="/" variant="secondary" className="hidden md:inline-flex">
             {t("confirmation.home")}
           </ButtonLink>
         }

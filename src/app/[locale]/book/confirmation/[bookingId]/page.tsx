@@ -10,7 +10,6 @@ import type { ReactNode } from "react";
 import { displayName } from "@/components/booking/guest-form";
 import { searchHrefFor } from "@/components/booking/links";
 import { Notice } from "@/components/booking/Notice";
-import { TerminalNotice } from "@/components/booking/ScreenNotice";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -51,19 +50,22 @@ export default async function ConfirmationPage({ params }: PageProps<"/[locale]/
   const view = toPublicBookingView(booking);
 
   if (view.status === "cancelled") {
+    const reason = view.cancellation?.code ?? "hold_released";
     return page(
-      <TerminalNotice
-        screen={{ kind: "failed", reason: view.cancellation?.code ?? "hold_released" }}
-        holdId={null}
-        locale={locale}
-        searchAgainHref={searchHrefFor(view)}
-        roomsHref={null}
-      />,
+      <Notice
+        level={1}
+        title={t("confirmation.cancelledTitle")}
+        testId="confirmation-cancelled"
+        actions={<ButtonLink href={searchHrefFor(view)}>{t("screens.searchAgain")}</ButtonLink>}
+      >
+        <p>{t(`screens.failed.reasons.${reason}`)}</p>
+      </Notice>,
     );
   }
   if (view.status === "pending") {
     return page(
       <Notice
+        level={1}
         title={t("confirmation.pendingTitle")}
         testId="confirmation-pending"
         actions={

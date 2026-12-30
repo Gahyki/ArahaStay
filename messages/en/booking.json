@@ -196,7 +196,6 @@
     "thanks": "Thank you, {name}. We look forward to welcoming you.",
     "reference": "Booking reference",
     "emailed": "We've emailed your confirmation. Keep your booking reference handy for check-in.",
-    "stay": "Stay",
     "room": "Room",
     "guests": "Guests",
     "total": "Total",
@@ -216,7 +215,6 @@
   "meta": {
     "book": "Guest details and payment",
     "confirmation": "Booking confirmation",
-    "checkEmail": "Check your email",
     "return": "Finishing your payment"
   }
 }

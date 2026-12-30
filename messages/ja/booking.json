@@ -82,7 +82,7 @@
     "heading": "お支払い",
     "legend": "お支払い方法をお選びください",
     "methods": {
-      "card": "クレジットカード・デビットカード",
+      "card": "クレジット・デビットカード",
       "alipay": "Alipay（支付宝）",
       "wechat_pay": "WeChat Pay（微信支付）",
       "kakao_pay": "Kakao Pay"
@@ -196,7 +196,6 @@
     "thanks": "{name}様、ご予約ありがとうございます。お越しを心よりお待ちしております。",
     "reference": "予約番号",
     "emailed": "予約確認メールをお送りしました。チェックインの際は予約番号をご用意ください。",
-    "stay": "ご宿泊",
     "room": "客室",
     "guests": "人数",
     "total": "合計",
@@ -216,7 +215,6 @@
   "meta": {
     "book": "お客様情報とお支払い",
     "confirmation": "ご予約の確認",
-    "checkEmail": "メールをご確認ください",
     "return": "お支払いの処理"
   }
 }

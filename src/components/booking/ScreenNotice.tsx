@@ -140,7 +140,10 @@ export function ScreenNotice({
           title={t("error.title")}
           actions={
             screen.retry ? (
-              checkAgain
+              <Button variant="secondary" onClick={onCheckAgain} disabled={busy}>
+                <RefreshCw aria-hidden="true" className="size-4" />
+                {t("tryAgain")}
+              </Button>
             ) : (
               <ButtonLink href={searchAgainHref} variant="secondary">
                 <Search aria-hidden="true" className="size-4" />
@@ -168,6 +171,8 @@ export function ScreenNotice({
 
 type TerminalProps = {
   screen: Screen;
+  /** 1 on pages where the notice is the main heading. */
+  level?: 1 | 2;
   headingRef?: Ref<HTMLHeadingElement>;
   holdId: string | null;
   locale: Locale;
@@ -176,7 +181,15 @@ type TerminalProps = {
 };
 
 /** Results that end this page: the flow gives way to them. */
-export function TerminalNotice({ screen, headingRef, holdId, locale, searchAgainHref, roomsHref }: TerminalProps) {
+export function TerminalNotice({
+  screen,
+  level,
+  headingRef,
+  holdId,
+  locale,
+  searchAgainHref,
+  roomsHref,
+}: TerminalProps) {
   const t = useTranslations("booking.screens");
   const searchAgain = (
     <ButtonLink href={searchAgainHref} variant="primary">
@@ -192,7 +205,7 @@ export function TerminalNotice({ screen, headingRef, holdId, locale, searchAgain
     ) : (
       searchAgain
     );
-  const common = { headingRef, testId: `screen-${screen.kind}`, icon: alert };
+  const common = { headingRef, level, testId: `screen-${screen.kind}`, icon: alert };
 
   switch (screen.kind) {
     case "failed":

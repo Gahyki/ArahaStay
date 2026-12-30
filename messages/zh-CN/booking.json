@@ -196,7 +196,6 @@
     "thanks": "{name}，感谢您的预订，期待您的光临。",
     "reference": "预订编号",
     "emailed": "确认邮件已发送至您的邮箱。办理入住时请出示预订编号。",
-    "stay": "行程",
     "room": "房型",
     "guests": "人数",
     "total": "总价",
@@ -216,7 +215,6 @@
   "meta": {
     "book": "填写信息并付款",
     "confirmation": "预订确认",
-    "checkEmail": "请查看您的邮箱",
     "return": "正在完成付款"
   }
 }

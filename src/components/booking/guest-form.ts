@@ -127,14 +127,16 @@ export function checkGuestFields(fields: GuestFields): FieldErrors {
   const errors: FieldErrors = {};
   const latin = latinNeeded(fields);
   for (const part of ["givenName", "familyName"] as const) {
-    if (!LETTER.test(fields[part]) || MARKUP.test(fields[part])) errors[part] = "NAME_INVALID";
+    const name = fields[part];
+    if (!LETTER.test(name) || MARKUP.test(name)) errors[part] = "NAME_INVALID";
     const latinField = part === "givenName" ? "givenNameLatin" : "familyNameLatin";
-    const value = fields[latinField].trim();
+    // Sent only while the Latin fields show. TheHotel checks the Latin form NFKC-folded (＜ is <), and without one
+    // takes the name itself, so the error goes on the field the guest can see.
+    const value = latin.any ? fields[latinField].trim() : "";
+    const folded = (value || name).normalize("NFKC");
     if (latin[part] && value === "") errors[latinField] = "NAME_ROMANIZATION_REQUIRED";
-    else if (latin.any && value !== "" && MARKUP.test(value)) errors[latinField] = "NAME_INVALID";
-    else if (latin.any && value !== "" && detectNameScript(value.normalize("NFKC")) !== "latin") {
-      errors[latinField] = "NAME_ROMANIZATION_REQUIRED";
-    }
+    else if (MARKUP.test(folded)) errors[value === "" ? part : latinField] = "NAME_INVALID";
+    else if (value !== "" && detectNameScript(folded) !== "latin") errors[latinField] = "NAME_ROMANIZATION_REQUIRED";
   }
   // Full-width forms folded first, as TheHotel does (a Japanese IME may be on).
   if (!EMAIL_SHAPE.test(normalizeEmail(fields.email))) errors.email = "EMAIL_INVALID";

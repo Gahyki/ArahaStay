@@ -1,9 +1,10 @@
 import { createHotelDeps, type HotelDeps, type IsoDate, type Stay } from "@gahyki/thehotel";
+import { setInventory } from "@gahyki/thehotel/admin";
 import { placeBooking } from "@gahyki/thehotel/booking";
 import { addDays, hotelLocalToInstant } from "@gahyki/thehotel/dates";
 import { createHold, getHold } from "@gahyki/thehotel/inventory";
 import { getPropertyDetail } from "@gahyki/thehotel/search";
-import { createFakePaymentPort, createTestClock, expireHoldNow } from "@gahyki/thehotel/testing";
+import { createFakePaymentPort, createTestAdmin, createTestClock, expireHoldNow } from "@gahyki/thehotel/testing";
 import { describeDb } from "@gahyki/thehotel/testing/vitest";
 import { beforeAll, expect, it } from "vitest";
 import { buildSeed } from "@/seed/build";
@@ -122,6 +123,22 @@ describeDb("the holds a new hold replaces", (database) => {
     // The same night on another plan: only the guest's own hold stands in its way.
     expect(await releaseReplacedHolds(deps, [last.id], ask(rooms.nonRefundable, before), null)).toBe(true);
     expect(await statusOf(last.id)).toBe("released");
+  });
+
+  it("keeps the hold when staff stop-sold a night of the new stay that still has rooms", async () => {
+    const stay = nightAt(12);
+    const rooms = await roomsAt(stay);
+    const own = await hold(rooms.flexible, stay);
+    const stopped = { roomTypeId: rooms.roomTypeId, from: nightAt(13).checkIn, to: nightAt(13).checkOut };
+    const admin = await createTestAdmin();
+    await setInventory(deps, admin, { ...stopped, stopSell: true });
+    const longer = { checkIn: stay.checkIn, checkOut: nightAt(13).checkOut };
+    expect(await releaseReplacedHolds(deps, [own.id], ask(rooms.flexible, longer), null)).toBe(false);
+    expect(await statusOf(own.id)).toBe("active");
+    // Back on sale, the same stay replaces the hold.
+    await setInventory(deps, admin, { ...stopped, stopSell: false });
+    expect(await releaseReplacedHolds(deps, [own.id], ask(rooms.flexible, longer), null)).toBe(true);
+    expect(await statusOf(own.id)).toBe("released");
   });
 
   it("gives a hold back for the hold cap only when that brings the client under it", async () => {

@@ -115,6 +115,10 @@ test("WeChat Pay: the QR code loads again after a failed download, and the page 
     const phone = await browser.newContext();
     try {
       const phonePage = await phone.newPage();
+      const toConfirmation: string[] = [];
+      phonePage.on("request", (request) => {
+        if (new URL(request.url()).pathname.includes("/book/confirmation/")) toConfirmation.push(request.url());
+      });
       await phonePage.goto(href ?? "");
       // The phone's first hand-over meets an attempt still in flight. It has no hold cookie, so its re-check must
       // hand the provider's answer over again: a bare re-check would be refused as a booking it does not hold.
@@ -138,7 +142,11 @@ test("WeChat Pay: the QR code loads again after a failed download, and the page 
       // The phone has no hold cookie, so it stays here and says the booking is confirmed.
       const done = phonePage.getByTestId("screen-confirmed");
       await expect(done).toContainText(text("en", "booking", "screens.confirmedElsewhere.title"));
+      // A move to the confirmation page would be a soft navigation that lands after the notice: give it time.
+      await expect(phonePage.waitForURL(/\/book\/confirmation\//, { timeout: 3_000 })).rejects.toThrow();
+      expect(toConfirmation).toEqual([]);
       expect(new URL(phonePage.url()).pathname).toBe(`/en/book/return/${bookingId}`);
+      await expect(done).toContainText(text("en", "booking", "screens.confirmedElsewhere.title"));
     } finally {
       await phone.close();
     }

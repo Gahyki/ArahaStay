@@ -178,9 +178,17 @@ describe("local checks", () => {
     expect(() => validateGuestInput(toGuestInput(filled({ givenName: "<b>Emily" }), "en"))).toThrow(
       expect.objectContaining({ details: { issues: [{ path: "guest.givenName", code: "NAME_INVALID" }] } }),
     );
-    const latinMarkup = { givenName: "太郎", familyName: "山田", givenNameLatin: "Taro<", familyNameLatin: "Yamada" };
-    expect(checkGuestFields(filled(latinMarkup)).givenNameLatin).toBe("NAME_INVALID");
-    expect(() => validateGuestInput(toGuestInput(filled(latinMarkup), "ja"))).toThrow(
+    // TheHotel folds the Latin form first, so a full-width bracket (a Japanese IME) is refused as well.
+    for (const givenNameLatin of ["Taro<", "Taro＜"]) {
+      const latinMarkup = { givenName: "太郎", familyName: "山田", givenNameLatin, familyNameLatin: "Yamada" };
+      expect(checkGuestFields(filled(latinMarkup)).givenNameLatin).toBe("NAME_INVALID");
+      expect(() => validateGuestInput(toGuestInput(filled(latinMarkup), "ja"))).toThrow(
+        expect.objectContaining({ details: { issues: [{ path: "guest.givenNameLatin", code: "NAME_INVALID" }] } }),
+      );
+    }
+    // A Latin name is its own Latin form: TheHotel refuses that form, which has no field here, so the name shows it.
+    expect(checkGuestFields(filled({ givenName: "Emily＞" })).givenName).toBe("NAME_INVALID");
+    expect(() => validateGuestInput(toGuestInput(filled({ givenName: "Emily＞" }), "en"))).toThrow(
       expect.objectContaining({ details: { issues: [{ path: "guest.givenNameLatin", code: "NAME_INVALID" }] } }),
     );
     expect(checkGuestFields(filled({ phone: "" })).phone).toBe("PHONE_INVALID");

@@ -1,0 +1,39 @@
+import { ChevronRight, Crown } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Badge } from "@/components/ui/Badge";
+import type { TierStep } from "./property-view";
+
+// Best first: Double King on top, labelled, then down the ladder. Each step jumps to its rooms.
+export function TierLadder({ tiers }: { tiers: TierStep[] }) {
+  const t = useTranslations("stays.tiers");
+  return (
+    <ol className="divide-y divide-sand-200 overflow-hidden rounded-2xl border border-sand-200 bg-white">
+      {tiers.map((tier, index) => {
+        const content = (
+          <>
+            <span
+              aria-hidden="true"
+              className={`inline-flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${tier.top ? "bg-lagoon-700 text-white" : "bg-sand-100 text-sand-700"}`}
+            >
+              {tier.top ? <Crown className="size-4" strokeWidth={2} /> : index + 1}
+            </span>
+            <span className="min-w-0 flex-1 font-semibold">{tier.name}</span>
+            {tier.top && <Badge>{t("top")}</Badge>}
+          </>
+        );
+        return (
+          <li key={tier.code} data-tier={tier.code}>
+            {tier.href ? (
+              <a href={tier.href} className="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-sand-50">
+                {content}
+                <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-ink-600" />
+              </a>
+            ) : (
+              <div className="flex min-h-14 items-center gap-3 px-4 py-2">{content}</div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

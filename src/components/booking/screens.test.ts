@@ -1,0 +1,234 @@
+import { BOOKING_CANCELLATION_CODES, ERROR_CODES, type ErrorCode } from "@gahyki/thehotel";
+import { DECLINE_CODES } from "@gahyki/thehotel/payments";
+import { describe, expect, it } from "vitest";
+import type { ApiAnswer, WireResult } from "./booking-api";
+import { DECLINE_REASONS, ERROR_SCREENS, FAILED_REASONS, isTerminal, type Screen, screenFor } from "./screens";
+
+const origin = "https://stay.example";
+const booking = { id: "b-1", holdId: "h-1", quote: { totalYen: 45_600 } } as unknown as WireResult["booking"];
+const result = (data: Record<string, unknown>): ApiAnswer => ({
+  kind: "result",
+  result: { booking, ...data } as unknown as WireResult,
+});
+const error = (code: ErrorCode, details: Record<string, unknown> = {}): ApiAnswer => ({ kind: "error", code, details });
+const screen = (answer: ApiAnswer) => screenFor(answer, origin).screen;
+const expires = "2028-02-27T06:15:00.000Z";
+
+describe("results of POST /bookings and POST /bookings/:id/payment", () => {
+  it("confirmed opens the confirmation", () => {
+    expect(screenFor(result({ outcome: "confirmed" }), origin)).toEqual({
+      screen: { kind: "confirmed", bookingId: "b-1" },
+      booking,
+      holdExpiresAt: null,
+    });
+  });
+
+  it("action_required follows a same-site redirect", () => {
+    const answered = screenFor(
+      result({
+        outcome: "action_required",
+        action: { type: "redirect", url: "/ja/mock-pay/alipay?b=1" },
+        holdExpiresAt: expires,
+      }),
+      origin,
+    );
+    expect(answered).toEqual({
+      screen: { kind: "redirect", bookingId: "b-1", url: "/ja/mock-pay/alipay?b=1" },
+      booking,
+      holdExpiresAt: expires,
+    });
+    expect(
+      screen(
+        result({
+          outcome: "action_required",
+          action: { type: "redirect", url: `${origin}/ko/mock-pay/kakao_pay` },
+          holdExpiresAt: expires,
+        }),
+      ),
+    ).toEqual({ kind: "redirect", bookingId: "b-1", url: "/ko/mock-pay/kakao_pay" });
+  });
+
+  it.each(["https://evil.example/pay", "//evil.example/pay", "javascript:alert(1)", "/\\evil.example"])(
+    "action_required never follows an off-site redirect (%s)",
+    (url) => {
+      expect(
+        screen(result({ outcome: "action_required", action: { type: "redirect", url }, holdExpiresAt: expires })),
+      ).toEqual({
+        kind: "action_blocked",
+        bookingId: "b-1",
+      });
+    },
+  );
+
+  it("action_required with a QR code shows it, with a link only to a same-site page", () => {
+    expect(
+      screen(
+        result({
+          outcome: "action_required",
+          action: { type: "qr", data: "/zh-CN/mock-pay/wechat_pay?b=1" },
+          holdExpiresAt: expires,
+        }),
+      ),
+    ).toEqual({
+      kind: "qr",
+      bookingId: "b-1",
+      data: "/zh-CN/mock-pay/wechat_pay?b=1",
+      openUrl: "/zh-CN/mock-pay/wechat_pay?b=1",
+    });
+    expect(
+      screen(
+        result({
+          outcome: "action_required",
+          action: { type: "qr", data: "weixin://wxpay/bizpayurl?pr=abc" },
+          holdExpiresAt: expires,
+        }),
+      ),
+    ).toEqual({ kind: "qr", bookingId: "b-1", data: "weixin://wxpay/bizpayurl?pr=abc", openUrl: null });
+  });
+
+  it.each(DECLINE_CODES)("declined (%s) shows its reason and the attempts left", (declineCode) => {
+    const answered = screenFor(
+      result({ outcome: "declined", declineCode, attemptsLeft: 2, holdExpiresAt: expires }),
+      origin,
+    );
+    expect(answered.screen).toEqual({ kind: "declined", bookingId: "b-1", declineCode, attemptsLeft: 2 });
+    expect(answered.holdExpiresAt).toBe(expires);
+  });
+
+  it("declined with a code the site does not know reads as other", () => {
+    expect(
+      screen(result({ outcome: "declined", declineCode: "new_code", attemptsLeft: 1, holdExpiresAt: expires })),
+    ).toMatchObject({
+      declineCode: "other",
+    });
+  });
+
+  it.each(["timeout", "provider_error"])("pending (%s) is re-checked with the same attempt", (reason) => {
+    expect(screenFor(result({ outcome: "pending", reason, holdExpiresAt: expires }), origin)).toEqual({
+      screen: { kind: "pending", bookingId: "b-1", reason },
+      booking,
+      holdExpiresAt: expires,
+    });
+  });
+
+  it.each(BOOKING_CANCELLATION_CODES)("failed (%s) ends the flow with its reason", (reason) => {
+    const failed = screen(result({ outcome: "failed", reason }));
+    expect(failed).toEqual({ kind: "failed", reason });
+    expect(isTerminal(failed)).toBe(true);
+  });
+
+  it("no answer is a network error: Check again resends the same request", () => {
+    expect(screenFor({ kind: "network" }, origin)).toEqual({
+      screen: { kind: "network" },
+      booking: null,
+      holdExpiresAt: null,
+    });
+  });
+
+  it("knows every decline and cancellation code TheHotel has", () => {
+    expect([...DECLINE_REASONS]).toEqual([...DECLINE_CODES]);
+    expect([...FAILED_REASONS]).toEqual([...BOOKING_CANCELLATION_CODES]);
+  });
+});
+
+describe("API errors", () => {
+  const expected: Record<ErrorCode, Screen> = {
+    VALIDATION_FAILED: { kind: "error", code: "VALIDATION_FAILED", retry: false },
+    DATE_INVALID: { kind: "error", code: "DATE_INVALID", retry: false },
+    TIME_INVALID: { kind: "error", code: "TIME_INVALID", retry: false },
+    STAY_CHECKOUT_NOT_AFTER_CHECKIN: { kind: "error", code: "STAY_CHECKOUT_NOT_AFTER_CHECKIN", retry: false },
+    STAY_IN_PAST: { kind: "error", code: "STAY_IN_PAST", retry: false },
+    STAY_TOO_LONG: { kind: "error", code: "STAY_TOO_LONG", retry: false },
+    STAY_TOO_FAR_AHEAD: { kind: "error", code: "STAY_TOO_FAR_AHEAD", retry: false },
+    OCCUPANCY_INVALID: { kind: "error", code: "OCCUPANCY_INVALID", retry: false },
+    NAME_INVALID: { kind: "error", code: "NAME_INVALID", retry: false },
+    NAME_ROMANIZATION_REQUIRED: { kind: "error", code: "NAME_ROMANIZATION_REQUIRED", retry: false },
+    EMAIL_INVALID: { kind: "error", code: "EMAIL_INVALID", retry: false },
+    PHONE_INVALID: { kind: "error", code: "PHONE_INVALID", retry: false },
+    CANCELLATION_RULES_INVALID: { kind: "error", code: "CANCELLATION_RULES_INVALID", retry: false },
+    TIER_LADDER_INVALID: { kind: "error", code: "TIER_LADDER_INVALID", retry: false },
+    PROPERTY_NOT_FOUND: { kind: "sold_out" },
+    ROOM_TYPE_NOT_FOUND: { kind: "sold_out" },
+    RATE_PLAN_NOT_FOUND: { kind: "sold_out" },
+    HOLD_NOT_FOUND: { kind: "expired" },
+    BOOKING_NOT_FOUND: { kind: "error", code: "BOOKING_NOT_FOUND", retry: false },
+    PROFILE_NOT_FOUND: { kind: "error", code: "PROFILE_NOT_FOUND", retry: false },
+    RATE_NOT_AVAILABLE: { kind: "sold_out" },
+    INVENTORY_UNAVAILABLE: { kind: "sold_out" },
+    INVENTORY_BELOW_ALLOCATED: { kind: "error", code: "INVENTORY_BELOW_ALLOCATED", retry: false },
+    HOLD_EXPIRED: { kind: "expired" },
+    HOLD_NOT_ACTIVE: { kind: "expired" },
+    BOOKING_STATE_INVALID: { kind: "settled", bookingId: null },
+    CANCELLATION_NOT_ALLOWED: { kind: "error", code: "CANCELLATION_NOT_ALLOWED", retry: false },
+    PAYMENT_IN_PROGRESS: { kind: "in_progress", bookingId: null },
+    PAYMENT_ATTEMPTS_EXHAUSTED: { kind: "failed", reason: "attempts_exhausted" },
+    PRICE_CHANGED: { kind: "price_changed", totalYen: null },
+    CONFLICT: { kind: "error", code: "CONFLICT", retry: true },
+    PAYMENT_DECLINED: { kind: "error", code: "PAYMENT_DECLINED", retry: true },
+    PAYMENT_TIMEOUT: { kind: "error", code: "PAYMENT_TIMEOUT", retry: true },
+    PAYMENT_ERROR: { kind: "error", code: "PAYMENT_ERROR", retry: true },
+    HOLD_LIMIT_REACHED: { kind: "hold_limit" },
+    UNSUPPORTED_MEDIA_TYPE: { kind: "error", code: "UNSUPPORTED_MEDIA_TYPE", retry: false },
+    ADMIN_ACCESS_DENIED: { kind: "error", code: "ADMIN_ACCESS_DENIED", retry: false },
+    INTERNAL: { kind: "error", code: "INTERNAL", retry: true },
+  };
+
+  it("cover every TheHotel error code", () => {
+    expect(Object.keys(ERROR_SCREENS).sort()).toEqual([...ERROR_CODES].sort());
+    expect(Object.keys(expected).sort()).toEqual([...ERROR_CODES].sort());
+  });
+
+  it.each(ERROR_CODES)("%s without details", (code) => {
+    expect(screen(error(code))).toEqual(expected[code]);
+  });
+
+  it("validation issues go back to the form fields", () => {
+    for (const code of [
+      "VALIDATION_FAILED",
+      "NAME_INVALID",
+      "EMAIL_INVALID",
+      "PHONE_INVALID",
+      "NAME_ROMANIZATION_REQUIRED",
+    ] as const) {
+      expect(screen(error(code, { issues: [{ path: "guest.email", code: "EMAIL_INVALID" }] }))).toEqual({
+        kind: "fields",
+        errors: { email: "EMAIL_INVALID" },
+      });
+    }
+    expect(screen(error("VALIDATION_FAILED", { issues: [{ path: "holdId", code: "VALIDATION_FAILED" }] }))).toEqual(
+      expected.VALIDATION_FAILED,
+    );
+  });
+
+  it("carry the booking id and the new total when TheHotel gives them", () => {
+    expect(screen(error("PAYMENT_IN_PROGRESS", { bookingId: "b-2" }))).toEqual({
+      kind: "in_progress",
+      bookingId: "b-2",
+    });
+    expect(screen(error("BOOKING_STATE_INVALID", { bookingId: "b-3" }))).toEqual({ kind: "settled", bookingId: "b-3" });
+    expect(screen(error("PRICE_CHANGED", { quotedTotalYen: 30_000, totalYen: 33_000 }))).toEqual({
+      kind: "price_changed",
+      totalYen: 33_000,
+    });
+    expect(screen(error("PRICE_CHANGED", { totalYen: 1.5 }))).toEqual({ kind: "price_changed", totalYen: null });
+  });
+
+  it("only failed, expired, price changed, sold out and the hold limit end the page", () => {
+    const ends = Object.values(expected)
+      .filter(isTerminal)
+      .map((s) => s.kind);
+    expect(new Set(ends)).toEqual(new Set(["failed", "expired", "price_changed", "sold_out", "hold_limit"]));
+    for (const kind of [
+      "network",
+      "pending",
+      "declined",
+      "qr",
+      "redirect",
+      "in_progress",
+      "error",
+      "fields",
+    ] as const) {
+      expect(isTerminal({ kind } as Screen)).toBe(false);
+    }
+  });
+});

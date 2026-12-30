@@ -1,0 +1,35 @@
+import { Mail } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Notice } from "@/components/booking/Notice";
+import { ButtonLink } from "@/components/ui/Button";
+
+const mail = <Mail aria-hidden="true" className="size-6" strokeWidth={1.75} />;
+
+/** The hold already became a booking. */
+export function UsedPanel() {
+  const t = useTranslations("booking.screens.used");
+  return (
+    <Notice icon={mail} title={t("title")} testId="screen-used">
+      <p>{t("body")}</p>
+    </Notice>
+  );
+}
+
+/** For a booking this browser did not make (or that does not exist): the email has the details. */
+export function CheckEmailPanel() {
+  const t = useTranslations("booking");
+  return (
+    <Notice
+      icon={mail}
+      title={t("checkEmail.title")}
+      testId="check-email"
+      actions={
+        <ButtonLink href="/" variant="secondary">
+          {t("confirmation.home")}
+        </ButtonLink>
+      }
+    >
+      <p>{t("checkEmail.body")}</p>
+    </Notice>
+  );
+}

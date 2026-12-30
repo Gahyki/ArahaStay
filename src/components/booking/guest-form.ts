@@ -1,0 +1,199 @@
+import {
+  detectNameScript,
+  type ErrorCode,
+  type FieldIssue,
+  type GuestInput,
+  type Locale,
+} from "@gahyki/thehotel/client";
+
+export interface GuestFields {
+  givenName: string;
+  familyName: string;
+  givenNameLatin: string;
+  familyNameLatin: string;
+  email: string;
+  phoneCountry: string;
+  phone: string;
+  specialRequests: string;
+  marketingEmailConsent: boolean;
+  acceptTerms: boolean;
+}
+
+export type GuestField = keyof GuestFields;
+/** Inputs a server issue or a local check can point at; `method` is the payment method picker. */
+export type FormField = GuestField | "method";
+export type FieldErrors = Partial<Record<FormField, ErrorCode>>;
+
+export const SPECIAL_REQUESTS_MAX = 1000;
+
+export function emptyGuestFields(phoneCountry: string): GuestFields {
+  return {
+    givenName: "",
+    familyName: "",
+    givenNameLatin: "",
+    familyNameLatin: "",
+    email: "",
+    phoneCountry,
+    phone: "",
+    specialRequests: "",
+    // Off until the guest ticks it.
+    marketingEmailConsent: false,
+    acceptTerms: false,
+  };
+}
+
+type NamePart = "givenName" | "familyName";
+
+/** Family name first where that is how names are written: Japanese, Chinese and Korean. */
+export function nameOrder(locale: Locale): readonly [NamePart, NamePart] {
+  return locale === "en" ? ["givenName", "familyName"] : ["familyName", "givenName"];
+}
+
+/** A name part needs a Latin-script form, as on a passport, when it has letters of another script. */
+export function needsLatin(name: string): boolean {
+  return name.trim() !== "" && detectNameScript(name) !== "latin";
+}
+
+export function latinNeeded(fields: Pick<GuestFields, NamePart>): Record<NamePart, boolean> & { any: boolean } {
+  const givenName = needsLatin(fields.givenName);
+  const familyName = needsLatin(fields.familyName);
+  return { givenName, familyName, any: givenName || familyName };
+}
+
+const trimmedOrNull = (value: string) => (value.trim() === "" ? null : value.trim());
+
+/** What POST /bookings gets as `guest`. Latin forms go only while the Latin fields are shown. */
+export function toGuestInput(fields: GuestFields, locale: Locale): GuestInput {
+  const latin = latinNeeded(fields);
+  return {
+    givenName: fields.givenName.trim(),
+    familyName: fields.familyName.trim(),
+    givenNameLatin: latin.any ? trimmedOrNull(fields.givenNameLatin) : null,
+    familyNameLatin: latin.any ? trimmedOrNull(fields.familyNameLatin) : null,
+    email: fields.email.trim(),
+    phone: fields.phone.trim(),
+    phoneCountry: fields.phoneCountry === "" ? null : fields.phoneCountry,
+    locale,
+    marketingEmailConsent: fields.marketingEmailConsent,
+    specialRequests: trimmedOrNull(fields.specialRequests),
+  };
+}
+
+const LETTER = /\p{L}/u;
+const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Quick checks before sending; TheHotel validates everything again and its issues win.
+ * Codes are TheHotel's, so local and server errors read the same.
+ */
+export function checkGuestFields(fields: GuestFields): FieldErrors {
+  const errors: FieldErrors = {};
+  const latin = latinNeeded(fields);
+  for (const part of ["givenName", "familyName"] as const) {
+    if (!LETTER.test(fields[part])) errors[part] = "NAME_INVALID";
+    const latinField = part === "givenName" ? "givenNameLatin" : "familyNameLatin";
+    const value = fields[latinField].trim();
+    if (latin[part] && value === "") errors[latinField] = "NAME_ROMANIZATION_REQUIRED";
+    else if (latin.any && value !== "" && detectNameScript(value.normalize("NFKC")) !== "latin") {
+      errors[latinField] = "NAME_ROMANIZATION_REQUIRED";
+    }
+  }
+  if (!EMAIL_SHAPE.test(fields.email.trim())) errors.email = "EMAIL_INVALID";
+  const phone = fields.phone.normalize("NFKC").trim();
+  if (!/\d/.test(phone)) errors.phone = "PHONE_INVALID";
+  else if (fields.phoneCountry === "" && !phone.startsWith("+")) errors.phoneCountry = "PHONE_INVALID";
+  if ([...fields.specialRequests.trim()].length > SPECIAL_REQUESTS_MAX) errors.specialRequests = "VALIDATION_FAILED";
+  if (!fields.acceptTerms) errors.acceptTerms = "VALIDATION_FAILED";
+  return errors;
+}
+
+const ISSUE_FIELDS: Readonly<Record<string, FormField>> = {
+  "guest.givenName": "givenName",
+  "guest.familyName": "familyName",
+  "guest.givenNameLatin": "givenNameLatin",
+  "guest.familyNameLatin": "familyNameLatin",
+  "guest.email": "email",
+  "guest.phone": "phone",
+  "guest.phoneCountry": "phoneCountry",
+  "guest.specialRequests": "specialRequests",
+  "guest.marketingEmailConsent": "marketingEmailConsent",
+  acceptTerms: "acceptTerms",
+  "payment.method": "method",
+  "payment.token": "method",
+};
+
+/** VALIDATION_FAILED issues by form field; issues no field shows (e.g. `holdId`) are left out. */
+export function errorsFromIssues(issues: readonly FieldIssue[]): FieldErrors {
+  const errors: FieldErrors = {};
+  for (const issue of issues) {
+    const field = ISSUE_FIELDS[issue.path];
+    if (field && !errors[field]) errors[field] = issue.code;
+  }
+  return errors;
+}
+
+/** Fields in the order the form shows them, to focus the first one with an error. */
+export function fieldOrder(locale: Locale): FormField[] {
+  const [first, second] = nameOrder(locale);
+  const latinOf = (part: NamePart) => (part === "givenName" ? "givenNameLatin" : "familyNameLatin");
+  return [
+    first,
+    second,
+    latinOf(first),
+    latinOf(second),
+    "email",
+    "phoneCountry",
+    "phone",
+    "specialRequests",
+    "method",
+    "acceptTerms",
+  ];
+}
+
+export type FieldErrorKey =
+  | "givenName"
+  | "familyName"
+  | "latinRequired"
+  | "latinInvalid"
+  | "email"
+  | "phone"
+  | "phoneCountry"
+  | "specialRequests"
+  | "acceptTerms"
+  | "general";
+
+/** The message key under booking.fields.errors for a field and a TheHotel code. */
+export function fieldErrorKey(field: FormField, code: ErrorCode): FieldErrorKey {
+  switch (field) {
+    case "givenName":
+    case "familyName":
+      return field;
+    case "givenNameLatin":
+    case "familyNameLatin":
+      return code === "NAME_INVALID" ? "latinInvalid" : "latinRequired";
+    case "email":
+      return "email";
+    case "phone":
+      return "phone";
+    case "phoneCountry":
+      return "phoneCountry";
+    case "specialRequests":
+      return "specialRequests";
+    case "acceptTerms":
+      return "acceptTerms";
+    case "method":
+    case "marketingEmailConsent":
+      return "general";
+  }
+}
+
+/** The guest's name as people write it: family name first for CJK names (no space in Chinese or Korean). */
+export function displayName(name: Pick<GuestFields, NamePart>, locale: Locale): string {
+  const given = name.givenName.trim();
+  const family = name.familyName.trim();
+  if (needsLatin(given) || needsLatin(family)) {
+    const kana = /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(given + family);
+    return [family, given].filter(Boolean).join(locale === "ja" || kana ? " " : "");
+  }
+  return [given, family].filter(Boolean).join(" ");
+}

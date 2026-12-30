@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { TierKind } from "@gahyki/thehotel";
 import type { PropertySearchHit, PropertySummary, RoomOffer } from "@gahyki/thehotel/search";
 import { describe, expect, it } from "vitest";
@@ -33,7 +34,11 @@ const doubleKing = { id: "dk", kind: "double_king" as const, rank: 0, name: "Dou
 const suite = { id: "fs", kind: "suite" as const, rank: 1, name: "Family Suite" };
 const twin = { id: "st", kind: "standard" as const, rank: 2, name: "Standard Twin" };
 
-function hit(offers: RoomOffer[]): PropertySearchHit {
+// As searchProperties: fromTotalYen is the cheapest plan of any offer.
+function hit(
+  offers: RoomOffer[],
+  fromTotalYen = Math.min(...offers.flatMap((o) => o.ratePlans.map((p) => p.quote.totalYen))),
+): PropertySearchHit {
   return {
     propertyId: "p1",
     slug: "araha-beach",
@@ -43,21 +48,22 @@ function hit(offers: RoomOffer[]): PropertySearchHit {
     area: { code: "chatan", name: text("Chatan") },
     rating: { average: 9.6, count: 6, includesSamples: true },
     photo: null,
-    fromTotalYen: 0,
+    fromTotalYen,
     offers,
   };
 }
 
 describe("result card", () => {
-  it("shows the lowest tax-inclusive total of any plan of any room", () => {
+  it("shows TheHotel's lowest tax-inclusive total for the stay", () => {
     const card = resultCard(hit([offer(doubleKing, [120_000, 108_000]), offer(twin, [52_300, 47_070])]), "en");
-    expect(card?.totalYen).toBe(47_070);
+    expect(card.totalYen).toBe(47_070);
+    expect(resultCard(hit([offer(twin, [52_300])], 51_000), "en").totalYen).toBe(51_000);
   });
 
   it("orders tiers Double King first, whatever order the offers come in", () => {
     const card = resultCard(hit([offer(twin, [50_000]), offer(suite, [90_000]), offer(doubleKing, [120_000])]), "ja");
-    expect(card?.tiers.map((tier) => tier.kind)).toEqual(["double_king", "suite", "standard"]);
-    expect(card?.tiers[0]).toMatchObject({ name: "Double King (ja)", fromTotalYen: 120_000 });
+    expect(card.tiers.map((tier) => tier.kind)).toEqual(["double_king", "suite", "standard"]);
+    expect(card.tiers[0]).toMatchObject({ name: "Double King (ja)", fromTotalYen: 120_000 });
   });
 
   it("gives each tier its own lowest total across its rooms and plans", () => {
@@ -92,19 +98,24 @@ describe("result card", () => {
     ]);
   });
 
-  it("drops a property with no bookable plan", () => {
-    expect(resultCard(hit([offer(twin, [])]), "en")).toBeNull();
-    expect(resultCard(hit([]), "en")).toBeNull();
-  });
-
   it("lists the other properties as unavailable for the stay", () => {
+    const { area, region } = hit([offer(twin, [50_000])]);
     const listed = [
-      { slug: "araha-beach", name: text("Beachside"), area: hit([]).area, region: hit([]).region },
-      { slug: "american-village", name: text("Village"), area: hit([]).area, region: hit([]).region },
+      { slug: "araha-beach", name: text("Beachside"), area, region },
+      { slug: "american-village", name: text("Village"), area, region },
     ] as PropertySummary[];
-    const shown = [resultCard(hit([offer(twin, [50_000])]), "en")].filter((card) => card !== null);
+    const shown = [resultCard(hit([offer(twin, [50_000])]), "en")];
     expect(unavailableCards(listed, shown, "en")).toEqual([
       { slug: "american-village", name: "Village", place: ["Chatan", "Okinawa Island"] },
     ]);
+  });
+
+  // A property also drops out when no room is of the tier asked for or fits the party, with rooms still free.
+  it("never calls those properties full, nor tells a party too big for its rooms to take fewer", () => {
+    for (const locale of ["en", "zh-CN", "zh-TW", "ja", "ko"]) {
+      const { results } = JSON.parse(readFileSync(`messages/${locale}/search.json`, "utf8"));
+      expect(results.unavailableTitle, locale).not.toMatch(/full|sold out|满房|客滿|客满|満室|만실|매진/i);
+      expect(results.none, locale).not.toMatch(/fewer rooms|减少房间|減少房間|줄이/);
+    }
   });
 });

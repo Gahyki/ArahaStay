@@ -124,6 +124,34 @@ test("Leaflet loads only when the map comes into view, then shows tiles and numb
   expect(errors).toEqual([]);
 });
 
+test("one tile that fails to load does not mark the map as failed", async ({ page }) => {
+  await page.addInitScript(() => {
+    const counted = window as unknown as { tileErrors: number };
+    counted.tileErrors = 0;
+    document.addEventListener(
+      "error",
+      (e) => (e.target as Element).matches?.(".leaflet-tile") && counted.tileErrors++,
+      true,
+    );
+  });
+  const tiles = await serveTiles(page, 1);
+  await page.goto("/en");
+  const map = page.locator('[role="tabpanel"]:not([hidden]) [data-map-state]');
+  await map.scrollIntoViewIfNeeded();
+  await expect.poll(tiles).toBeGreaterThan(1);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { tileErrors: number }).tileErrors)).toBe(1);
+  await expect
+    .poll(() =>
+      map.evaluate((el) => [...el.querySelectorAll<HTMLImageElement>("img.leaflet-tile")].every((i) => i.complete)),
+    )
+    .toBe(true);
+  // Let React apply whatever the tile events set.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))));
+  await expect(map.locator(".leaflet-tile-loaded")).not.toHaveCount(0);
+  await expect(map).toHaveAttribute("data-map-state", "ready");
+  await expect(page.getByText(text("en", "search", "location.tilesFailed"))).toHaveCount(0);
+});
+
 test("the location tabs switch apartments, each with its own place list", async ({ page }) => {
   await serveTiles(page);
   await page.goto("/en");

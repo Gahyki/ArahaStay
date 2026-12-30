@@ -10,7 +10,7 @@ import { LocationTabs } from "./LocationTabs";
 export async function LocationStory() {
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations("home.location");
-  const details = await propertyDetails();
+  const details = (await propertyDetails()) ?? [];
   if (details.length === 0) return null;
   const tiles = mapTiles();
   return (

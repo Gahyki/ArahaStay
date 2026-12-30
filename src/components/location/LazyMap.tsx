@@ -4,7 +4,7 @@ import { MapPin } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { MountOptions } from "./leaflet-map";
 
-type Props = Omit<MountOptions, "onTileError"> & {
+type Props = Omit<MountOptions, "onTilesFailed"> & {
   label: string;
   tilesFailed: string;
 };
@@ -31,7 +31,7 @@ export function LazyMap({ label, tilesFailed, ...options }: Props) {
         import("./leaflet-map")
           .then(({ mountMap }) => {
             if (cancelled) return;
-            unmount = mountMap(element, { ...latest.current, onTileError: () => setState("failed") });
+            unmount = mountMap(element, { ...latest.current, onTilesFailed: () => setState("failed") });
             setState((current) => (current === "waiting" ? "ready" : current));
           })
           .catch(() => setState("failed"));

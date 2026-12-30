@@ -7,7 +7,7 @@ import { homeProperties } from "./data";
 
 export async function StaysSection({ query }: { query: StayQuery }) {
   const t = await getTranslations("home.stays");
-  const { properties } = await homeProperties();
+  const properties = (await homeProperties())?.properties ?? [];
   if (properties.length === 0) return null;
   return (
     <section aria-labelledby="stays-title" className="border-y border-sand-200 bg-sand-100 py-12 md:py-16">

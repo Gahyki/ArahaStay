@@ -1,4 +1,4 @@
-import type { IsoDate } from "@gahyki/thehotel/client";
+import type { IsoDate, Locale } from "@gahyki/thehotel/client";
 import { addDays, compareIsoDates, daysInMonth } from "@gahyki/thehotel/dates";
 
 // The date picker's model: IsoDate math only, never the device's clock or time zone.
@@ -48,6 +48,18 @@ export function addMonths({ year, month }: YearMonth, count: number): YearMonth 
 
 export function compareMonths(a: YearMonth, b: YearMonth): number {
   return a.year * 12 + a.month - (b.year * 12 + b.month);
+}
+
+/** The same day of another month, or that month's last day (31 January to 28 or 29 February). */
+export function shiftMonth(date: IsoDate, count: number): IsoDate {
+  const target = addMonths(monthOf(date), count);
+  const day = Math.min(Number(date.slice(8, 10)), daysInMonth(target.year, target.month));
+  return isoDate(target.year, target.month, day);
+}
+
+// Weeks start on Monday in mainland China, on Sunday in Japan, Taiwan, Korea and the US.
+export function weekStartOf(locale: Locale): WeekStart {
+  return locale === "zh-CN" ? 1 : 0;
 }
 
 /** 0 = Sunday. Pure calendar arithmetic in UTC, so the device's zone never shifts it. */

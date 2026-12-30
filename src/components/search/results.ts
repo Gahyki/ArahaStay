@@ -50,7 +50,6 @@ export function tierSummaries(offers: readonly RoomOffer[], locale: Locale): Tie
     byTier.set(offer.tier.id, group);
   }
   return [...byTier.values()]
-    .filter((group) => group.some((offer) => offer.ratePlans.length > 0))
     .map((group) => {
       const [{ tier }] = group as [RoomOffer, ...RoomOffer[]];
       const scarce = group.every((offer) => offer.scarce);
@@ -69,10 +68,8 @@ function lowestTotal(offers: readonly RoomOffer[]): number {
   return Math.min(...offers.flatMap((offer) => offer.ratePlans.map((plan) => plan.quote.totalYen)));
 }
 
-/** Null when no offer has a bookable rate. */
-export function resultCard(hit: PropertySearchHit, locale: Locale): ResultCard | null {
-  const tiers = tierSummaries(hit.offers, locale);
-  if (tiers.length === 0) return null;
+// TheHotel returns only properties with offers, and only offers with a quoted plan.
+export function resultCard(hit: PropertySearchHit, locale: Locale): ResultCard {
   return {
     slug: hit.slug,
     name: localize(hit.name, locale),
@@ -80,12 +77,12 @@ export function resultCard(hit: PropertySearchHit, locale: Locale): ResultCard |
     place: placeNames(hit.area, hit.region, locale),
     photo: hit.photo,
     rating: hit.rating,
-    totalYen: lowestTotal(hit.offers),
-    tiers,
+    totalYen: hit.fromTotalYen,
+    tiers: tierSummaries(hit.offers, locale),
   };
 }
 
-/** Properties in the listing (already filtered by region) with nothing to offer for the stay. */
+/** Listed properties (region already applied) with no room for this search: sold out, or left out by tier or party size. */
 export function unavailableCards(
   listed: readonly PropertySummary[],
   shown: readonly ResultCard[],

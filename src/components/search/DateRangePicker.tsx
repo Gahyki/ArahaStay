@@ -1,7 +1,7 @@
 "use client";
 
 import { formatHotelDate, type IsoDate, type Locale } from "@gahyki/thehotel/client";
-import { addDays, daysInMonth, nightsBetween } from "@gahyki/thehotel/dates";
+import { addDays, nightsBetween } from "@gahyki/thehotel/dates";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
@@ -13,15 +13,15 @@ import {
   compareMonths,
   type DateRange,
   dayState,
-  isoDate,
   monthBounds,
   monthGrid,
   monthKey,
   monthOf,
   type PickerLimits,
   selectDay,
-  type WeekStart,
+  shiftMonth,
   weekdayOrder,
+  weekStartOf,
   type YearMonth,
 } from "./calendar";
 
@@ -38,9 +38,6 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 const DESKTOP = "(min-width: 768px)";
 const KEY_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
-
-// Weeks start on Monday in mainland China, on Sunday in Japan, Taiwan, Korea and the US.
-const weekStartOf = (locale: Locale): WeekStart => (locale === "zh-CN" ? 1 : 0);
 
 export function panelIdOf(id: string): string {
   return `${id}-calendar`;
@@ -331,13 +328,6 @@ function firstOpenDay(month: YearMonth, range: DateRange, limits: PickerLimits):
     .flat()
     .filter((cell): cell is IsoDate => cell !== null);
   return days.find((date) => !dayState(date, range, limits).disabled) ?? (days[0] as IsoDate);
-}
-
-/** The same day of another month, or that month's last day (31 January to 28 or 29 February). */
-function shiftMonth(date: IsoDate, count: number): IsoDate {
-  const target = addMonths(monthOf(date), count);
-  const day = Math.min(Number(date.slice(8, 10)), daysInMonth(target.year, target.month));
-  return isoDate(target.year, target.month, day);
 }
 
 type DayProps = {

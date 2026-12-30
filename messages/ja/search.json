@@ -86,8 +86,7 @@
     "onlyLeft": "残り{count}室",
     "totalFor": "{nights}泊・{guests}名の合計",
     "seeRooms": "客室を見る",
-    "unavailableTitle": "この日程は満室です",
-    "seeDates": "ほかの日程を見る"
+    "unavailableTitle": "検索条件に合う空室はありません"
   },
   "rating": {
     "outOf": "（10点満点）",

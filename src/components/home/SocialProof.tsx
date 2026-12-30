@@ -11,8 +11,10 @@ const QUOTES = 3;
 export async function SocialProof() {
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations("home.socialProof");
-  const [{ rating, properties }, reviews] = await Promise.all([homeProperties(), topReviews()]);
-  const quotes = pickQuotes(reviews, locale, QUOTES);
+  const [listing, reviews] = await Promise.all([homeProperties(), topReviews()]);
+  if (!listing) return null;
+  const { rating, properties } = listing;
+  const quotes = pickQuotes(reviews ?? [], locale, QUOTES);
   if (!rating && quotes.length === 0) return null;
   return (
     <div data-social-proof className="flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-8">

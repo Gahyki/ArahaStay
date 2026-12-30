@@ -20,11 +20,13 @@ for (const [index, locale] of locales.entries()) {
       const taxIncluded = text(locale, "common", "price.taxIncluded");
       for (const hit of result.hits) {
         const card = page.locator(`[data-result="${hit.slug}"]`);
-        await expect(card.getByRole("heading")).toHaveText(localize(hit.name, locale));
+        await expect(card.getByRole("heading", { level: 3 })).toHaveText(localize(hit.name, locale));
         const total = card.locator("[data-total]");
         await expect(total).toContainText(formatYen(lowest(hit.offers), locale));
         await expect(total).toContainText(taxIncluded);
         const tiers = card.locator("[data-tier]");
+        // Each tier's price is the whole stay's, like the card's total.
+        for (const tier of await tiers.all()) await expect(tier).toContainText(text(locale, "common", "price.total"));
         if (hit.offers.some((offer) => offer.tier.kind === "double_king")) {
           await expect(tiers.first()).toHaveAttribute("data-tier", "double_king");
         }
@@ -72,11 +74,50 @@ test("'Only N left' appears exactly where TheHotel marks an offer scarce", async
   }
 });
 
-test("a property sold out tonight is listed as full, not as a result", async ({ page }) => {
+test("a property sold out tonight is listed as having no matching rooms, not as a result", async ({ page }) => {
   await page.goto(`/en/search?${query(plan.soldOut.americanVillage)}`);
+  await expect(page.getByRole("heading", { name: text("en", "search", "results.unavailableTitle") })).toBeVisible();
   await expect(page.locator('[data-unavailable="american-village"]')).toBeVisible();
   await expect(page.locator('[data-result="american-village"]')).toHaveCount(0);
   await expect(page.locator("[data-result]").first()).toBeVisible();
+});
+
+test("a property without the room class asked for is listed apart, though its other rooms are free", async ({
+  page,
+}) => {
+  const stay = plan.soldOut.arahaBeachDoubleKing;
+  test.skip(!stay, "needs 29 February inside the horizon");
+  if (!stay) return;
+  await page.goto(`/en/search?${query(stay, "&guests=2&rooms=1&tier=double_king")}`);
+  await expect(page.getByRole("heading", { name: text("en", "search", "results.unavailableTitle") })).toBeVisible();
+  await expect(page.locator('[data-unavailable="araha-beach"]')).toBeVisible();
+  await expect(page.locator('[data-result="araha-beach"]')).toHaveCount(0);
+
+  await page.goto(`/en/search?${query(stay, "&guests=2&rooms=1")}`);
+  const beach = page.locator('[data-result="araha-beach"]');
+  await expect(beach.locator("[data-tier]").first()).toBeVisible();
+  await expect(beach.locator('[data-tier="double_king"]')).toHaveCount(0);
+});
+
+test("a party too big for one room gets no result and advice that fits", async ({ page }) => {
+  const stay = plan.open[3];
+  if (!stay) throw new Error("no open stay");
+  await page.goto(`/en/search?${query(stay, "&guests=8&rooms=1")}`);
+  await expect(page.locator("[data-result]")).toHaveCount(0);
+  await expect(page.getByText(text("en", "search", "results.none"))).toBeVisible();
+  await expect(page.locator("[data-unavailable]")).toHaveCount(3);
+  await page.goto(`/en/search?${query(stay, "&guests=8&rooms=2")}`);
+  await expect(page.locator("[data-result]").first()).toBeVisible();
+});
+
+test("fewer guests than rooms brings the rooms down and greys out the rest", async ({ page }) => {
+  await page.goto("/en/search");
+  const form = page.getByRole("form", { name: text("en", "search", "form.label") });
+  const rooms = form.getByLabel(text("en", "search", "form.rooms"), { exact: true });
+  await rooms.selectOption("2");
+  await form.getByLabel(text("en", "search", "form.guests"), { exact: true }).selectOption("1");
+  await expect(rooms).toHaveValue("1");
+  await expect(rooms.locator("option:disabled")).toHaveText(["2", "3", "4"]);
 });
 
 test("the minimum tier and the region filter the results", async ({ page }) => {

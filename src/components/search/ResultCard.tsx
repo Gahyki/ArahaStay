@@ -55,9 +55,9 @@ export function ResultCard({ card, href, nights, guests }: Props) {
       <div className="flex flex-col gap-4 p-5 md:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 id={`result-${card.slug}`} className="text-xl font-bold text-ink-900">
+            <h3 id={`result-${card.slug}`} className="text-xl font-bold text-ink-900">
               {card.name}
-            </h2>
+            </h3>
             <p className="text-sm text-ink-600">{card.place.join(" · ")}</p>
           </div>
           <RatingBadge rating={card.rating} />
@@ -76,7 +76,7 @@ export function ResultCard({ card, href, nights, guests }: Props) {
                 <span className="font-semibold text-ink-900">{tier.name}</span>
               )}
               <span className="inline-flex flex-wrap items-baseline gap-x-1 text-sm text-ink-600">
-                {t.rich("tierFrom", { price: () => <Price amount={tier.fromTotalYen} /> })}
+                {t.rich("tierFrom", { price: () => <Price amount={tier.fromTotalYen} unit="total" /> })}
               </span>
               {tier.roomsLeft !== null && <Badge tone="coral">{t("onlyLeft", { count: tier.roomsLeft })}</Badge>}
             </li>
@@ -108,7 +108,7 @@ export function UnavailableResult({ card, href }: { card: UnavailableCard; href:
         <p className="text-sm text-ink-600">{card.place.join(" · ")}</p>
       </div>
       <ButtonLink href={href} variant="secondary" className="shrink-0">
-        {t("seeDates")}
+        {t("seeStay")}
       </ButtonLink>
     </li>
   );

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import type { IsoDate, Stay } from "@gahyki/thehotel";
 import type { PropertyDetail, PropertyList, ReviewView, SearchResult } from "@gahyki/thehotel/search";
 import { type APIRequestContext, expect, type Locator, type Page } from "@playwright/test";
+import { createTranslator, type MessageKeys, type Messages, type NestedKeyOf } from "next-intl";
 import { mapTiles } from "../../src/lib/map-tiles.ts";
 import { seedPlan, seedToday } from "../../src/seed/plan.ts";
 
@@ -12,27 +13,34 @@ export type Locale = (typeof locales)[number];
 
 export const plan = seedPlan(seedToday());
 
-type Messages = Record<string, unknown>;
-export function messages(locale: Locale, area: "home" | "search" | "common"): Messages {
+type Area = "home" | "search" | "common";
+export function messages<A extends Area>(locale: Locale, area: A): Messages[A] {
   return JSON.parse(readFileSync(`messages/${locale}/${area}.json`, "utf8"));
 }
 
-/** A message by dotted path, with {name} values and `{n, plural, …}` filled in as next-intl would. */
-export function text(locale: Locale, area: "home" | "search" | "common", path: string, values = {}): string {
-  const message = path.split(".").reduce<unknown>((node, key) => (node as Messages)[key], messages(locale, area));
-  if (typeof message !== "string") throw new Error(`no message ${area}.${path}`);
-  return format(message, values, locale);
-}
+type AreaMessages = Pick<Messages, Area>;
 
-function format(message: string, values: Record<string, string | number>, locale: Locale): string {
-  const plural = /\{(\w+), plural, ((?:[=\w]+ \{[^{}]*\}\s*)+)\}/g;
-  const withPlurals = message.replace(plural, (_, name: string, forms: string) => {
-    const count = Number(values[name]);
-    const options = Object.fromEntries([...forms.matchAll(/([=\w]+) \{([^{}]*)\}/g)].map((m) => [m[1], m[2]]));
-    const form = options[`=${count}`] ?? options[new Intl.PluralRules(locale).select(count)] ?? options.other ?? "";
-    return form.replaceAll("#", String(count));
+/** A message by its path in the area, formatted by next-intl as the app does; throws when it is missing. */
+export function text<A extends Area>(
+  locale: Locale,
+  area: A,
+  path: MessageKeys<Messages[A], NestedKeyOf<Messages[A]>>,
+  values: Record<string, string | number> = {},
+): string {
+  const all: AreaMessages = {
+    home: messages(locale, "home"),
+    search: messages(locale, "search"),
+    common: messages(locale, "common"),
+  };
+  const t = createTranslator({
+    locale,
+    messages: all,
+    timeZone: "Asia/Tokyo",
+    onError: (error) => {
+      throw error;
+    },
   });
-  return withPlurals.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name]));
+  return t(`${area}.${path}` as MessageKeys<AreaMessages, NestedKeyOf<AreaMessages>>, values);
 }
 
 /** CSP violations, console errors and page errors, as the smoke test collects them. */
@@ -55,11 +63,15 @@ const PNG = Buffer.from(
   "base64",
 );
 
-/** Answers every map tile with a blank image (tests never reach the real tile server); returns the request count. */
-export async function serveTiles(page: Page): Promise<() => number> {
+/**
+ * Answers every map tile with a blank image (tests never reach the real tile server), after failing the first
+ * `fail` requests; returns the request count.
+ */
+export async function serveTiles(page: Page, fail = 0): Promise<() => number> {
   let count = 0;
   await page.route(tileRequests, (route) => {
     count += 1;
+    if (count <= fail) return route.abort("failed");
     return route.fulfill({ status: 200, contentType: "image/png", body: PNG });
   });
   return () => count;

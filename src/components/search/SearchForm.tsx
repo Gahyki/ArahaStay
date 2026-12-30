@@ -30,10 +30,10 @@ export type SearchFormProps = {
   horizonDays: number;
   /** settings.maxStayNights */
   maxNights: number;
+  /** settings.maxRoomsPerHold */
+  maxRooms: number;
   /** Nights that cannot be stayed, e.g. a property's sold-out nights. */
   closedDates?: readonly IsoDate[];
-  /** settings.maxRoomsPerHold; 4 when not given. */
-  maxRooms?: number;
   /** Destinations to choose from; the field shows with two or more. */
   regions?: readonly { code: string; name: string }[];
   /** Problems with the URL's values, shown on their fields. */
@@ -44,7 +44,6 @@ export type SearchFormProps = {
 };
 
 const MAX_GUESTS = 16;
-const DEFAULT_MAX_ROOMS = 4;
 
 export function SearchForm({
   action,
@@ -52,8 +51,8 @@ export function SearchForm({
   today,
   horizonDays,
   maxNights,
+  maxRooms,
   closedDates,
-  maxRooms = DEFAULT_MAX_ROOMS,
   regions = [],
   issues = [],
   id,

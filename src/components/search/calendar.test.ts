@@ -13,9 +13,11 @@ import {
   monthGrid,
   type PickerLimits,
   selectDay,
+  shiftMonth,
   validRange,
   weekdayOf,
   weekdayOrder,
+  weekStartOf,
 } from "./calendar";
 
 const d = (value: string) => value as IsoDate;
@@ -77,6 +79,28 @@ describe("month grid", () => {
     const range = selectDay(selectDay(none, d("2026-12-31"), limits), d("2027-01-02"), limits);
     expect(range).toEqual({ checkIn: "2026-12-31", checkOut: "2027-01-02" });
     expect(dayState(d("2027-01-01"), range, limits).role).toBe("inside");
+  });
+});
+
+describe("PageUp and PageDown", () => {
+  it("keep the day of the month, or take the month's last day when it is shorter", () => {
+    expect(shiftMonth(d("2027-01-31"), 1)).toBe("2027-02-28");
+    expect(shiftMonth(d("2028-01-31"), 1)).toBe("2028-02-29");
+    expect(shiftMonth(d("2028-03-31"), -1)).toBe("2028-02-29");
+    expect(shiftMonth(d("2027-03-31"), 1)).toBe("2027-04-30");
+    expect(shiftMonth(d("2027-01-15"), 1)).toBe("2027-02-15");
+  });
+
+  it("cross the year both ways", () => {
+    expect(shiftMonth(d("2026-12-31"), 1)).toBe("2027-01-31");
+    expect(shiftMonth(d("2027-01-30"), -1)).toBe("2026-12-30");
+  });
+});
+
+describe("week start", () => {
+  it("is Monday for zh-CN and Sunday for the other locales", () => {
+    expect(weekStartOf("zh-CN")).toBe(1);
+    for (const locale of ["en", "zh-TW", "ja", "ko"] as const) expect(weekStartOf(locale)).toBe(0);
   });
 });
 

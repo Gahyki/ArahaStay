@@ -5,7 +5,7 @@ import { listProperties, type PropertySummary, type SearchResult, searchProperti
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { searchBounds } from "@/components/search/bounds";
-import { readSearch, type SearchIssue, searchHref } from "@/components/search/query";
+import { param, readSearch, type SearchIssue, searchHref } from "@/components/search/query";
 import { ResultCard, UnavailableResult } from "@/components/search/ResultCard";
 import { resultCard, unavailableCards } from "@/components/search/results";
 import { SearchForm } from "@/components/search/SearchForm";
@@ -32,21 +32,18 @@ export default async function SearchPage({ searchParams }: PageProps<"/[locale]/
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations("search");
   const now = hotel.clock.now();
-  const context = { now, settings: hotel.settings };
   const bounds = searchBounds(now, hotel.settings);
 
   // The stay needs no database to check, so the search runs beside the listing (regions, fallback cards).
-  const draft = readStayQuery(params, context);
+  const stay = readStayQuery(params, { now, settings: hotel.settings });
   const [listing, searched] = await Promise.all([
     listProperties(hotel),
-    draft.query.stay && draft.issues.length === 0
-      ? search(draft.query.stay, draft.query, stringParam(params.region))
-      : null,
+    stay.query.stay && stay.issues.length === 0 ? search(stay.query.stay, stay.query, param(params, "region")) : null,
   ]);
   const regions = regionsOf(listing.properties, locale);
   const { query, issues } = readSearch(
     params,
-    context,
+    stay,
     regions.map((region) => region.code),
   );
   const outcome: Outcome =
@@ -115,7 +112,7 @@ async function Results({
   locale: Locale;
 }) {
   const t = await getTranslations("search.results");
-  const cards = result.hits.map((hit) => resultCard(hit, locale)).filter((card) => card !== null);
+  const cards = result.hits.map((hit) => resultCard(hit, locale));
   const unavailable = unavailableCards(listed, cards, locale);
   const nights = nightsBetween(result.stay.checkIn, result.stay.checkOut);
   return (
@@ -193,9 +190,4 @@ function regionsOf(properties: readonly PropertySummary[], locale: Locale) {
   const regions = new Map<string, string>();
   for (const property of properties) regions.set(property.region.code, localize(property.region.name, locale));
   return [...regions].map(([code, name]) => ({ code, name }));
-}
-
-function stringParam(value: string | string[] | undefined): string | null {
-  const one = Array.isArray(value) ? value[0] : value;
-  return one || null;
 }

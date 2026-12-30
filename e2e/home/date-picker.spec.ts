@@ -38,17 +38,32 @@ for (const locale of locales) {
       await expect(page).toHaveURL(`/${locale}/search?checkIn=2028-02-29&checkOut=2028-03-01&guests=2&rooms=1`);
       await expect(page.locator("[data-result]").first()).toBeVisible();
     });
-
-    test("today comes from the server: earlier days are disabled, today is open", async ({ page }) => {
-      const calendar = calendarOf(page);
-      const today = calendar.locator(`[data-date="${plan.today}"]`);
-      await expect(today).toHaveAttribute("aria-current", "date");
-      await expect(today).toBeEnabled();
-      const yesterday = calendar.locator(`[data-date="${addDays(plan.today, -1)}"]`);
-      if ((await yesterday.count()) > 0) await expect(yesterday).toBeDisabled();
-    });
   });
 }
+
+// The device is in Honolulu with its clock three days behind, so its "today" is never Tokyo's.
+test.describe("today comes from the server, not the device", () => {
+  test.use({ timezoneId: "Pacific/Honolulu" });
+
+  for (const locale of locales) {
+    test(`${locale}: today in Tokyo is marked and is the first open day`, async ({ page }) => {
+      const behind = new Date(Date.now() - 3 * 86_400_000);
+      const deviceToday = new Intl.DateTimeFormat("sv-SE", { timeZone: "Pacific/Honolulu" }).format(behind);
+      expect(deviceToday).not.toBe(plan.today);
+      await page.clock.setSystemTime(behind);
+      await serveTiles(page);
+      await page.goto(`/${locale}`);
+      await page.locator("#hero-search-dates").click();
+      const calendar = calendarOf(page);
+      await expect(calendar.locator('[aria-current="date"]')).toHaveAttribute("data-date", plan.today);
+      const firstOpen = calendar.locator(
+        `table[data-month="${plan.today.slice(0, 7)}"] [data-date]:not([aria-disabled])`,
+      );
+      await expect(firstOpen.first()).toHaveAttribute("data-date", plan.today);
+      await expect(calendar.locator(`[data-date="${deviceToday}"]:not([aria-disabled])`)).toHaveCount(0);
+    });
+  }
+});
 
 test("check-out must be after check-in and at most 30 nights later", async ({ page }) => {
   await serveTiles(page);
@@ -78,6 +93,24 @@ test("Check availability without dates opens the calendar and asks for check-in"
   await page.keyboard.press("Escape");
   await expect(page.locator("#hero-search").getByText(text("ja", "search", "errors.checkInMissing"))).toBeVisible();
   await expect(page.locator("#hero-search-dates")).toHaveAttribute("aria-invalid", "true");
+});
+
+test("PageDown and PageUp move a month, to the last day of a shorter month", async ({ page, isMobile }) => {
+  test.skip(isMobile, "keyboard");
+  const year = plan.leapDay?.slice(0, 4);
+  test.skip(!year || `${year}-01-31` < plan.today, "needs 31 January before a leap day in the horizon");
+  await serveTiles(page);
+  // The check-in in the URL is where the calendar opens and focuses.
+  await page.goto(`/en?checkIn=${year}-01-31&checkOut=${year}-02-01`);
+  await page.locator("#hero-search-dates").click();
+  const calendar = calendarOf(page);
+  await expect(calendar.locator(`[data-date="${year}-01-31"]`)).toBeFocused();
+  await page.keyboard.press("PageDown");
+  await expect(calendar.locator(`[data-date="${year}-02-29"]`)).toBeFocused();
+  await page.keyboard.press("PageDown");
+  await expect(calendar.locator(`[data-date="${year}-03-29"]`)).toBeFocused();
+  await page.keyboard.press("PageUp");
+  await expect(calendar.locator(`[data-date="${year}-02-29"]`)).toBeFocused();
 });
 
 test("arrow keys move between days and Enter picks one", async ({ page, isMobile }) => {

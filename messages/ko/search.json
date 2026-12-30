@@ -79,15 +79,14 @@
     "pickDates": "날짜를 선택하면 세금 포함 요금을 확인할 수 있습니다",
     "seeStay": "숙소 보기",
     "count": "예약 가능한 숙소 {count}곳",
-    "none": "선택하신 날짜와 조건에 맞는 객실이 없습니다. 날짜를 바꾸거나 객실 수를 줄이거나 객실 등급을 '전체'로 해서 다시 검색해 주세요.",
+    "none": "선택하신 날짜와 조건에 맞는 객실이 없습니다. 날짜나 객실 수를 바꾸거나 객실 등급을 '전체'로 해서 다시 검색해 주세요.",
     "summary": "{checkIn} – {checkOut} · {nights}박 · {guests}명 · 객실 {rooms}개",
     "tiersLabel": "예약 가능한 객실 등급",
     "tierFrom": "최저 <price></price>",
     "onlyLeft": "남은 객실 {count}개",
     "totalFor": "{nights}박 · {guests}명 총액",
     "seeRooms": "객실 보기",
-    "unavailableTitle": "선택하신 날짜는 만실입니다",
-    "seeDates": "다른 날짜 보기"
+    "unavailableTitle": "검색 조건에 맞는 객실이 없습니다"
   },
   "rating": {
     "outOf": "(10점 만점)",

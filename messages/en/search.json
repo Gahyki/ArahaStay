@@ -79,15 +79,14 @@
     "pickDates": "Choose your dates to see prices with tax included",
     "seeStay": "See the apartment",
     "count": "{count, plural, one {# stay has rooms for you} other {# stays have rooms for you}}",
-    "none": "No stay has rooms for these dates and choices. Try other dates, fewer rooms or any room class.",
+    "none": "No stay has rooms for these dates and choices. Try other dates, a different number of rooms or any room class.",
     "summary": "{checkIn} – {checkOut} · {nights, plural, one {# night} other {# nights}} · {guests, plural, one {# guest} other {# guests}} · {rooms, plural, one {# room} other {# rooms}}",
     "tiersLabel": "Room classes with rooms for you",
     "tierFrom": "from <price></price>",
     "onlyLeft": "Only {count} left",
     "totalFor": "Total for {nights, plural, one {# night} other {# nights}}, {guests, plural, one {# guest} other {# guests}}",
     "seeRooms": "See rooms",
-    "unavailableTitle": "Full for these dates",
-    "seeDates": "Check other dates"
+    "unavailableTitle": "No rooms that match your search"
   },
   "rating": {
     "outOf": "out of 10",

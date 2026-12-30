@@ -79,15 +79,14 @@
     "pickDates": "選擇日期後就能看到含稅價格",
     "seeStay": "查看公寓",
     "count": "共有{count}處住宿有空房",
-    "none": "沒有符合所選日期與條件的空房。請試試其他日期、減少房間數，或把房型等級改為不限。",
+    "none": "沒有符合所選日期與條件的空房。請試試其他日期、調整房間數，或把房型等級改為不限。",
     "summary": "{checkIn} – {checkOut} · {nights}晚 · {guests}位旅客 · {rooms}間房",
     "tiersLabel": "有空房的房型等級",
     "tierFrom": "最低 <price></price>",
     "onlyLeft": "只剩{count}間",
     "totalFor": "{nights}晚、{guests}位旅客總價",
     "seeRooms": "查看房型",
-    "unavailableTitle": "所選日期已客滿",
-    "seeDates": "查看其他日期"
+    "unavailableTitle": "沒有符合搜尋條件的空房"
   },
   "rating": {
     "outOf": "（滿分10分）",

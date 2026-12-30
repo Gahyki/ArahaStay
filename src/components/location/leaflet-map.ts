@@ -15,7 +15,8 @@ export interface MountOptions {
   /** The points the first view frames. */
   frame: LatLng[];
   tiles: { url: string; attribution: string; attributionUrl: string | null };
-  onTileError: () => void;
+  /** Every tile of a view failed and none has ever loaded; one dropped tile is not a failed map. */
+  onTilesFailed: () => void;
 }
 
 const toLatLng = (point: LatLng): L.LatLngTuple => [point.latitude, point.longitude];
@@ -36,7 +37,16 @@ export function mountMap(element: HTMLElement, options: MountOptions): () => voi
         : attribution,
     )
     .addTo(map);
-  L.tileLayer(options.tiles.url, { maxZoom: 19 }).once("tileerror", options.onTileError).addTo(map);
+  let anyTileLoaded = false;
+  L.tileLayer(options.tiles.url, { maxZoom: 19 })
+    .on("tileload", () => {
+      anyTileLoaded = true;
+    })
+    // "load" fires once every tile of the view has loaded or failed.
+    .on("load", () => {
+      if (!anyTileLoaded) options.onTilesFailed();
+    })
+    .addTo(map);
 
   L.marker(toLatLng(options.property), {
     icon: L.divIcon({

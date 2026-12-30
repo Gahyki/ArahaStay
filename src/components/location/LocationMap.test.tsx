@@ -25,14 +25,14 @@ const places: NearbyPlaceView[] = [
   },
 ];
 
-const render = (locale: "en" | "ko") =>
+const render = (locale: "en" | "ko", nearby = places) =>
   renderToStaticMarkup(
     <NextIntlClientProvider
       locale={locale}
       messages={{ search: JSON.parse(readFileSync(`messages/${locale}/search.json`, "utf8")) }}
       timeZone="Asia/Tokyo"
     >
-      <LocationMap name="Beachside" location={{ latitude: 26.3055, longitude: 127.7593 }} places={places} />
+      <LocationMap name="Beachside" location={{ latitude: 26.3055, longitude: 127.7593 }} places={nearby} />
     </NextIntlClientProvider>,
   );
 
@@ -44,6 +44,14 @@ describe("LocationMap", () => {
     expect(html).toMatch(/Naha Airport<\/span>.*40 min by car/);
     expect(html).toContain('data-map-state="waiting"');
     expect(html).not.toContain("leaflet");
+  });
+
+  it("shows no empty list when there are no places, and the map takes the width", () => {
+    const html = render("en", []);
+    expect(html).not.toContain("data-places");
+    expect(html).not.toContain("<ol");
+    expect(html).not.toContain("grid-cols");
+    expect(html).toContain('data-map-state="waiting"');
   });
 
   it("names places and times in the page's language", () => {

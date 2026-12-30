@@ -6,7 +6,10 @@ import { issueMessage, issuesByField, readSearch, type SearchQuery, searchHref }
 // 00:30 on 30 December 2026 in Tokyo.
 const context = { now: new Date("2026-12-29T15:30:00Z"), settings: DEFAULT_SETTINGS };
 const regions = ["okinawa", "miyako"];
-const read = (query: string) => readSearch(new URLSearchParams(query), context, regions);
+const read = (query: string | URLSearchParams) => {
+  const params = new URLSearchParams(query);
+  return readSearch(params, readStayQuery(params, context), regions);
+};
 
 describe("search URL", () => {
   it("round-trips the stay, guests, rooms, minimum tier and region", () => {
@@ -19,7 +22,7 @@ describe("search URL", () => {
     };
     const href = searchHref("/search", query);
     expect(href).toBe("/search?checkIn=2028-02-27&checkOut=2028-03-01&guests=4&rooms=2&tier=suite&region=okinawa");
-    const back = readSearch(new URL(href, "http://x").searchParams, context, regions);
+    const back = read(new URL(href, "http://x").searchParams);
     expect(back).toEqual({ query, issues: [] });
   });
 

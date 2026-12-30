@@ -1,1 +1,48 @@
-{}
+{
+  "brand": "Araha Stay",
+  "confirmation": {
+    "subject": "Booking confirmed – {reference} | Araha Stay",
+    "heading": "Your stay is confirmed",
+    "intro": "Thank you for booking directly with us. Here is everything you need for your stay."
+  },
+  "cancellation": {
+    "subject": "Booking cancelled – {reference} | Araha Stay",
+    "heading": "Your booking is cancelled",
+    "intro": "We have cancelled this booking. The fee follows the cancellation policy you accepted when you booked.",
+    "money": "Fee and refund",
+    "fee": "Cancellation fee",
+    "refund": "Refund",
+    "refundNote": "Refunds go back to the card or wallet you paid with. It can take a few days to show on your statement."
+  },
+  "greeting": "Dear {name},",
+  "reference": "Booking reference",
+  "stay": "Your stay",
+  "property": "Property",
+  "address": "Address",
+  "room": "Room",
+  "rooms": "{count, plural, one {# room} other {# rooms}}",
+  "guests": "Guests",
+  "adults": "{count, plural, one {# adult} other {# adults}}",
+  "children": "{count, plural, one {# child} other {# children}}",
+  "checkIn": "Check-in",
+  "checkInAt": "{date}, from {time}",
+  "checkOut": "Check-out",
+  "checkOutAt": "{date}, by {time}",
+  "length": "Length of stay",
+  "nights": "{count, plural, one {# night} other {# nights}}",
+  "price": {
+    "heading": "Price",
+    "roomNight": "Room, {date}",
+    "roomNightRooms": "Room × {rooms}, {date}",
+    "feeQuantity": "{name} × {quantity}",
+    "tax": "Consumption tax",
+    "total": "Total (tax incl.)"
+  },
+  "policy": {
+    "heading": "Cancellation policy",
+    "note": "The policy as you accepted it when you booked:"
+  },
+  "jst": "All dates and times are Japan time (JST).",
+  "help": "Questions or a special request? Reply to this email. We answer in English, Chinese, Japanese and Korean.",
+  "signoff": "The Araha Stay team"
+}

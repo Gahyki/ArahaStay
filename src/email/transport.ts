@@ -1,0 +1,52 @@
+import { randomUUID } from "node:crypto";
+import { mkdir, rename, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { MailTransport, OutgoingEmail } from "@gahyki/thehotel/outbox";
+import type { BookingEmailMeta } from "./render";
+
+type Env = Readonly<Record<string, string | undefined>>;
+
+export const DEFAULT_MAIL_DIR = join(tmpdir(), "arahastay-mail");
+const DEFAULT_FROM = "Araha Stay <bookings@example.com>";
+
+const metaOf = (email: OutgoingEmail): Partial<BookingEmailMeta> => (email as { meta?: BookingEmailMeta }).meta ?? {};
+
+/** A local mailbox: each email as .txt, .html and .json; the .json is written last, so a reader never sees half. */
+export function fileTransport(dir: string, from: string): MailTransport {
+  return {
+    async send(email) {
+      const meta = metaOf(email);
+      await mkdir(dir, { recursive: true });
+      const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+      const base = join(
+        dir,
+        `${stamp}-${meta.reference ?? "message"}-${meta.kind ?? "email"}-${randomUUID().slice(0, 8)}`,
+      );
+      await writeFile(`${base}.txt`, email.text);
+      if (email.html) await writeFile(`${base}.html`, email.html);
+      const record = { from, to: email.to, subject: email.subject, ...meta, sentAt: new Date().toISOString() };
+      await writeFile(`${base}.json.tmp`, JSON.stringify(record, null, 2));
+      await rename(`${base}.json.tmp`, `${base}.json`);
+    },
+  };
+}
+
+/** For deployments until a provider is set up: logs what was sent, never an address, a subject or a body. */
+export function logTransport(): MailTransport {
+  return {
+    async send(email) {
+      const { kind, locale, reference } = metaOf(email);
+      // TODO: integrate real email provider (send from MAIL_FROM to email.to with the subject, text and HTML)
+      console.info(`email sent: ${kind ?? "unknown"} ${locale ?? "unknown"} ${reference ?? "unknown"}`);
+    },
+  };
+}
+
+/** MAIL_TRANSPORT: "file" (MAIL_DIR) or "log"; unset, "log" on Vercel and "file" everywhere else. */
+export function mailTransport(env: Env = process.env): MailTransport {
+  const mode = env.MAIL_TRANSPORT || (env.VERCEL ? "log" : "file");
+  if (mode === "file") return fileTransport(env.MAIL_DIR || DEFAULT_MAIL_DIR, env.MAIL_FROM || DEFAULT_FROM);
+  if (mode === "log") return logTransport();
+  throw new Error('MAIL_TRANSPORT must be "file" or "log"');
+}

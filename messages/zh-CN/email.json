@@ -1,1 +1,48 @@
-{}
+{
+  "brand": "Araha Stay",
+  "confirmation": {
+    "subject": "【Araha Stay】预订已确认（预订编号：{reference}）",
+    "heading": "您的预订已确认",
+    "intro": "感谢您通过官网直接预订。入住所需的信息都在下面。"
+  },
+  "cancellation": {
+    "subject": "【Araha Stay】预订已取消（预订编号：{reference}）",
+    "heading": "您的预订已取消",
+    "intro": "我们已取消这笔预订。取消费用按照您预订时同意的取消政策计算。",
+    "money": "取消费用与退款",
+    "fee": "取消费用",
+    "refund": "退款金额",
+    "refundNote": "退款将退回您付款时使用的银行卡或钱包，到账可能需要几天时间。"
+  },
+  "greeting": "{name}，您好！",
+  "reference": "预订编号",
+  "stay": "入住信息",
+  "property": "住宿",
+  "address": "地址",
+  "room": "房型",
+  "rooms": "{count, plural, other {#间}}",
+  "guests": "入住人数",
+  "adults": "{count, plural, other {成人#位}}",
+  "children": "{count, plural, other {儿童#位}}",
+  "checkIn": "入住",
+  "checkInAt": "{date} {time}起",
+  "checkOut": "退房",
+  "checkOutAt": "{date} {time}前",
+  "length": "入住晚数",
+  "nights": "{count, plural, other {#晚}}",
+  "price": {
+    "heading": "费用",
+    "roomNight": "房费（{date}）",
+    "roomNightRooms": "房费 × {rooms}间（{date}）",
+    "feeQuantity": "{name} × {quantity}",
+    "tax": "消费税",
+    "total": "总计（含税）"
+  },
+  "policy": {
+    "heading": "取消政策",
+    "note": "以下是您预订时同意的取消政策："
+  },
+  "jst": "所有日期和时间均为日本时间（JST）。",
+  "help": "如有疑问或特别需求，请直接回复这封邮件。我们可以用中文、英语、日语和韩语为您服务。",
+  "signoff": "Araha Stay 团队"
+}

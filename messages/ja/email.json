@@ -1,1 +1,48 @@
-{}
+{
+  "brand": "Araha Stay",
+  "confirmation": {
+    "subject": "【Araha Stay】ご予約確定のお知らせ（予約番号：{reference}）",
+    "heading": "ご予約が確定しました",
+    "intro": "公式サイトからのご予約、誠にありがとうございます。ご滞在に必要な情報を以下にまとめました。"
+  },
+  "cancellation": {
+    "subject": "【Araha Stay】ご予約キャンセルのお知らせ（予約番号：{reference}）",
+    "heading": "ご予約をキャンセルしました",
+    "intro": "下記のご予約をキャンセルいたしました。キャンセル料は、ご予約時にご同意いただいたキャンセルポリシーに基づきます。",
+    "money": "キャンセル料と返金",
+    "fee": "キャンセル料",
+    "refund": "返金額",
+    "refundNote": "返金はお支払いに使われたカードまたはウォレットに戻ります。明細に反映されるまで数日かかる場合があります。"
+  },
+  "greeting": "{name} 様",
+  "reference": "予約番号",
+  "stay": "ご滞在の内容",
+  "property": "宿泊施設",
+  "address": "住所",
+  "room": "お部屋",
+  "rooms": "{count, plural, other {#室}}",
+  "guests": "ご宿泊人数",
+  "adults": "{count, plural, other {大人#名}}",
+  "children": "{count, plural, other {子ども#名}}",
+  "checkIn": "チェックイン",
+  "checkInAt": "{date} {time}から",
+  "checkOut": "チェックアウト",
+  "checkOutAt": "{date} {time}まで",
+  "length": "宿泊数",
+  "nights": "{count, plural, other {#泊}}",
+  "price": {
+    "heading": "料金",
+    "roomNight": "客室料金（{date}）",
+    "roomNightRooms": "客室料金 × {rooms}室（{date}）",
+    "feeQuantity": "{name} × {quantity}",
+    "tax": "消費税",
+    "total": "合計（税込）"
+  },
+  "policy": {
+    "heading": "キャンセルポリシー",
+    "note": "ご予約時にご同意いただいた内容です。"
+  },
+  "jst": "日時はすべて日本時間（JST）です。",
+  "help": "ご質問やご要望がございましたら、このメールにご返信ください。英語・中国語・日本語・韓国語で対応いたします。",
+  "signoff": "Araha Stay スタッフ一同"
+}

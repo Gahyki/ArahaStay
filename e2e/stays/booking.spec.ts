@@ -16,7 +16,7 @@ test("last room: two guests book at once; one goes on to step 3, the other is to
   browser,
   isMobile,
 }, testInfo) => {
-  // One last-room night per project and retry, so no two runs race for the same room.
+  // One last-room night per project and retry (lanes 0 to 7), so no two runs race for the same room.
   const lane = (testInfo.project.name === "mobile" ? 4 : 0) + Math.min(testInfo.retry, 3);
   const stay = plan.lastRoom[lane];
   if (!stay) throw new Error(`no last-room night ${lane}`);
@@ -83,6 +83,30 @@ test("last room: two guests book at once; one goes on to step 3, the other is to
   }
 });
 
+test("Back from step 3, then Book again: the guest goes on with their own hold, not 'someone just booked it'", async ({
+  page,
+  isMobile,
+}) => {
+  const errors = await watchForErrors(page);
+  // The last two last-room nights, one per project; the hold is released at the end, so a retry can use it again.
+  const stay = plan.lastRoom[8 + (isMobile ? 1 : 0)];
+  if (!stay) throw new Error("no last-room night");
+  await page.goto(stayUrl("en", SLUGS.arahaBeach, stay));
+  await expect(doubleKing(page)).toContainText("Only 1 left");
+  await cardBook(page).click();
+  await page.waitForURL(/\/en\/book\/[0-9a-f-]{36}$/);
+  const holdId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+  try {
+    await page.goBack();
+    await cardBook(page).click();
+    await expect(page).toHaveURL(`/en/book/${holdId}`);
+    await expect(page.getByTestId("hold-countdown")).toBeVisible();
+    expect(errors).toEqual([]);
+  } finally {
+    await page.request.delete(`/api/hotel/holds/${holdId}`);
+  }
+});
+
 test("the phone's bottom bar keeps the dates, the selected total and Book within thumb reach", async ({
   page,
   isMobile,
@@ -108,6 +132,9 @@ test("the phone's bottom bar keeps the dates, the selected total and Book within
   await expect(other.locator('input[type="radio"]')).toBeChecked();
   const total = Number(await other.locator("[data-total]").getAttribute("data-total"));
   await expect(bar).toContainText(formatYen(total, "ja"));
+  // It also names the room Book holds.
+  const room = await page.locator("#room-standard_twin_room-name").innerText();
+  await expect(bar.getByTestId("bar-selection")).toContainText(room.trim());
 
   const viewport = page.viewportSize();
   if (!viewport) throw new Error("no viewport");

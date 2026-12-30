@@ -2,10 +2,10 @@
 
 import type { Locale } from "@gahyki/thehotel/client";
 import type { PaymentMethod } from "@gahyki/thehotel/payments";
-import { LoaderCircle, Lock } from "lucide-react";
+import { ExternalLink, LoaderCircle, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { MobileBottomBar } from "@/components/ui/MobileBottomBar";
 import { Price } from "@/components/ui/Price";
@@ -21,7 +21,9 @@ import {
   type FieldErrors,
   fieldOrder,
   type GuestFields,
+  guestDraft,
   toGuestInput,
+  withGuestDraft,
 } from "./guest-form";
 import { HoldCountdown } from "./HoldCountdown";
 import { searchHrefFor } from "./links";
@@ -88,6 +90,9 @@ export function BookingFlow(props: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const shownKind = useRef<Screen["kind"] | null>(null);
   const onHoldPage = props.holdId !== null;
+  // A language switch remounts the page: the tab keeps what was typed (sessionStorage), until it is sent.
+  const draftKey = guest && props.holdId && !props.bookingId ? `arahastay:guest:${props.holdId}` : null;
+  const edited = useRef(false);
 
   const focusField = useCallback(
     (found: FieldErrors) => {
@@ -208,12 +213,28 @@ export function BookingFlow(props: Props) {
         body: { holdId, guest: toGuestInput(fields, locale), payment, acceptTerms: true },
         mockPayment: takeMock(),
       };
+      edited.current = false;
+      if (draftKey) storage(() => sessionStorage.removeItem(draftKey));
     }
     setErrors({});
     setScreen(null);
     setRechecks(0);
     void send(request);
   };
+
+  useEffect(() => {
+    if (draftKey)
+      setFields((current) =>
+        withGuestDraft(
+          current,
+          storage(() => sessionStorage.getItem(draftKey)),
+        ),
+      );
+  }, [draftKey]);
+
+  useEffect(() => {
+    if (draftKey && edited.current) storage(() => sessionStorage.setItem(draftKey, guestDraft(fields)));
+  }, [draftKey, fields]);
 
   // Measured once per server render, so Back to this page does not measure again against its old server time.
   useEffect(() => setOffset(offsetFor(props.serverNow, deviceNow())), [props.serverNow]);
@@ -267,6 +288,7 @@ export function BookingFlow(props: Props) {
   };
 
   const update = <F extends keyof GuestFields>(field: F, value: GuestFields[F]) => {
+    edited.current = true;
     setFields((current) => ({ ...current, [field]: value }));
     if (errors[field]) setErrors(({ [field]: _, ...rest }) => rest);
   };
@@ -304,6 +326,7 @@ export function BookingFlow(props: Props) {
   const showPayment = returning ? screen !== null && PAYABLE.has(screen.kind) : payable;
   const finishing = returning && screen === null;
   const hasErrors = Object.keys(errors).length > 0;
+  const openOnPhone = screen?.kind === "qr" ? screen.openUrl : null;
 
   return (
     <form id="booking-form" onSubmit={pay} noValidate className="pb-4">
@@ -404,15 +427,33 @@ export function BookingFlow(props: Props) {
 
       {total !== null && (showPayment || bookingId !== null) && (
         <MobileBottomBar>
-          <div className="min-w-0 leading-tight" data-testid="bar-total">
-            <span className="sr-only">{t("payment.total")}</span>
-            <Price amount={total} />
-          </div>
+          {/* The page link is the one thing to do on a phone shown a QR code: it takes the room of the total. */}
+          {openOnPhone ? null : (
+            <div className="min-w-0 leading-tight" data-testid="bar-total">
+              <span className="sr-only">{t("payment.total")}</span>
+              <Price amount={total} />
+            </div>
+          )}
           {(showPayment || busy) && <PayButton disabled={!canPay} busy={busy} label={barLabel} compact />}
+          {openOnPhone && (
+            <a href={openOnPhone} className={buttonClass("primary", "md", "shrink-0")} data-testid="bar-open-payment">
+              <ExternalLink aria-hidden="true" className="size-4" />
+              {t("screens.qr.open")}
+            </a>
+          )}
         </MobileBottomBar>
       )}
     </form>
   );
+}
+
+/** Storage can be off (private browsing, a full quota): the form then just starts empty. */
+function storage<T>(use: () => T): T | null {
+  try {
+    return use();
+  } catch {
+    return null;
+  }
 }
 
 function PayButton({

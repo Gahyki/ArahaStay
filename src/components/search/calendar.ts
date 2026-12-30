@@ -158,6 +158,20 @@ export function monthBounds(limits: PickerLimits): { first: YearMonth; last: Yea
   return { first: monthOf(limits.today), last: monthOf(addDays(lastCheckIn(limits), limits.maxNights)) };
 }
 
+const FEW_CHECK_IN_DAYS = 7;
+
+/**
+ * Months shown at once: two side by side on wide screens. A phone shows one, or two stacked when the first has
+ * fewer than a week of check-in days left (the end of this month), so the next is in view without a tap.
+ */
+export function monthsShown(visible: YearMonth, limits: PickerLimits, wide: boolean): number {
+  if (wide) return 2;
+  const days = monthGrid(visible, 0)
+    .flat()
+    .filter((date): date is IsoDate => date !== null && canCheckIn(date, limits));
+  return days.length < FEW_CHECK_IN_DAYS ? 2 : 1;
+}
+
 export function clampMonth(month: YearMonth, limits: PickerLimits): YearMonth {
   const { first, last } = monthBounds(limits);
   if (compareMonths(month, first) < 0) return first;

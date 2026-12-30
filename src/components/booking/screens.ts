@@ -47,7 +47,6 @@ export type Screen =
   | { kind: "expired" }
   | { kind: "price_changed"; totalYen: number | null }
   | { kind: "sold_out" }
-  | { kind: "hold_limit" }
   | { kind: "fields"; errors: FieldErrors }
   /** The booking was settled meanwhile (BOOKING_STATE_INVALID): open its confirmation page. */
   | { kind: "settled"; bookingId: string | null }
@@ -61,7 +60,7 @@ export interface Answered {
   holdExpiresAt: string | null;
 }
 
-const terminal = new Set<Screen["kind"]>(["failed", "expired", "price_changed", "sold_out", "hold_limit"]);
+const terminal = new Set<Screen["kind"]>(["failed", "expired", "price_changed", "sold_out"]);
 
 /** Screens that end the flow on this page: the form and payment step give way to them. */
 export function isTerminal(screen: Screen): boolean {
@@ -118,7 +117,8 @@ export const ERROR_SCREENS: Record<ErrorCode, (details: HotelErrorDetails, code:
   PAYMENT_DECLINED: (_, code) => again(code),
   PAYMENT_TIMEOUT: (_, code) => again(code),
   PAYMENT_ERROR: (_, code) => again(code),
-  HOLD_LIMIT_REACHED: () => ({ kind: "hold_limit" }),
+  // Only POST /holds answers it; the property page shows it.
+  HOLD_LIMIT_REACHED: (_, code) => stop(code),
   UNSUPPORTED_MEDIA_TYPE: (_, code) => stop(code),
   ADMIN_ACCESS_DENIED: (_, code) => stop(code),
   INTERNAL: (_, code) => again(code),
@@ -182,7 +182,10 @@ function sameSiteRedirect(bookingId: string, url: string, origin: string, follow
   return checked ? { kind: "redirect", bookingId, url: checked, follow } : { kind: "action_blocked", bookingId };
 }
 
-/** Asks where a booking's payment stands; TheHotel resends an unsettled attempt with its own key. */
+/**
+ * Asks where a booking's payment stands: TheHotel resends an unsettled attempt with its own key, and the site's API
+ * answers a declined one itself (no new attempt).
+ */
 export function recheckRequest(bookingId: string): BookingRequest {
   return { path: `/bookings/${bookingId}/payment`, body: {}, mockPayment: null };
 }

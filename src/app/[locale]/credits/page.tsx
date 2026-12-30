@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Container } from "@/components/ui/Container";
 import { type PhotoId, photos } from "@/lib/photos";
+import { joinSentences } from "@/lib/sentences";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("common.credits");
@@ -13,12 +14,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function CreditsPage() {
   const t = useTranslations("common.credits");
   const alt = useTranslations("photos");
+  const locale = useLocale();
   return (
     <Container className="py-12 md:py-16">
       <h1 className="text-3xl font-bold">{t("title")}</h1>
-      <p className="mt-3 max-w-2xl text-ink-600">
-        {t("intro")} {t("changes")}
-      </p>
+      <p className="mt-3 max-w-2xl text-ink-600">{joinSentences(locale, t("intro"), t("changes"))}</p>
       <ul className="mt-8 grid gap-4 sm:grid-cols-2">
         {(Object.keys(photos) as PhotoId[]).map((id) => {
           const { credit, ...photo } = photos[id];

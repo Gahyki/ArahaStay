@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import type { Ref } from "react";
 import { Button, ButtonLink, buttonClass } from "@/components/ui/Button";
 import { Price } from "@/components/ui/Price";
+import { joinSentences } from "@/lib/sentences";
 import { ChangeRoomButton } from "./ChangeRoomButton";
 import { Notice } from "./Notice";
 import { QrCode } from "./QrCode";
@@ -83,7 +84,9 @@ export function ScreenNotice({
             )
           }
         >
-          <p>{t("qr.body")}</p>
+          {/* A phone cannot scan its own screen: there the page link (also in the bottom bar) leads. */}
+          <p className={screen.openUrl ? "hidden md:block" : undefined}>{t("qr.body")}</p>
+          {screen.openUrl && <p className="md:hidden">{t("qr.phoneBody")}</p>}
           <div className="flex justify-center py-2 sm:justify-start">
             {/* A same-site page is encoded as its full URL, so a phone that scans it opens this site. */}
             <QrCode data={screen.openUrl ?? screen.data} label={t("qr.alt", { method: methodName })} />
@@ -104,9 +107,7 @@ export function ScreenNotice({
       return (
         <Notice {...common} icon={alert} title={t("declined.title")}>
           <p className="font-semibold text-ink-900">{t(`declineReasons.${screen.declineCode}`)}</p>
-          <p>
-            {t("declined.attemptsLeft", { count: screen.attemptsLeft })} {t("declined.hint")}
-          </p>
+          <p>{joinSentences(locale, t("declined.attemptsLeft", { count: screen.attemptsLeft }), t("declined.hint"))}</p>
         </Notice>
       );
     case "pending":
@@ -237,12 +238,6 @@ export function TerminalNotice({
       return (
         <Notice {...common} title={t("soldOut.title")} actions={backToRooms}>
           <p>{t("soldOut.body")}</p>
-        </Notice>
-      );
-    case "hold_limit":
-      return (
-        <Notice {...common} title={t("holdLimit.title")} actions={searchAgain}>
-          <p>{t("holdLimit.body")}</p>
         </Notice>
       );
     default:

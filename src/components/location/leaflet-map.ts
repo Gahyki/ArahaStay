@@ -1,5 +1,6 @@
 import * as L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { escapeHtml } from "@/lib/html";
 import type { LatLng } from "./places";
 
 // Loaded only by LazyMap, when the map scrolls into view: Leaflet never weighs on first paint.
@@ -81,8 +82,4 @@ export function mountMap(element: HTMLElement, options: MountOptions): () => voi
   return () => {
     map.remove();
   };
-}
-
-function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 }

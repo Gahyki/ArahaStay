@@ -9,7 +9,7 @@ export const SLUGS = {
   miyakojima: "miyakojima",
 } as const;
 
-export const LAST_ROOM_LANES = 8;
+export const LAST_ROOM_LANES = 10;
 export const OPEN_LANES = 64;
 const E2E_FROM_DAY = 100;
 const ONE_LEFT_DAY = 21;

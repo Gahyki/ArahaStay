@@ -13,6 +13,7 @@ type Props = {
 
 export function StaySummary({ hold, locale, free }: Props) {
   const t = useTranslations("booking.summary");
+  const bar = useTranslations("stays.bar");
   const { stay, occupancy, roomType, ratePlan } = hold;
   const guests = occupancy.adults + occupancy.children;
   const tier = tierKindLabel(roomType.tier.kind, locale);
@@ -31,7 +32,10 @@ export function StaySummary({ hold, locale, free }: Props) {
         <li className="flex items-start gap-2">
           <CalendarDays aria-hidden="true" className="mt-1 size-4 shrink-0 text-lagoon-700" strokeWidth={1.75} />
           <span>
-            {formatHotelDate(stay.checkIn, locale)} – {formatHotelDate(stay.checkOut, locale)}
+            {bar("dates", {
+              checkIn: formatHotelDate(stay.checkIn, locale),
+              checkOut: formatHotelDate(stay.checkOut, locale),
+            })}
             <span className="whitespace-nowrap text-ink-600"> · {t("nights", { count: hold.quote.nights })}</span>
           </span>
         </li>

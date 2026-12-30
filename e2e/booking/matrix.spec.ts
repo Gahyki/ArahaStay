@@ -18,7 +18,7 @@ const METHODS: [PaymentMethod, Locale][] = [
 ];
 const OUTCOMES = ["success", "decline", "timeout"] as const;
 
-/** After a timeout, Check again sends the same attempt: wallets then open their own page to approve. */
+/** Wallets open their own page to approve: after a timeout's Check again, and for a forced decline, which comes there. */
 async function finishAt(page: Page, method: PaymentMethod): Promise<void> {
   if (method === "card") return;
   if (method === "wechat_pay") {
@@ -46,6 +46,7 @@ for (const [night, [method, locale]] of METHODS.entries()) {
           if (outcome === "success") {
             await expectConfirmation(page, locale);
           } else if (outcome === "decline") {
+            await finishAt(page, method);
             const declined = page.getByTestId("screen-declined");
             await expect(declined).toContainText(text(locale, "booking", "screens.declined.title"));
             const [booking] = await bookingsOfHold(holdId);

@@ -29,6 +29,20 @@ for (const locale of LOCALES) {
     // The in-page Pay button is for larger screens.
     await expect(page.locator('[data-testid="pay-step"] button[type="submit"]')).toBeHidden();
 
+    // Pay with nothing filled in, from the top of the page as a guest arrives: the first field and its error come
+    // into view above the bar, not behind it.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await payButton.tap();
+    const focused = page.locator('input[aria-invalid="true"]:focus');
+    await expect(focused).toHaveCount(1);
+    const fieldId = await focused.getAttribute("id");
+    const barTop = (await bar.boundingBox())?.y ?? 0;
+    for (const shown of [focused, page.locator(`#${fieldId}-error`)]) {
+      await expect.poll(async () => (await shown.boundingBox())?.y ?? Number.POSITIVE_INFINITY).toBeLessThan(barTop);
+      const box = await shown.boundingBox();
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(barTop);
+    }
+
     await fillGuest(page, locale);
     const viewport = page.viewportSize();
     const box = await payButton.boundingBox();

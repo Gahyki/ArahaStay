@@ -80,7 +80,7 @@
     "seeStay": "숙소 보기",
     "count": "예약 가능한 숙소 {count}곳",
     "none": "선택하신 날짜와 조건에 맞는 객실이 없습니다. 날짜나 객실 수를 바꾸거나 객실 등급을 '전체'로 해서 다시 검색해 주세요.",
-    "summary": "{checkIn} – {checkOut} · {nights}박 · {guests}명 · 객실 {rooms}개",
+    "summary": "{checkIn} ~ {checkOut} · {nights}박 · {guests}명 · 객실 {rooms}개",
     "tiersLabel": "예약 가능한 객실 등급",
     "tierFrom": "최저 <price></price>",
     "onlyLeft": "남은 객실 {count}개",

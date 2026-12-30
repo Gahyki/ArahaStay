@@ -34,7 +34,7 @@
   "rooms": {
     "title": "選擇房型",
     "datesPrompt": "選擇日期即可查看房價並訂房。",
-    "stay": "{checkIn} – {checkOut} · {nights}晚 · {guests}位旅客 · {rooms}間",
+    "stay": "{checkIn} – {checkOut} · {nights}晚 · {guests}位住客 · {rooms}間",
     "noDates": "選擇日期後即可查看房價",
     "chooseDates": "選擇日期",
     "soldOutAll": "所選日期已全部客滿",
@@ -53,7 +53,7 @@
     },
     "onlyLeft": "只剩{count}間",
     "soldOut": "所選日期已客滿",
-    "tooSmall": "床位不足，無法入住{guests}位旅客",
+    "tooSmall": "床位不足，無法入住{guests}位住客",
     "amenities": "房內設施",
     "moreAmenities": "還有{count}項"
   },

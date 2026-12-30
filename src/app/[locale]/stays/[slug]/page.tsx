@@ -46,7 +46,10 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { locale, slug } = await params;
   const { detail } = await load(slug, queryString(await searchParams));
   const lang = locale as Locale;
-  return { title: localize(detail.name, lang), description: localize(detail.tagline, lang) };
+  const name = localize(detail.name, lang);
+  const brand = (await getTranslations({ locale: lang, namespace: "common" }))("brand");
+  // The layout's template adds the brand; a name that starts with it already has it.
+  return { title: name.startsWith(brand) ? { absolute: name } : name, description: localize(detail.tagline, lang) };
 }
 
 export default async function StayPage({ params, searchParams }: Props) {

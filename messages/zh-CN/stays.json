@@ -34,7 +34,7 @@
   "rooms": {
     "title": "选择房间",
     "datesPrompt": "选择日期即可查看价格并预订。",
-    "stay": "{checkIn} – {checkOut} · {nights}晚 · {guests}位客人 · {rooms}间",
+    "stay": "{checkIn} – {checkOut} · {nights}晚 · {guests}位住客 · {rooms}间",
     "noDates": "选择日期后即可查看价格",
     "chooseDates": "选择日期",
     "soldOutAll": "所选日期已全部订满",
@@ -46,14 +46,14 @@
     "sleeps": "最多可住{count}人",
     "beds": {
       "king": "{count}张特大床",
-      "queen": "{count}张大床",
+      "queen": "{count}张加大双人床",
       "double": "{count}张双人床",
       "single": "{count}张单人床",
       "sofa": "{count}张沙发床"
     },
     "onlyLeft": "仅剩{count}间",
     "soldOut": "所选日期已订满",
-    "tooSmall": "床位不足，无法入住{guests}位客人",
+    "tooSmall": "床位不足，无法入住{guests}位住客",
     "amenities": "房内设施",
     "moreAmenities": "另有{count}项"
   },

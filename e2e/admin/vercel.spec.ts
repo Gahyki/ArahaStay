@@ -7,8 +7,8 @@ import { openStay, SLUGS } from "../support/plan";
 import { vercelBaseURL } from "../support/servers";
 import { expect, test } from "../support/test";
 
-// This server runs as on Vercel (VERCEL=1) with ADMIN_LOCAL_ACCESS, MOCK_PAYMENT_CONTROLS and HOTEL_HOLD_MINUTES all
-// set: none of them may work there. Vercel sets x-real-ip on every request, so these requests send one too.
+// This server runs as on Vercel (VERCEL=1) with ADMIN_LOCAL_ACCESS, MOCK_PAYMENT_CONTROLS, HOTEL_HOLD_MINUTES and
+// MAIL_DIR set: none of them may work there. Vercel sets x-real-ip on every request, so these requests send one too.
 test.use({ baseURL: vercelBaseURL, extraHTTPHeaders: { "x-real-ip": "203.0.113.10" } });
 
 test("admin stays closed on a deployment, even with the local opt-in", async ({ page, request }) => {
@@ -20,6 +20,11 @@ test("admin stays closed on a deployment, even with the local opt-in", async ({ 
   const api = await request.get("/api/hotel/admin/bookings");
   expect(api.status()).toBe(403);
   expect((await api.json()).error.code).toBe("ADMIN_ACCESS_DENIED");
+});
+
+test("health says the per-client hold cap is on, so VERCEL reached the runtime", async ({ request }) => {
+  const response = await request.get("/api/hotel/health");
+  expect((await response.json()).data).toMatchObject({ ok: true, properties: 3, holdCap: true });
 });
 
 test("the payment force switch and short holds do nothing on a deployment", async ({ request }, testInfo) => {

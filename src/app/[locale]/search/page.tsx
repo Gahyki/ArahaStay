@@ -139,7 +139,7 @@ async function Results({
           key={card.slug}
           first={index === 0}
           card={card}
-          href={searchHref(`/stays/${card.slug}`, query)}
+          href={`${searchHref(`/stays/${card.slug}`, query)}#rooms`}
           nights={nights}
           guests={query.guests}
         />
@@ -149,7 +149,11 @@ async function Results({
           <h2 className="text-lg font-bold text-ink-900">{t("unavailableTitle")}</h2>
           <ul className="mt-3 flex flex-col gap-3">
             {unavailable.map((card) => (
-              <UnavailableResult key={card.slug} card={card} href={searchHref(`/stays/${card.slug}`, query)} />
+              <UnavailableResult
+                key={card.slug}
+                card={card}
+                href={`${searchHref(`/stays/${card.slug}`, query)}#rooms`}
+              />
             ))}
           </ul>
         </div>

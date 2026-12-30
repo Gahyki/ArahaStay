@@ -9,6 +9,7 @@ import { SectionSkeleton, StaysSection } from "@/components/home/StaysSection";
 import { searchBounds } from "@/components/search/bounds";
 import { SearchForm } from "@/components/search/SearchForm";
 import { Button } from "@/components/ui/Button";
+import { ClientMessages } from "@/i18n/ClientMessages";
 import { photos } from "@/lib/photos";
 import { readStayQuery } from "@/lib/stay-query";
 import { hotel } from "@/server/hotel";
@@ -39,16 +40,18 @@ export default async function HomePage({ searchParams }: PageProps<"/[locale]">)
         title={t.rich("title", { w: phrase })}
         subtitle={t.rich("subtitle", { w: phrase })}
         datePicker={
-          <SearchForm
-            id={HERO_FORM}
-            submit="outside"
-            action="/search"
-            defaults={query}
-            today={bounds.today}
-            horizonDays={bounds.horizonDays}
-            maxNights={bounds.maxNights}
-            maxRooms={bounds.maxRooms}
-          />
+          <ClientMessages areas={["search"]}>
+            <SearchForm
+              id={HERO_FORM}
+              submit="outside"
+              action="/search"
+              defaults={query}
+              today={bounds.today}
+              horizonDays={bounds.horizonDays}
+              maxNights={bounds.maxNights}
+              maxRooms={bounds.maxRooms}
+            />
+          </ClientMessages>
         }
         cta={
           <Button type="submit" form={HERO_FORM} size="lg" className="w-full md:w-auto">

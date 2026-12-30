@@ -18,6 +18,7 @@
     "format": "biome check --write .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "test:db": "node -e \"if (!process.env.TEST_DATABASE_URL) { console.error('Set TEST_DATABASE_URL to a migrated template database (README, Checks)'); process.exit(1); }\" && vitest run db.test",
     "test:e2e": "playwright test",
     "check:leaks": "bash scripts/check-no-leaks.sh .",
     "test:leaks": "bash scripts/check-no-leaks.test.sh"
@@ -41,6 +42,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
+    "@formatjs/icu-messageformat-parser": "3.5.24",
     "@playwright/test": "1.66.0",
     "@tailwindcss/postcss": "4.3.5",
     "@types/leaflet": "1.9.23",

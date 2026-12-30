@@ -2,13 +2,13 @@ import type { Locale } from "@gahyki/thehotel/client";
 import type { ReviewView } from "@gahyki/thehotel/search";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/Badge";
-import { reviewText } from "./quotes";
+import { excerpt, reviewText } from "./quotes";
 
 type Props = {
   review: ReviewView;
   /** e.g. the property's name on the home page. */
   context?: string;
-  /** Clamp long reviews to a few lines (short quotes under the hero). */
+  /** Only the first sentences that fit a few lines (short quotes under the hero). */
   short?: boolean;
 };
 
@@ -27,8 +27,9 @@ export function ReviewQuote({ review, context, short = false }: Props) {
         </span>
         {review.source === "sample" && <Badge tone="sand">{t("sampleBadge")}</Badge>}
       </div>
-      <blockquote lang={shown.lang} className={`text-ink-900 ${short ? "line-clamp-4" : ""}`}>
-        <p>{shown.text}</p>
+      {/* Short quotes end on a sentence; the clamp is only a backstop for a very long first one. */}
+      <blockquote lang={shown.lang} className={`text-ink-900 ${short ? "line-clamp-5" : ""}`}>
+        <p>{short ? excerpt(shown.text) : shown.text}</p>
       </blockquote>
       <figcaption className="mt-auto text-sm text-ink-600">
         <span className="font-semibold text-ink-900">{review.authorDisplayName}</span>

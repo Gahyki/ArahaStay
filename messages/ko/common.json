@@ -1,7 +1,7 @@
 {
   "brand": "Araha Stay",
   "skipToContent": "본문으로 건너뛰기",
-  "bookDirect": "공식 사이트 직접 예약 · 최저가",
+  "bookDirect": "공식 사이트 직접 예약 · 특별 요금",
   "language": {
     "label": "언어",
     "current": "언어: {name}"
@@ -12,7 +12,7 @@
     "total": "총액"
   },
   "footer": {
-    "tagline": "오키나와 차탄의 넓은 아파트형 숙소.",
+    "tagline": "오키나와의 넓은 아파트형 숙소.",
     "pricesNote": "모든 요금은 일본 엔화 기준이며 세금이 포함되어 있습니다.",
     "photoCredits": "사진 출처",
     "copyright": "© {year} Araha Stay"

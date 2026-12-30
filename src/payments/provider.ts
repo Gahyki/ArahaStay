@@ -48,14 +48,14 @@ export type Plan = ForcedOutcome | "default";
 /**
  * A forced outcome applies the first time the provider sees the key and is replayed after that. A forced timeout
  * or error means the provider never processed the request, so sending the key again processes it normally; after
- * charged_then_timeout the charge happened, so sending it again answers the charge.
+ * charged_then_timeout it did, so sending it again answers what it made of it: a card's charge, a wallet's open order.
  */
 export async function planAuthorize(ctx: MockContext, key: string): Promise<Plan> {
   const claimed = ctx.ledger ? await ctx.ledger.claim(key, ctx.force) : null;
   if (!claimed) return "default";
   if (claimed.fresh) return claimed.outcome;
-  if (claimed.outcome === "timeout" || claimed.outcome === "error") return "default";
-  return claimed.outcome === "charged_then_timeout" ? "success" : claimed.outcome;
+  const normalAfter: readonly string[] = ["timeout", "error", "charged_then_timeout"];
+  return normalAfter.includes(claimed.outcome) ? "default" : claimed.outcome;
 }
 
 /** "unseen": the provider has no record of the key (retrieve answers null and TheHotel sends it again). */

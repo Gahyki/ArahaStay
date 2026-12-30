@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BookingEmailMessage } from "./render";
-import { DEFAULT_MAIL_DIR, fileTransport, logTransport, mailTransport } from "./transport";
+import { DEFAULT_MAIL_DIR, fileTransport, logTransport, mailTransport, sendsEmail } from "./transport";
 
 const email: BookingEmailMessage = {
   to: "lin.yijun@example.com",
@@ -29,6 +29,7 @@ describe("the log transport", () => {
     );
     await logTransport().send(email);
     const printed = spies.flatMap((spy) => spy.mock.calls.flat().map(String)).join("\n");
+    expect(printed).toContain("email not sent (no mail provider)");
     expect(printed).toContain("booking_confirmation");
     expect(printed).toContain("zh-TW");
     expect(printed).toContain("AB12CD34");
@@ -108,6 +109,13 @@ describe("mailTransport", () => {
     await mailTransport({ MAIL_TRANSPORT: "log", MAIL_DIR: dir }).send(email);
     expect(info).toHaveBeenCalledTimes(2);
     expect(readdirSync(dir)).toEqual([]);
+  });
+
+  it("tells pages whether an email goes out: not with the log transport", () => {
+    expect(sendsEmail({})).toBe(true);
+    expect(sendsEmail({ MAIL_TRANSPORT: "file", VERCEL: "1" })).toBe(true);
+    expect(sendsEmail({ VERCEL: "1" })).toBe(false);
+    expect(sendsEmail({ MAIL_TRANSPORT: "log" })).toBe(false);
   });
 
   it("refuses an unknown MAIL_TRANSPORT", () => {

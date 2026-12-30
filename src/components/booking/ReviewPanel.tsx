@@ -106,7 +106,7 @@ export function ReviewPanel({ hold, locale, policyText, free }: Props) {
                 })}
           </span>
         </p>
-        <p className="mt-2 text-sm text-ink-600" data-testid="policy-text">
+        <p className="mt-2 text-sm whitespace-pre-line text-ink-600" data-testid="policy-text">
           {policyText}
         </p>
       </div>

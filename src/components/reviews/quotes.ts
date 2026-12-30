@@ -24,6 +24,21 @@ export function reviewText(review: Readable, locale: Locale): ReviewText {
   return translated ? { text: translated, lang: locale, original: own } : { ...own, original: null };
 }
 
+const SENTENCE = /[^.!?。！？]+[.!?。！？]*\s*/g;
+// Han, kana, Hangul and full-width forms take about twice the width of a Latin letter.
+const WIDE = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/u;
+const widthOf = (text: string) => [...text].reduce((sum, char) => sum + (WIDE.test(char) ? 2 : 1), 0);
+
+/** The first whole sentences of `text` that fit about `budget` Latin letters (at least one): no cut mid-word. */
+export function excerpt(text: string, budget = 150): string {
+  let out = "";
+  for (const sentence of text.match(SENTENCE) ?? [text]) {
+    if (out && widthOf(out + sentence) > budget) break;
+    out += sentence;
+  }
+  return out.trim();
+}
+
 export function readableIn(review: Readable, locale: Locale): boolean {
   return review.locale === locale || translation(review, locale) !== null;
 }

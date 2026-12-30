@@ -43,21 +43,33 @@ export function fileTransport(dir: string, from: string): MailTransport {
   };
 }
 
-/** For deployments until a provider is set up: logs what was sent, never an address, a subject or a body. */
+/**
+ * For deployments until a provider is set up: nothing is sent, and TheHotel still marks the message sent. Logs the
+ * message, never an address, a subject or a body.
+ */
 export function logTransport(): MailTransport {
   return {
     async send(email) {
       const { kind, locale, reference } = metaOf(email);
       // TODO: integrate real email provider (send from MAIL_FROM to email.to with the subject, text and HTML)
-      console.info(`email sent: ${kind ?? "unknown"} ${locale ?? "unknown"} ${reference ?? "unknown"}`);
+      console.info(
+        `email not sent (no mail provider): ${kind ?? "unknown"} ${locale ?? "unknown"} ${reference ?? "unknown"}`,
+      );
     },
   };
 }
 
+const modeOf = (env: Env) => env.MAIL_TRANSPORT || (env.VERCEL ? "log" : "file");
+
 /** MAIL_TRANSPORT: "file" (MAIL_DIR) or "log"; unset, "log" on Vercel and "file" everywhere else. */
 export function mailTransport(env: Env = process.env): MailTransport {
-  const mode = env.MAIL_TRANSPORT || (env.VERCEL ? "log" : "file");
+  const mode = modeOf(env);
   if (mode === "file") return fileTransport(env.MAIL_DIR || DEFAULT_MAIL_DIR, env.MAIL_FROM || DEFAULT_FROM);
   if (mode === "log") return logTransport();
   throw new Error('MAIL_TRANSPORT must be "file" or "log"');
+}
+
+/** False with the log transport: pages must not tell guests an email is on its way. */
+export function sendsEmail(env: Env = process.env): boolean {
+  return modeOf(env) !== "log";
 }

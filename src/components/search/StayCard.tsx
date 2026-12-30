@@ -1,11 +1,11 @@
 import { type Locale, localize } from "@gahyki/thehotel/client";
 import type { PropertySummary } from "@gahyki/thehotel/search";
 import { ArrowRight } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { RatingBadge } from "@/components/reviews/RatingBadge";
 import { Link } from "@/i18n/navigation";
 import { CardPhoto } from "./ResultCard";
-import { placeNames } from "./results";
+import { placeOf } from "./results";
 
 export const STAY_CARD_SIZES = "(min-width: 1024px) 352px, (min-width: 640px) 50vw, 100vw";
 
@@ -22,6 +22,7 @@ export function StayCard({
   first?: boolean;
 }) {
   const locale = useLocale() as Locale;
+  const t = useTranslations("stays");
   return (
     <article
       data-stay={property.slug}
@@ -35,7 +36,7 @@ export function StayCard({
               {localize(property.name, locale)}
             </Link>
           </h3>
-          <p className="text-sm text-ink-600">{placeNames(property.area, property.region, locale).join(" · ")}</p>
+          <p className="text-sm text-ink-600">{t("header.place", placeOf(property.area, property.region, locale))}</p>
         </div>
         <p className="text-ink-600">{localize(property.tagline, locale)}</p>
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3">

@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 
 // Provider ids and signatures are pure functions of the request, so every server instance derives the same ones.
-// Real providers sign with their own keys; this fixed salt only makes the mock's links and returns tamper-evident.
+// Real providers sign with their own secret keys. This salt is public, so it only makes casual edits of the mock's
+// links and returns fail; what protects a booking is that a return must match its attempt's session and amount.
 const SALT = "arahastay-mock-provider-v1";
 
 export function digest(...parts: string[]): string {

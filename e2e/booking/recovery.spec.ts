@@ -2,6 +2,7 @@ import { holdAnyRoom } from "../support/api";
 import { bookingsOfHold, cancelBookingsOf, holdOf } from "../support/db";
 import { watchForErrors } from "../support/errors";
 import { text } from "../support/messages";
+import { openStay } from "../support/plan";
 import { expect, test } from "../support/test";
 import { chooseMethod, decideAtProvider, expectConfirmation, fillGuest, lane, pay, runIndex } from "./helpers";
 
@@ -20,7 +21,7 @@ test("Change room gives the hold back, then opens step 2", async ({ page }, test
   expect(errors).toEqual([]);
 });
 
-test("Change room in a second tab stays put once the first tab has booked the hold", async ({
+test("Change room in a second tab opens the confirmation once the first tab has booked the hold", async ({
   page,
   context,
 }, testInfo) => {
@@ -34,12 +35,13 @@ test("Change room in a second tab stays put once the first tab has booked the ho
     await fillGuest(page, "en");
     await chooseMethod(page, "card");
     await pay(page, testInfo);
-    await expectConfirmation(page, "en");
+    const bookingId = await expectConfirmation(page, "en");
 
-    // TheHotel refuses to release a booked hold (409): the tab stays and shows where the hold stands.
+    // TheHotel refuses to release a booked hold (409). The page then reads where the hold stands: this browser
+    // booked it, so it shows that booking's confirmation.
     await second.getByRole("button", { name: changeRoom }).click();
-    await expect(second.getByTestId("screen-used")).toBeVisible();
-    expect(new URL(second.url()).pathname).toBe(`/en/book/${holdId}`);
+    await second.waitForURL(`/en/book/confirmation/${bookingId}`);
+    await expect(second.getByTestId("booking-reference")).toBeVisible();
     expect((await holdOf(holdId)).status).toBe("converted");
     expect(secondErrors).toEqual([]);
     expect(errors).toEqual([]);
@@ -60,8 +62,8 @@ test("a lost answer to a retry after a decline: Check again resends that retry",
     // Change room would give back a hold the next payment may still use.
     await expect(page.getByRole("button", { name: changeRoom })).toHaveCount(0);
 
-    // The retry never reaches the server. A bare re-check would start another card attempt; the same request pays
-    // with Kakao Pay, as the guest chose.
+    // The retry never reaches the server. Check again sends that same request, so it pays with Kakao Pay as the
+    // guest chose (a bare re-check would only read the decline again).
     await page.route(isRetry, (route) => route.abort("connectionreset"), { times: 1 });
     await chooseMethod(page, "kakao_pay");
     await pay(page, testInfo);
@@ -133,6 +135,84 @@ test("WeChat Pay: the QR code loads again after a failed download, and the page 
   } finally {
     await cancelBookingsOf(holdId);
   }
+});
+
+test("WeChat Pay: a payment cancelled on the phone shows here as declined, and another method pays", async ({
+  page,
+  browser,
+  isMobile,
+}, testInfo) => {
+  const errors = await watchForErrors(page);
+  const holdId = await holdAnyRoom(page.request, openStay("payments", 2, testInfo), 0, "en");
+  try {
+    await page.goto(`/en/book/${holdId}`);
+    await fillGuest(page, "en");
+    await chooseMethod(page, "wechat_pay");
+    await pay(page, testInfo);
+    const href = await page
+      .getByTestId("screen-qr")
+      .getByRole("link", { name: text("en", "booking", "screens.qr.open") })
+      .getAttribute("href");
+    // A phone cannot scan its own screen: its bar leads to the payment page.
+    if (isMobile) await expect(page.getByTestId("bar-open-payment")).toHaveAttribute("href", href ?? "");
+
+    const phone = await browser.newContext();
+    try {
+      const phonePage = await phone.newPage();
+      await phonePage.goto(href ?? "");
+      const handedOver = phonePage.waitForResponse(
+        (response) => response.request().method() === "POST" && /\/bookings\/[^/]+\/payment/.test(response.url()),
+      );
+      await decideAtProvider(phonePage, "cancel");
+      expect((await handedOver).ok()).toBe(true);
+      await expect(phonePage.getByTestId("screen-declined")).toBeVisible();
+    } finally {
+      await phone.close();
+    }
+
+    // This page's re-checks read the decline; they never start a new attempt, so the guest can choose again.
+    const declined = page.getByTestId("screen-declined");
+    await expect(declined).toContainText(text("en", "booking", "screens.declineReasons.wallet_cancelled"));
+    await expect(page.locator('input[name="payment-method"][value="card"]')).toBeEnabled();
+    const [cancelled] = await bookingsOfHold(holdId);
+    const authorizes = (booking: typeof cancelled) =>
+      booking?.payment.attempts.filter((attempt) => attempt.operation === "authorize").map((attempt) => attempt.status);
+    expect(authorizes(cancelled)).toEqual(["declined"]);
+
+    await chooseMethod(page, "card");
+    await pay(page, testInfo);
+    await expectConfirmation(page, "en");
+    const [booking] = await bookingsOfHold(holdId);
+    expect([booking?.status, booking?.payment.method]).toEqual(["confirmed", "card"]);
+    expect(authorizes(booking)).toEqual(["declined", "succeeded"]);
+    expect(errors).toEqual([]);
+  } finally {
+    await cancelBookingsOf(holdId);
+  }
+});
+
+test("switching language keeps what the guest typed, in this tab only", async ({ page, isMobile }, testInfo) => {
+  const errors = await watchForErrors(page);
+  const holdId = await holdAnyRoom(page.request, lane("expiry"), runIndex("en", testInfo), "en");
+  await page.goto(`/en/book/${holdId}`);
+  await fillGuest(page, "ko");
+  const bar = isMobile ? page.locator('[data-bottom-bar="page"]') : page.locator("header");
+  await bar.getByRole("button", { name: /English/ }).click();
+  await page.getByRole("link", { name: "한국어" }).click();
+  await page.waitForURL(`/ko/book/${holdId}`);
+  await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+  await expect(page.locator("#guest-givenName")).toHaveValue("민준");
+  await expect(page.locator("#guest-familyName")).toHaveValue("김");
+  await expect(page.locator("#guest-email")).toHaveValue("guest+ko@example.com");
+  await expect(page.locator("#guest-phone")).toHaveValue("010-1234-5678");
+  // Consent is asked again.
+  await expect(page.locator("#guest-acceptTerms")).not.toBeChecked();
+  // Another tab of the same browser starts empty.
+  const other = await page.context().newPage();
+  await other.goto(`/ko/book/${holdId}`);
+  await expect(other.locator("#guest-givenName")).toHaveValue("");
+  await other.close();
+  expect(errors).toEqual([]);
 });
 
 test("a payment-method issue from the server takes focus to the payment step", async ({ page }, testInfo) => {

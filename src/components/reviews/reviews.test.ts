@@ -1,7 +1,7 @@
 import type { Locale } from "@gahyki/thehotel";
 import type { ReviewView } from "@gahyki/thehotel/search";
 import { describe, expect, it } from "vitest";
-import { pickQuotes, readableIn, reviewText } from "./quotes";
+import { excerpt, pickQuotes, readableIn, reviewText } from "./quotes";
 import { ratingView } from "./rating";
 
 describe("rating label", () => {
@@ -140,5 +140,21 @@ describe("quote selection", () => {
     const newer = review({ locale: "en", authorCountry: "AU", publishedAt: new Date("2026-12-20T00:00:00Z") });
     expect(pickQuotes([older, newer], "en", 1)).toEqual([newer]);
     expect(pickQuotes([older, newer], "en", 2)).toEqual([newer, older]);
+  });
+});
+
+describe("short quotes", () => {
+  it("end on a whole sentence that fits, never mid-word", () => {
+    const text = "The room was spacious. The beds were great and the kitchen had everything. We would come back.";
+    expect(excerpt(text, 60)).toBe("The room was spacious.");
+    expect(excerpt(text, 80)).toBe("The room was spacious. The beds were great and the kitchen had everything.");
+    expect(excerpt(text, 1000)).toBe(text);
+  });
+
+  it("count CJK characters as wide, and keep at least the first sentence", () => {
+    const text = "房间很大。厨房用品齐全，我们每天都自己做饭。走路到海滩只要几分钟。";
+    expect(excerpt(text, 20)).toBe("房间很大。");
+    expect(excerpt(text, 60)).toBe("房间很大。厨房用品齐全，我们每天都自己做饭。");
+    expect(excerpt("One long sentence without an end", 5)).toBe("One long sentence without an end");
   });
 });

@@ -43,6 +43,39 @@ export function emptyGuestFields(phoneCountry: string): GuestFields {
   };
 }
 
+const DRAFT_FIELDS = [
+  "givenName",
+  "familyName",
+  "givenNameLatin",
+  "familyNameLatin",
+  "email",
+  "phoneCountry",
+  "phone",
+  "specialRequests",
+] as const;
+
+/** What the tab keeps of the form while the guest switches language: the typed details, never a consent. */
+export function guestDraft(fields: GuestFields): string {
+  return JSON.stringify(Object.fromEntries(DRAFT_FIELDS.map((field) => [field, fields[field]])));
+}
+
+/** A kept draft back in the form; anything else is ignored. */
+export function withGuestDraft(fields: GuestFields, draft: string | null): GuestFields {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(draft ?? "");
+  } catch {
+    return fields;
+  }
+  if (typeof parsed !== "object" || parsed === null) return fields;
+  const next = { ...fields };
+  for (const field of DRAFT_FIELDS) {
+    const value = (parsed as Record<string, unknown>)[field];
+    if (typeof value === "string") next[field] = value;
+  }
+  return next;
+}
+
 type NamePart = "givenName" | "familyName";
 
 /** Family name first where that is how names are written: Japanese, Chinese and Korean. */

@@ -52,7 +52,7 @@ export const mockStrings: Record<MockLocale, MockStrings> = {
     prompt: {
       card: "發卡銀行需要您確認這筆付款（3-D Secure 驗證）。",
       alipay: "請用您的支付寶帳戶確認這筆付款。",
-      wechat_pay: "這是掃描 QR 碼後微信開啟的頁面，請在這裡確認付款。",
+      wechat_pay: "這是掃描 QR Code 後微信開啟的頁面，請在這裡確認付款。",
       kakao_pay: "請用 Kakao Pay 確認這筆付款。",
     },
     testMode: "測試頁面，不會實際扣款。",
@@ -83,9 +83,9 @@ export const mockStrings: Record<MockLocale, MockStrings> = {
     title: { card: "카드 본인 인증", alipay: "알리페이", wechat_pay: "위챗페이", kakao_pay: "카카오페이" },
     prompt: {
       card: "카드사에서 이 결제를 확인해 달라고 요청합니다(3D 보안 인증).",
-      alipay: "알리페이 계정으로 이 결제를 확인해 주십시오.",
-      wechat_pay: "QR 코드를 스캔하면 위챗에서 열리는 페이지입니다. 여기에서 결제를 확인해 주십시오.",
-      kakao_pay: "카카오페이로 이 결제를 확인해 주십시오.",
+      alipay: "알리페이 계정으로 이 결제를 확인해 주세요.",
+      wechat_pay: "QR 코드를 스캔하면 위챗에서 열리는 페이지입니다. 여기에서 결제를 확인해 주세요.",
+      kakao_pay: "카카오페이로 이 결제를 확인해 주세요.",
     },
     testMode: "테스트 페이지입니다. 실제 결제는 이루어지지 않습니다.",
     merchant: "가맹점",

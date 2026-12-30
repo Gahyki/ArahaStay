@@ -1,7 +1,7 @@
 {
   "brand": "Araha Stay",
   "skipToContent": "メインコンテンツへスキップ",
-  "bookDirect": "公式サイト予約が最安値",
+  "bookDirect": "公式サイトでお得に予約",
   "language": {
     "label": "言語",
     "current": "言語：{name}"
@@ -12,7 +12,7 @@
     "total": "合計"
   },
   "footer": {
-    "tagline": "沖縄・北谷の広々としたアパートメントステイ。",
+    "tagline": "沖縄の広々としたアパートメントステイ。",
     "pricesNote": "表示料金はすべて日本円・税込です。",
     "photoCredits": "写真クレジット",
     "copyright": "© {year} Araha Stay"

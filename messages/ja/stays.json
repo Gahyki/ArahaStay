@@ -53,7 +53,7 @@
     },
     "onlyLeft": "残り{count}室",
     "soldOut": "この日程は満室です",
-    "tooSmall": "{guests}名様でご利用いただける定員を超えています",
+    "tooSmall": "{guests}名様では定員を超えています",
     "amenities": "客室の設備",
     "moreAmenities": "ほか{count}件"
   },

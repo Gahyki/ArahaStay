@@ -67,7 +67,9 @@ for (const locale of LOCALES) {
       const quotes = proof.locator("blockquote");
       await expect(quotes).toHaveCount(3);
       for (const quote of await quotes.all()) {
-        expect(readable.has(await quote.innerText())).toBe(true);
+        // A short quote is the review's first whole sentences.
+        const shown = await quote.innerText();
+        expect([...readable].some((review) => review?.startsWith(shown) && /[.!?。！？]$/.test(shown))).toBe(true);
         await expect(quote).toHaveAttribute("lang", locale);
       }
       await expect(proof.getByText(text(locale, "search", "reviews.sampleBadge"), { exact: true })).toHaveCount(3);

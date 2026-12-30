@@ -8,12 +8,13 @@ import { BookingFlow } from "@/components/booking/BookingFlow";
 import { searchHrefFor } from "@/components/booking/links";
 import { TerminalNotice } from "@/components/booking/ScreenNotice";
 import { Container } from "@/components/ui/Container";
+import { sendsEmail } from "@/email/transport";
 import { redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { isId } from "@/lib/ids";
 import { HOLD_COOKIE, readHoldIds } from "@/server/hold-cookie";
 import { hotel } from "@/server/hotel";
-import { findBooking } from "../../_lib/load";
+import { findBooking } from "@/server/load";
 import { CheckEmailPanel } from "../../_lib/panels";
 import { providerReturnOf, returnPageState } from "../../_lib/state";
 
@@ -41,7 +42,7 @@ export default async function WalletReturnPage({
     </Container>
   );
 
-  if (!isId(bookingId)) return page(<CheckEmailPanel />);
+  if (!isId(bookingId)) return page(<CheckEmailPanel emails={sendsEmail()} />);
 
   // Opened again after the query was used (a reload): show where the booking stands, to this browser only.
   if (Object.keys(providerReturn).length === 0) {
@@ -62,7 +63,7 @@ export default async function WalletReturnPage({
         />,
       );
     }
-    return page(<CheckEmailPanel />);
+    return page(<CheckEmailPanel emails={sendsEmail()} />);
   }
 
   return (

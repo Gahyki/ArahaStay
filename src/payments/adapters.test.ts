@@ -173,7 +173,9 @@ describe("the same idempotency key", () => {
 
   it.each(PAYMENT_METHODS)("%s: a forced outcome is replayed without the header, on any instance", async (method) => {
     const first = await port({ force: "decline:limit_exceeded" }).authorize(authorize(method));
-    expect(first).toMatchObject({ outcome: "declined", declineCode: "limit_exceeded" });
+    expect(first).toMatchObject(
+      method === "card" ? { outcome: "declined", declineCode: "limit_exceeded" } : { outcome: "action_required" },
+    );
     expect(await port().authorize(authorize(method))).toEqual(first);
     expect(await port({ force: "success" }).authorize(authorize(method))).toEqual(first);
   });
@@ -200,15 +202,36 @@ describe("forced outcomes", () => {
     expect(reference(result)).toMatch(REFERENCE[method]);
   });
 
-  it.each(PAYMENT_METHODS)("%s: decline uses the provider's usual code; decline:<code> picks one", async (method) => {
-    const plain = await port({ force: "decline" }).authorize(authorize(method, 1));
-    expect(plain).toMatchObject({
-      outcome: "declined",
-      declineCode: method === "card" ? "card_declined" : "insufficient_funds",
-    });
-    expect(reference(plain)).toMatch(REFERENCE[method]);
-    const coded = await port({ force: "decline:fraud_suspected" }).authorize(authorize(method, 2));
+  it("card: decline uses the provider's usual code; decline:<code> picks one", async () => {
+    const plain = await port({ force: "decline" }).authorize(authorize("card", 1));
+    expect(plain).toMatchObject({ outcome: "declined", declineCode: "card_declined" });
+    expect(reference(plain)).toMatch(REFERENCE.card);
+    const coded = await port({ force: "decline:fraud_suspected" }).authorize(authorize("card", 2));
     expect(coded).toMatchObject({ outcome: "declined", declineCode: "fraud_suspected" });
+  });
+
+  it.each(WALLETS)("%s: a decline comes when the guest approves on the wallet's page, not before", async (method) => {
+    for (const [n, force, code] of [
+      [1, "decline", "insufficient_funds"],
+      [2, "decline:fraud_suspected", "fraud_suspected"],
+    ] as const) {
+      const opened = await port({ force }).authorize(authorize(method, n));
+      expect(opened.outcome).toBe("action_required");
+      const session = reference(opened);
+      expect(session).toMatch(REFERENCE[method]);
+      const query = (decision: "approve" | "cancel") =>
+        providers[method].returnQuery(session as string, AMOUNT, decision);
+      expect(await port().retrieve(retrieve(method, session, null, n))).toEqual(opened);
+      expect(await port().retrieve(retrieve(method, session, query("approve"), n))).toMatchObject({
+        outcome: "declined",
+        declineCode: code,
+        providerReference: session,
+      });
+      expect(await port().retrieve(retrieve(method, session, query("cancel"), n))).toMatchObject({
+        outcome: "declined",
+        declineCode: "wallet_cancelled",
+      });
+    }
   });
 
   it.each(PAYMENT_METHODS)(
@@ -226,14 +249,28 @@ describe("forced outcomes", () => {
     },
   );
 
-  it.each(PAYMENT_METHODS)(
-    "%s: charged_then_timeout is charged, and a retrieve on another instance reports it",
+  it("card: charged_then_timeout is charged, and a retrieve on another instance reports it", async () => {
+    expect((await port({ force: "charged_then_timeout" }).authorize(authorize("card"))).outcome).toBe("timeout");
+    const found = await port().retrieve(retrieve("card", null));
+    expect(found).toMatchObject({ outcome: "success", status: "authorized" });
+    expect(reference(found)).toMatch(REFERENCE.card);
+    expect(without(await port().authorize(authorize("card")))).toEqual(without(found));
+  });
+
+  it.each(WALLETS)(
+    "%s: charged_then_timeout made the order, so a retrieve on another instance finds it open for the guest",
     async (method) => {
       expect((await port({ force: "charged_then_timeout" }).authorize(authorize(method))).outcome).toBe("timeout");
       const found = await port().retrieve(retrieve(method, null));
-      expect(found).toMatchObject({ outcome: "success", status: method === "card" ? "authorized" : "captured" });
-      expect(reference(found)).toMatch(REFERENCE[method]);
-      expect(without(await port().authorize(authorize(method)))).toEqual(without(found));
+      expect(found?.outcome).toBe("action_required");
+      const session = reference(found);
+      expect(session).toMatch(REFERENCE[method]);
+      expect(await port().authorize(authorize(method))).toEqual(found);
+      const approve = providers[method].returnQuery(session as string, AMOUNT, "approve");
+      expect(await port().retrieve(retrieve(method, session, approve))).toMatchObject({
+        outcome: "success",
+        status: "captured",
+      });
     },
   );
 

@@ -68,7 +68,7 @@
     "tooLong": "一度にご予約いただけるのは最長{max}泊です。",
     "tooFar": "チェックイン日は{last}までご予約いただけます。",
     "guestsInvalid": "ご宿泊の人数を選んでください。",
-    "roomsInvalid": "部屋数は1～{max}室で、人数を超えないように選んでください。",
+    "roomsInvalid": "部屋数は1〜{max}室で、人数を超えないように選んでください。",
     "tierInvalid": "客室クラスを一覧から選んでください。",
     "regionInvalid": "エリアを一覧から選んでください。",
     "invalid": "入力内容をご確認ください。"
@@ -80,7 +80,7 @@
     "seeStay": "アパートメントを見る",
     "count": "空室のある宿泊先：{count}件",
     "none": "この日程と条件に合う空室はありません。日程や部屋数、客室クラスを変えてお試しください。",
-    "summary": "{checkIn}～{checkOut} · {nights}泊 · {guests}名 · {rooms}室",
+    "summary": "{checkIn}〜{checkOut} · {nights}泊 · {guests}名 · {rooms}室",
     "tiersLabel": "空室のある客室クラス",
     "tierFrom": "最安 <price></price>",
     "onlyLeft": "残り{count}室",

@@ -1,7 +1,7 @@
 {
   "brand": "Araha Stay",
   "skipToContent": "跳到主要内容",
-  "bookDirect": "官网直订 · 价格最优",
+  "bookDirect": "官网直订 · 专享优惠",
   "language": {
     "label": "语言",
     "current": "语言：{name}"
@@ -12,7 +12,7 @@
     "total": "总价"
   },
   "footer": {
-    "tagline": "冲绳北谷的宽敞公寓式住宿。",
+    "tagline": "冲绳的宽敞公寓式住宿。",
     "pricesNote": "所有价格均以日元计价，并已含税。",
     "photoCredits": "图片来源",
     "copyright": "© {year} Araha Stay"

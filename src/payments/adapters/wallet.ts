@@ -23,6 +23,7 @@ export interface WalletShapes {
 /**
  * The wallet's answer to an authorize it processed under `plan` (never a timeout). Wallets cannot reserve money:
  * the guest approves on the wallet's page and is charged at once ('captured'), or cancels there (wallet_cancelled).
+ * A forced decline also happens there, when the guest approves; after charged_then_timeout the order is open.
  */
 export function walletAnswer(
   shapes: WalletShapes,
@@ -43,8 +44,8 @@ export function walletAnswer(
       processedAt: ctx.now(),
       providerResponse: shapes.paid(session, amountYen, ctx.now()),
     });
-  if (plan === "success" || plan === "charged_then_timeout") return paid();
-  if (isDecline(plan)) {
+  if (plan === "success") return paid();
+  if (isDecline(plan) && input.decision === "approve") {
     const code = forcedDeclineCode(plan, "insufficient_funds");
     return declined("authorize", code, "The wallet declined the payment.", session, shapes.rejected(session, code));
   }

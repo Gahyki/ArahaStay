@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import type { TierKind } from "@gahyki/thehotel";
 import type { PropertySearchHit, PropertySummary, RoomOffer } from "@gahyki/thehotel/search";
 import { describe, expect, it } from "vitest";
-import { placeNames, resultCard, tierSummaries, unavailableCards } from "./results";
+import { placeOf, resultCard, tierSummaries, unavailableCards } from "./results";
 
 const text = (en: string) => ({ en, ja: `${en} (ja)`, zhCN: `${en} (zh-CN)`, zhTW: `${en} (zh-TW)`, ko: `${en} (ko)` });
 
@@ -89,13 +89,13 @@ describe("result card", () => {
     expect(resultCard(hit([offer(twin, [50_000])]), "ko")).toMatchObject({
       name: "Beachside (ko)",
       tagline: "Near the beach (ko)",
-      place: ["Chatan (ko)", "Okinawa Island (ko)"],
+      place: { area: "Chatan (ko)", region: "Okinawa Island (ko)" },
       rating: { average: 9.6, count: 6, includesSamples: true },
     });
-    expect(placeNames({ code: "a", name: text("A") }, { code: "r", name: text("R") }, "zh-TW")).toEqual([
-      "A (zh-TW)",
-      "R (zh-TW)",
-    ]);
+    expect(placeOf({ code: "a", name: text("A") }, { code: "r", name: text("R") }, "zh-TW")).toEqual({
+      area: "A (zh-TW)",
+      region: "R (zh-TW)",
+    });
   });
 
   it("lists the other properties as unavailable for the stay", () => {
@@ -106,7 +106,7 @@ describe("result card", () => {
     ] as PropertySummary[];
     const shown = [resultCard(hit([offer(twin, [50_000])]), "en")];
     expect(unavailableCards(listed, shown, "en")).toEqual([
-      { slug: "american-village", name: "Village", place: ["Chatan", "Okinawa Island"] },
+      { slug: "american-village", name: "Village", place: { area: "Chatan", region: "Okinawa Island" } },
     ]);
   });
 

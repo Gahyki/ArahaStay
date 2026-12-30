@@ -28,14 +28,14 @@ describe("first visit", () => {
 
 describe("content security policy", () => {
   it("gives each page a fresh nonce that Next can read from the request", () => {
+    const nonceOf = (policy: string | null) => policy?.match(/'nonce-([^']+)'/)?.[1];
     const first = proxy(request("/en"));
     const second = proxy(request("/en"));
-    const policy = first.headers.get("content-security-policy") ?? "";
-    const nonce = first.headers.get("x-middleware-request-x-nonce");
+    const policy = first.headers.get("content-security-policy");
+    const nonce = nonceOf(policy);
     expect(nonce).toBeTruthy();
-    expect(policy).toContain(`'nonce-${nonce}'`);
     expect(first.headers.get("x-middleware-request-content-security-policy")).toBe(policy);
-    expect(second.headers.get("x-middleware-request-x-nonce")).not.toBe(nonce);
+    expect(nonceOf(second.headers.get("x-middleware-request-content-security-policy"))).not.toBe(nonce);
   });
 
   it("allows no inline or eval'd script outside development", () => {

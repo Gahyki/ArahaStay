@@ -14,8 +14,9 @@ import { reviewLines } from "@/components/booking/review-lines";
 import { buildSeed } from "@/seed/build";
 import { SLUGS } from "@/seed/plan";
 import { writeSeed } from "@/seed/write";
-import { findBooking, findHold } from "./load";
-import { holdPageState, pendingAnswer, returnPageState } from "./state";
+import { declinedAnswer, pendingAnswer, wireBooking } from "@/server/booking-answers";
+import { findBooking, findBookingOfHold, findHold } from "@/server/load";
+import { holdPageState, returnPageState } from "./state";
 
 const TODAY = "2026-12-30" as IsoDate;
 const seed = buildSeed(TODAY);
@@ -41,6 +42,8 @@ describeDb("the booking pages' reads", (database) => {
 
   it("finds nothing for ids that are not TheHotel's, or unknown ones", async () => {
     expect(await findHold(deps, "return")).toBeNull();
+    expect(await findBookingOfHold(deps, "return")).toBeNull();
+    expect(await findBookingOfHold(deps, "00000000-0000-4000-8000-000000000000")).toBeNull();
     expect(await findHold(deps, "00000000-0000-4000-8000-000000000000")).toBeNull();
     expect(await findBooking(deps, undefined)).toBeNull();
     expect(await findBooking(deps, "x'; drop table")).toBeNull();
@@ -110,9 +113,15 @@ describeDb("the booking pages' reads", (database) => {
       const calls = payments.calls.length;
       const view = await findBooking(deps, result.booking.id);
       if (!view) throw new Error("booking not found");
-      // What POST /bookings answered (its public result, as JSON carries it) is what the page reads back.
-      const answered = JSON.parse(JSON.stringify({ ...result, booking: toPublicBookingView(result.booking) }));
+      expect((await findBookingOfHold(deps, hold.id))?.id).toBe(view.id);
+      // What POST /bookings answered (its public result, as JSON carries it, without the guest's names and the
+      // reference) is what the page reads back.
+      const { guest: _guest, reference: _reference, ...booking } = toPublicBookingView(result.booking);
+      const answered = JSON.parse(JSON.stringify({ ...result, booking }));
       expect(pendingAnswer(view, deps.settings.maxPaymentDeclines)).toEqual({ kind: "result", result: answered });
+      expect(JSON.stringify(answered)).not.toMatch(/陳|美玲|Chen|Mei-Ling/);
+      // Only a declined booking is answered without TheHotel: there a re-check would start a new attempt.
+      expect(declinedAnswer(view, deps.settings.maxPaymentDeclines)).toEqual(outcome === "declined" ? answered : null);
       expect(payments.calls).toHaveLength(calls);
     },
   );
@@ -151,6 +160,8 @@ describeDb("the booking pages' reads", (database) => {
 
     const booking = await findBooking(deps, result.booking.id);
     if (!booking) throw new Error("booking not found");
+    expect(declinedAnswer(booking, deps.settings.maxPaymentDeclines)).toBeNull();
+    expect(wireBooking(booking)).not.toHaveProperty("guest");
     const after = await findHold(deps, hold.id);
     expect(holdPageState(after, null, now())).toEqual({ kind: "used" });
     expect(holdPageState(after, booking, now())).toEqual({ kind: "confirmed", bookingId: booking.id });

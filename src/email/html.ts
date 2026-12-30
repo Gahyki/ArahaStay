@@ -1,4 +1,5 @@
 import { Fragment, isValidElement, type ReactNode } from "react";
+import { escapeHtml } from "@/lib/html";
 
 // Next runs Server Actions, route handlers and after() work in its React Server Components layer, where
 // react-dom/server is not available. Emails are static markup, so this renders the React elements of the
@@ -7,12 +8,6 @@ import { Fragment, isValidElement, type ReactNode } from "react";
 
 const VOID = new Set(["area", "base", "br", "col", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 const NAMES: Record<string, string> = { className: "class", htmlFor: "for" };
-const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#x27;" };
-
-export function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char);
-}
-
 const hyphenate = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 function styleText(style: unknown): string {

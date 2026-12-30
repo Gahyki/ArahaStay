@@ -1,7 +1,7 @@
 import type { Locale } from "./routing";
 
 // One file per area under messages/<locale>/, so parallel sections never edit the same file.
-// These areas reach the browser through NextIntlClientProvider.
+// The browser gets only the areas its client components use, page by page (ClientMessages).
 export const messageAreas = ["common", "photos", "home", "search", "stays", "booking", "admin"] as const;
 export type MessageArea = (typeof messageAreas)[number];
 

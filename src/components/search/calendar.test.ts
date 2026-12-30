@@ -11,6 +11,7 @@ import {
   lastCheckOut,
   monthBounds,
   monthGrid,
+  monthsShown,
   type PickerLimits,
   selectDay,
   shiftMonth,
@@ -218,5 +219,16 @@ describe("which days can be picked", () => {
     });
     const ok: DateRange = { checkIn: d("2027-01-01"), checkOut: d("2027-01-03") };
     expect(validRange(ok, limits)).toBe(ok);
+  });
+});
+
+describe("months shown at once", () => {
+  it("two on wide screens; on a phone a second, stacked, while the first has under a week to check in", () => {
+    // limits.today is 30 December: two check-in days left that month.
+    expect(monthsShown({ year: 2026, month: 12 }, limits, true)).toBe(2);
+    expect(monthsShown({ year: 2026, month: 12 }, limits, false)).toBe(2);
+    expect(monthsShown({ year: 2027, month: 1 }, limits, false)).toBe(1);
+    expect(monthsShown({ year: 2026, month: 12 }, { ...limits, today: d("2026-12-25") }, false)).toBe(1);
+    expect(monthsShown({ year: 2026, month: 12 }, { ...limits, today: d("2026-12-26") }, false)).toBe(2);
   });
 });

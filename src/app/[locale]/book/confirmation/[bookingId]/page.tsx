@@ -15,10 +15,11 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { Price } from "@/components/ui/Price";
+import { sendsEmail } from "@/email/transport";
 import { routing } from "@/i18n/routing";
 import { HOLD_COOKIE, readHoldIds } from "@/server/hold-cookie";
 import { hotel } from "@/server/hotel";
-import { findBooking, findHold } from "../../_lib/load";
+import { findBooking, findHold } from "@/server/load";
 import { CheckEmailPanel, HomeBar } from "../../_lib/panels";
 
 export async function generateMetadata({
@@ -46,7 +47,8 @@ export default async function ConfirmationPage({ params }: PageProps<"/[locale]/
   // Only the browser that made the booking (its hold is in the HttpOnly cookie) sees it; everyone else, the same page.
   const holdIds = readHoldIds((await cookies()).get(HOLD_COOKIE)?.value);
   const booking = await findBooking(hotel, bookingId);
-  if (!booking || !holdIds.includes(booking.holdId)) return page(<CheckEmailPanel />);
+  const emails = sendsEmail();
+  if (!booking || !holdIds.includes(booking.holdId)) return page(<CheckEmailPanel emails={emails} />);
   const view = toPublicBookingView(booking);
 
   if (view.status === "cancelled") {
@@ -96,7 +98,7 @@ export default async function ConfirmationPage({ params }: PageProps<"/[locale]/
         <p className="mt-1 font-mono text-2xl font-bold tracking-wider text-ink-900" data-testid="booking-reference">
           {view.reference}
         </p>
-        <p className="mt-3 text-ink-600">{t("confirmation.emailed")}</p>
+        <p className="mt-3 text-ink-600">{t(emails ? "confirmation.emailed" : "confirmation.notEmailed")}</p>
       </Card>
 
       <Card className="p-5 sm:p-6">
@@ -148,12 +150,16 @@ export default async function ConfirmationPage({ params }: PageProps<"/[locale]/
       <Card className="p-5 sm:p-6">
         <h2 className="text-xl font-bold">{t("confirmation.policy")}</h2>
         <p className="mt-1 text-sm text-ink-600">{t("confirmation.policyNote")}</p>
-        <p className="mt-3 text-ink-900" lang={view.policy.locale} data-testid="confirmation-policy">
+        <p
+          className="mt-3 whitespace-pre-line text-ink-900"
+          lang={view.policy.locale}
+          data-testid="confirmation-policy"
+        >
           {view.policy.text}
         </p>
       </Card>
 
-      <p className="text-ink-600">{t("confirmation.help")}</p>
+      {emails && <p className="text-ink-600">{t("confirmation.help")}</p>}
       <ButtonLink href="/" variant="secondary" className="hidden md:inline-flex">
         {t("confirmation.home")}
       </ButtonLink>

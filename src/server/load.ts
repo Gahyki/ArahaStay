@@ -23,3 +23,10 @@ export function findHold(deps: HotelDeps, holdId: string): Promise<HoldView | nu
 export function findBooking(deps: HotelDeps, bookingId: string | null | undefined): Promise<BookingView | null> {
   return isId(bookingId) ? orNull(() => getBooking(deps, bookingId)) : Promise.resolve(null);
 }
+
+/** The booking made from a hold, if any (a hold has at most one). */
+export async function findBookingOfHold(deps: HotelDeps, holdId: string): Promise<BookingView | null> {
+  if (!isId(holdId)) return null;
+  const row = await deps.db.orm.public.Booking.where({ holdId }).select("id").first();
+  return row ? findBooking(deps, row.id) : null;
+}

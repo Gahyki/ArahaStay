@@ -190,7 +190,7 @@ describe("API errors", () => {
     PAYMENT_DECLINED: { kind: "error", code: "PAYMENT_DECLINED", retry: true },
     PAYMENT_TIMEOUT: { kind: "error", code: "PAYMENT_TIMEOUT", retry: true },
     PAYMENT_ERROR: { kind: "error", code: "PAYMENT_ERROR", retry: true },
-    HOLD_LIMIT_REACHED: { kind: "hold_limit" },
+    HOLD_LIMIT_REACHED: { kind: "error", code: "HOLD_LIMIT_REACHED", retry: false },
     UNSUPPORTED_MEDIA_TYPE: { kind: "error", code: "UNSUPPORTED_MEDIA_TYPE", retry: false },
     ADMIN_ACCESS_DENIED: { kind: "error", code: "ADMIN_ACCESS_DENIED", retry: false },
     INTERNAL: { kind: "error", code: "INTERNAL", retry: true },
@@ -236,11 +236,11 @@ describe("API errors", () => {
     expect(screen(error("PRICE_CHANGED", { totalYen: 1.5 }))).toEqual({ kind: "price_changed", totalYen: null });
   });
 
-  it("only failed, expired, price changed, sold out and the hold limit end the page", () => {
+  it("only failed, expired, price changed and sold out end the page", () => {
     const ends = Object.values(expected)
       .filter(isTerminal)
       .map((s) => s.kind);
-    expect(new Set(ends)).toEqual(new Set(["failed", "expired", "price_changed", "sold_out", "hold_limit"]));
+    expect(new Set(ends)).toEqual(new Set(["failed", "expired", "price_changed", "sold_out"]));
     for (const kind of [
       "network",
       "pending",
@@ -269,7 +269,7 @@ describe("Check again", () => {
   };
   const recheck: BookingRequest = { path: "/bookings/b-1/payment", body: {}, mockPayment: null };
 
-  it("after no answer resends the very request, also a retry after a decline (a re-check would start a new attempt)", () => {
+  it("after no answer resends the very request, also a retry after a decline", () => {
     expect(checkAgainRequest({ kind: "network" }, place, null)).toBe(place);
     expect(checkAgainRequest({ kind: "network" }, retry, "b-1")).toBe(retry);
     expect(checkAgainRequest({ kind: "error", code: "INTERNAL", retry: true }, retry, "b-1")).toBe(retry);

@@ -105,13 +105,19 @@ for (const [index, locale] of LOCALES.entries()) {
   });
 }
 
-test("Book direct opens the search, keeping the stay the page has", async ({ page }, testInfo) => {
+test("Book direct opens the search with the stay the page has, or a property's rooms", async ({ page }, testInfo) => {
   const stay = openStay("journey", 0, testInfo);
   await page.goto("/en");
   await expect(bookDirect(page, testInfo)).toHaveAttribute("href", "/en/search");
   const query = `checkIn=${stay.checkIn}&checkOut=${stay.checkOut}&guests=3&rooms=1&region=okinawa`;
+  // Not on the search itself, where it would lead to the page already open.
   await page.goto(`/en/search?${query}`);
-  await expect(bookDirect(page, testInfo)).toHaveAttribute("href", `/en/search?${query}`);
+  await expect(page.locator("[data-result]").first()).toBeVisible();
+  await expect(bookDirect(page, testInfo)).toHaveCount(0);
+  if (testInfo.project.name !== "mobile") {
+    await page.goto(`/en/stays/${SLUGS.arahaBeach}?${query}`);
+    await expect(bookDirect(page, testInfo)).toHaveAttribute("href", "#rooms");
+  }
   await page.goto(`/en/credits?checkIn=${stay.checkIn}&checkOut=${stay.checkOut}&utm_source=x`);
   await bookDirect(page, testInfo).click();
   await expect(page).toHaveURL(`/en/search?checkIn=${stay.checkIn}&checkOut=${stay.checkOut}`);

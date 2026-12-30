@@ -50,6 +50,7 @@ type Props = { card: Card; href: string; nights: number; guests: number; first?:
 
 export function ResultCard({ card, href, nights, guests, first = false }: Props) {
   const t = useTranslations("search.results");
+  const stays = useTranslations("stays");
   return (
     <article
       aria-labelledby={`result-${card.slug}`}
@@ -68,7 +69,7 @@ export function ResultCard({ card, href, nights, guests, first = false }: Props)
             <h3 id={`result-${card.slug}`} className="text-xl font-bold text-ink-900">
               {card.name}
             </h3>
-            <p className="text-sm text-ink-600">{card.place.join(" · ")}</p>
+            <p className="text-sm text-ink-600">{stays("header.place", card.place)}</p>
           </div>
           <RatingBadge rating={card.rating} />
         </div>
@@ -108,6 +109,7 @@ export function ResultCard({ card, href, nights, guests, first = false }: Props)
 
 export function UnavailableResult({ card, href }: { card: UnavailableCard; href: string }) {
   const t = useTranslations("search.results");
+  const stays = useTranslations("stays");
   return (
     <li
       data-unavailable={card.slug}
@@ -115,7 +117,7 @@ export function UnavailableResult({ card, href }: { card: UnavailableCard; href:
     >
       <div>
         <p className="font-semibold text-ink-900">{card.name}</p>
-        <p className="text-sm text-ink-600">{card.place.join(" · ")}</p>
+        <p className="text-sm text-ink-600">{stays("header.place", card.place)}</p>
       </div>
       <ButtonLink href={href} variant="secondary" className="shrink-0">
         {t("seeStay")}

@@ -43,13 +43,14 @@ describe("TheHotel's answer", () => {
     error: { code, message, details },
   });
 
-  it("goes on with the new hold's id", () => {
+  it("goes on with the new hold's id, or the one this browser already has for the stay", () => {
     expect(holdOutcome(201, { data: { id: HOLD, status: "active" } })).toEqual({ kind: "held", holdId: HOLD });
+    expect(holdOutcome(200, { data: { id: HOLD, status: "active" } })).toEqual({ kind: "held", holdId: HOLD });
   });
 
   it("never navigates to an id that is not a hold id", () => {
     expect(holdOutcome(201, { data: { id: "../admin" } })).toEqual({ kind: "error", code: null });
-    expect(holdOutcome(200, { data: { id: HOLD } })).toMatchObject({ kind: "error" });
+    expect(holdOutcome(202, { data: { id: HOLD } })).toMatchObject({ kind: "error" });
   });
 
   it("maps INVENTORY_UNAVAILABLE to 'just booked' and reloads the offers", () => {

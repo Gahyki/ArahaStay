@@ -45,7 +45,8 @@ export type HoldOutcome =
 export function holdOutcome(status: number, body: unknown): HoldOutcome {
   const data = field(body, "data");
   const holdId = field(data, "id");
-  if (status === 201 && isId(holdId)) return { kind: "held", holdId };
+  // 200: this browser already held exactly this stay (src/app/api/hotel/[...path]/route.ts), so it goes on with it.
+  if ((status === 201 || status === 200) && isId(holdId)) return { kind: "held", holdId };
   const error = field(body, "error");
   const code = field(error, "code");
   switch (code) {

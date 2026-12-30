@@ -22,7 +22,7 @@ export interface ResultCard {
   slug: string;
   name: string;
   tagline: string;
-  place: string[];
+  place: Place;
   photo: PhotoView | null;
   rating: RatingSummary | null;
   /** The lowest tax-inclusive total for the whole stay. */
@@ -31,15 +31,17 @@ export interface ResultCard {
   tiers: TierSummary[];
 }
 
+export type Place = { area: string; region: string };
+
 export interface UnavailableCard {
   slug: string;
   name: string;
-  place: string[];
+  place: Place;
 }
 
-/** Area first, then region, e.g. ["Chatan", "Okinawa Island"]. */
-export function placeNames(area: PlaceView, region: PlaceView, locale: Locale): string[] {
-  return [localize(area.name, locale), localize(region.name, locale)];
+/** The area and region in the page's language; `stays.header.place` orders them for that language. */
+export function placeOf(area: PlaceView, region: PlaceView, locale: Locale): Place {
+  return { area: localize(area.name, locale), region: localize(region.name, locale) };
 }
 
 export function tierSummaries(offers: readonly RoomOffer[], locale: Locale): TierSummary[] {
@@ -74,7 +76,7 @@ export function resultCard(hit: PropertySearchHit, locale: Locale): ResultCard {
     slug: hit.slug,
     name: localize(hit.name, locale),
     tagline: localize(hit.tagline, locale),
-    place: placeNames(hit.area, hit.region, locale),
+    place: placeOf(hit.area, hit.region, locale),
     photo: hit.photo,
     rating: hit.rating,
     totalYen: hit.fromTotalYen,
@@ -94,6 +96,6 @@ export function unavailableCards(
     .map((property) => ({
       slug: property.slug,
       name: localize(property.name, locale),
-      place: placeNames(property.area, property.region, locale),
+      place: placeOf(property.area, property.region, locale),
     }));
 }

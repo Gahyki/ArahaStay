@@ -9,9 +9,11 @@ import {
   fieldErrorKey,
   fieldOrder,
   type GuestFields,
+  guestDraft,
   latinNeeded,
   nameOrder,
   toGuestInput,
+  withGuestDraft,
 } from "./guest-form";
 import { defaultPhoneCountry, PRIORITY_COUNTRIES, phoneCountries } from "./phone-countries";
 
@@ -269,5 +271,26 @@ describe("phone countries", () => {
         .map((code) => `${code}+${phones.getCountryCallingCode(code)}`)
         .sort(),
     );
+  });
+});
+
+describe("the form's draft in the tab", () => {
+  it("brings back what was typed, but never a consent", () => {
+    const typed = filled({
+      givenName: "민준",
+      givenNameLatin: "Minjun",
+      marketingEmailConsent: true,
+      acceptTerms: true,
+    });
+    const back = withGuestDraft(emptyGuestFields("KR"), guestDraft(typed));
+    expect(back).toEqual({ ...typed, marketingEmailConsent: false, acceptTerms: false });
+    expect(guestDraft(typed)).not.toMatch(/acceptTerms|marketing/);
+  });
+
+  it("ignores anything that is not a draft", () => {
+    const empty = emptyGuestFields("JP");
+    for (const draft of [null, "", "{", "[]", "null", '{"email": 5, "acceptTerms": true, "x": "y"}']) {
+      expect(withGuestDraft(empty, draft)).toEqual(empty);
+    }
   });
 });

@@ -17,6 +17,7 @@ import {
   monthGrid,
   monthKey,
   monthOf,
+  monthsShown,
   type PickerLimits,
   selectDay,
   shiftMonth,
@@ -136,7 +137,7 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy }: Pr
     }
   };
 
-  const shown = wide ? 2 : 1;
+  const shown = monthsShown(visible, limits, wide);
   const months = Array.from({ length: shown }, (_, i) => addMonths(visible, i)).filter(
     (month) => compareMonths(month, last) <= 0,
   );
@@ -189,7 +190,8 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy }: Pr
               {index === 0 && <CalendarDays aria-hidden="true" className="size-4 text-lagoon-700" />}
               {t(`form.${end}`)}
             </span>
-            <span className="text-sm leading-snug font-semibold">
+            {/* halt: half-width brackets, so a Chinese weekday （周三） fits beside the date. */}
+            <span className="text-sm leading-snug font-semibold [font-feature-settings:'halt']">
               {value[end] ? <DateText text={formatHotelDate(value[end], locale)} /> : t("form.addDate")}
             </span>
           </span>
@@ -227,11 +229,11 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy }: Pr
           </button>
         </div>
         {/* biome-ignore lint/a11y/noStaticElementInteractions: arrow keys move between the day buttons inside */}
-        <div className="mt-2 flex gap-8" onKeyDown={onGridKey}>
-          {months.map((month, index) => {
+        <div className="mt-2 flex flex-col gap-8 md:flex-row" onKeyDown={onGridKey}>
+          {months.map((month) => {
             const titleId = `${panelId}-${monthKey(month)}`;
             return (
-              <div key={monthKey(month)} className={index ? "w-72" : "w-full md:w-72"}>
+              <div key={monthKey(month)} className="w-full md:w-72">
                 <p id={titleId} className="text-center text-base font-bold">
                   {t("picker.month", {
                     year: month.year,

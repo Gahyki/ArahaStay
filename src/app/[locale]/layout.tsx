@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { hasLocale, NextIntlClientProvider } from "next-intl";
+import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BookDirectLink } from "@/components/layout/BookDirectLink";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { MobileBottomBar } from "@/components/ui/MobileBottomBar";
+import { ClientMessages } from "@/i18n/ClientMessages";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
 
@@ -32,7 +33,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   return (
     <html lang={locale}>
       <body className="flex min-h-dvh flex-col pb-bottom-bar md:pb-0">
-        <NextIntlClientProvider>
+        <ClientMessages>
           <a
             href="#main"
             className="sr-only z-50 rounded-full bg-white px-4 py-3 font-semibold text-lagoon-800 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -47,7 +48,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           <MobileBottomBar kind="default">
             <BookDirectLink className="flex-1 text-center leading-tight" />
           </MobileBottomBar>
-        </NextIntlClientProvider>
+        </ClientMessages>
       </body>
     </html>
   );

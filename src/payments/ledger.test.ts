@@ -1,7 +1,16 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { controlsEnabled, forcedDeclineCode, parseForce } from "./force";
 import { fileLedger } from "./ledger";
 
@@ -9,7 +18,10 @@ let dir: string;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "mock-ledger-"));
 });
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
+afterEach(() => {
+  vi.restoreAllMocks();
+  rmSync(dir, { recursive: true, force: true });
+});
 
 describe("the forced-outcome ledger", () => {
   it("records a key once; every other instance reads the first outcome", async () => {
@@ -33,6 +45,24 @@ describe("the forced-outcome ledger", () => {
     const winner = claims.find((claim) => claim?.fresh)?.outcome;
     expect(new Set(claims.map((claim) => claim?.outcome))).toEqual(new Set([winner]));
     expect(readdirSync(dir)).toHaveLength(1);
+  });
+
+  it("makes its directory for this user only, and trusts no directory another user owns, or a link", async () => {
+    const own = join(dir, "own");
+    expect(await fileLedger(own).read("k")).toBeNull();
+    expect(statSync(own).mode & 0o777).toBe(0o700);
+
+    const planted = join(dir, "planted");
+    mkdirSync(planted);
+    await fileLedger(planted).claim("k", "decline");
+    symlinkSync(planted, join(dir, "link"));
+    await expect(fileLedger(join(dir, "link")).read("k")).rejects.toThrow(/ledger/);
+    vi.spyOn(process, "getuid").mockReturnValue((process.getuid?.() ?? 0) + 1);
+    await expect(fileLedger(planted).read("k")).rejects.toThrow(/ledger/);
+    await expect(fileLedger(planted).claim("other", "success")).rejects.toThrow(/ledger/);
+    writeFileSync(join(dir, "file"), "");
+    vi.restoreAllMocks();
+    await expect(fileLedger(join(dir, "file")).read("k")).rejects.toThrow();
   });
 
   it("keeps only the outcome: no key, guest or payment details on disk", async () => {

@@ -16,7 +16,6 @@
   },
   "greeting": "Dear {name},",
   "reference": "Booking reference",
-  "stay": "Your stay",
   "property": "Property",
   "address": "Address",
   "room": "Room",

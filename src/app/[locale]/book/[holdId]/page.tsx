@@ -1,6 +1,7 @@
 import { freeCancellationDeadline } from "@gahyki/thehotel/cancellation";
 import { renderPolicyText } from "@gahyki/thehotel/i18n";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -14,13 +15,16 @@ import { TerminalNotice } from "@/components/booking/ScreenNotice";
 import { StaySummary } from "@/components/booking/StaySummary";
 import { StepIndicator } from "@/components/booking/StepIndicator";
 import { Container } from "@/components/ui/Container";
+import { sendsEmail } from "@/email/transport";
 import { redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { firstParam } from "@/lib/stay-query";
+import { pendingAnswer } from "@/server/booking-answers";
+import { HOLD_COOKIE, readHoldIds } from "@/server/hold-cookie";
 import { hotel } from "@/server/hotel";
-import { findBooking, findHold } from "../_lib/load";
+import { findBooking, findBookingOfHold, findHold } from "@/server/load";
 import { UsedPanel } from "../_lib/panels";
-import { holdPageState, pendingAnswer } from "../_lib/state";
+import { holdPageState } from "../_lib/state";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/book/[holdId]">): Promise<Metadata> {
   const { locale } = await params;
@@ -38,7 +42,13 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
   const query = await searchParams;
   const t = await getTranslations("booking");
 
-  const [hold, booking] = await Promise.all([findHold(hotel, holdId), findBooking(hotel, firstParam(query.booking))]);
+  // Without ?booking= (Back to the rooms, then Book again), the browser that holds the hold goes on with its booking.
+  const owned = readHoldIds((await cookies()).get(HOLD_COOKIE)?.value).includes(holdId);
+  const named = firstParam(query.booking);
+  const [hold, booking] = await Promise.all([
+    findHold(hotel, holdId),
+    named || !owned ? findBooking(hotel, named) : findBookingOfHold(hotel, holdId),
+  ]);
   const now = hotel.clock.now();
   const state = holdPageState(hold, booking, now);
   if (state.kind === "confirmed") redirect({ href: `/book/confirmation/${state.bookingId}`, locale });
@@ -58,7 +68,7 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
         {header}
         <div className="mt-8 max-w-xl">
           {state.kind === "used" ? (
-            <UsedPanel />
+            <UsedPanel emails={sendsEmail()} />
           ) : (
             <TerminalNotice
               screen={state.kind === "failed" ? { kind: "failed", reason: state.reason } : { kind: "expired" }}

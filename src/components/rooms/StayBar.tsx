@@ -25,7 +25,13 @@ export function StayBar({ dates, unavailable }: { dates: string | null; unavaila
   return (
     <>
       <div className="min-w-0 flex-1 leading-tight">
-        <p className="truncate text-sm text-ink-600">{dates}</p>
+        {/* The room Book holds, so a guest scrolled to another card sees what it books. */}
+        {selected && (
+          <p className="truncate text-xs font-semibold text-ink-900" data-testid="bar-selection">
+            {t("selection", { room: selected.room, plan: selected.plan })}
+          </p>
+        )}
+        <p className={`truncate text-ink-600 ${selected ? "text-xs" : "text-sm"}`}>{dates}</p>
         {selected ? (
           <Price amount={selected.totalYen} />
         ) : (

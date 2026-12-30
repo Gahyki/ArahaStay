@@ -14,6 +14,15 @@ function hotelDb(): HotelDb {
   return db;
 }
 
+/** The first night on sale: the day the seed ran for (it puts rooms on sale from its today). */
+export async function seededToday(): Promise<string | null> {
+  const first = await hotelDb()
+    .orm.public.InventoryDay.orderBy((day) => day.date.asc())
+    .select("date")
+    .first();
+  return first ? String(first.date) : null;
+}
+
 /** Every booking TheHotel has for a hold (at most one may exist). */
 export async function bookingsOfHold(holdId: string): Promise<BookingView[]> {
   const deps = createHotelDeps({ db: hotelDb() });

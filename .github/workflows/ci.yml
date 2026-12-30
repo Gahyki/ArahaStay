@@ -8,9 +8,10 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request replaces its run; every push to main gets a finished run.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
@@ -45,8 +46,12 @@ jobs:
           done
           docker exec ci-postgres createdb -U postgres arahastay
           docker exec ci-postgres createdb -U postgres arahastay_template
+          docker exec ci-postgres createdb -U postgres arahastay_push
           echo "DATABASE_URL=postgres://postgres:$password@127.0.0.1:5432/arahastay" >> "$GITHUB_ENV"
           echo "TEST_DATABASE_URL=postgres://postgres:$password@127.0.0.1:5432/arahastay_template" >> "$GITHUB_ENV"
+          echo "PUSH_DATABASE_URL=postgres://postgres:$password@127.0.0.1:5432/arahastay_push" >> "$GITHUB_ENV"
+      # README's first-run line: db:push, then the seed, on a database of its own.
+      - run: DATABASE_URL="$PUSH_DATABASE_URL" npm run db:push && DATABASE_URL="$PUSH_DATABASE_URL" npm run seed
       # The template database that database tests (*.db.test.ts) clone.
       - run: DATABASE_URL="$TEST_DATABASE_URL" npm run db:migrate
       - run: npm test

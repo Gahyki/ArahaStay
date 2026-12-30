@@ -113,6 +113,7 @@
     "qr": {
       "title": "Scan to pay with {method}",
       "body": "Scan this code with your phone to pay. This page updates by itself once you've paid.",
+      "phoneBody": "On this phone, open the payment page. On another phone, scan this code. This page updates by itself once you've paid.",
       "alt": "QR code to pay with {method}",
       "open": "Open payment page",
       "waiting": "Waiting for your payment…",
@@ -171,7 +172,8 @@
     },
     "used": {
       "title": "This stay is already booked",
-      "body": "Check your email for the confirmation and your booking reference."
+      "body": "Check your email for the confirmation and your booking reference.",
+      "demoBody": "Its details open only in the browser it was booked with. This demo site sends no emails."
     },
     "priceChanged": {
       "title": "The price has changed",
@@ -181,10 +183,6 @@
     "soldOut": {
       "title": "Someone just booked the last one",
       "body": "This room is no longer available for your dates, but other rooms may be."
-    },
-    "holdLimit": {
-      "title": "You already have rooms on hold",
-      "body": "Finish one of your other bookings, or wait a few minutes for its hold to end, then try again."
     },
     "error": {
       "title": "Something went wrong"
@@ -202,6 +200,7 @@
     "thanks": "Thank you, {name}. We look forward to welcoming you.",
     "reference": "Booking reference",
     "emailed": "We've emailed your confirmation. Keep your booking reference handy for check-in.",
+    "notEmailed": "This demo site sends no emails, so note your booking reference: you'll need it at check-in.",
     "room": "Room",
     "guests": "Guests",
     "total": "Total",
@@ -216,7 +215,9 @@
   },
   "checkEmail": {
     "title": "Check your email",
-    "body": "For your privacy, booking details open only in the browser you booked with. Your confirmation email has everything, including your booking reference."
+    "body": "For your privacy, booking details open only in the browser you booked with. Your confirmation email has everything, including your booking reference.",
+    "demoTitle": "Open your booking where you made it",
+    "demoBody": "For your privacy, booking details open only in the browser you booked with. This demo site sends no emails."
   },
   "meta": {
     "book": "Guest details and payment",

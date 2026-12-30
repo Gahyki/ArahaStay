@@ -18,28 +18,38 @@ for (const locale of LOCALES) {
       await expect(calendarOf(page)).toBeVisible();
     });
 
-    test("2028-02-29 is selectable, 2027-02 has no 29th, and the stay searches with those dates", async ({ page }) => {
+    test("29 February is selectable, the February before has none, and the stay searches with those dates", async ({
+      page,
+    }) => {
+      const leap = plan.leapDay;
+      test.skip(!leap, "needs a leap day in the horizon");
+      const year = Number(leap?.slice(0, 4));
       const calendar = calendarOf(page);
-      await showMonth(calendar, locale, "2027-02");
-      const february2027 = calendar.locator('table[data-month="2027-02"]');
-      await expect(february2027.locator("[data-date]")).toHaveCount(28);
-      await expect(calendar.locator('[data-date="2027-02-29"]')).toHaveCount(0);
-      await expect(february2027.locator("[data-date]").last()).toHaveAttribute("data-date", "2027-02-28");
+      // The common year before, while its February can still be shown (the calendar starts at this month).
+      const before = `${year - 1}-02`;
+      if (before >= plan.today.slice(0, 7)) {
+        await showMonth(calendar, locale, before);
+        const february = calendar.locator(`table[data-month="${before}"]`);
+        await expect(february.locator("[data-date]")).toHaveCount(28);
+        await expect(calendar.locator(`[data-date="${before}-29"]`)).toHaveCount(0);
+        await expect(february.locator("[data-date]").last()).toHaveAttribute("data-date", `${before}-28`);
+      }
 
-      await showMonth(calendar, locale, "2028-02");
-      const leapDay = calendar.locator('[data-date="2028-02-29"]');
-      await expect(calendar.locator('table[data-month="2028-02"] [data-date]')).toHaveCount(29);
+      await showMonth(calendar, locale, `${year}-02`);
+      const leapDay = calendar.locator(`[data-date="${leap}"]`);
+      await expect(calendar.locator(`table[data-month="${year}-02"] [data-date]`)).toHaveCount(29);
       await expect(leapDay).toBeEnabled();
       await leapDay.click();
       await expect(leapDay).toHaveAttribute("aria-pressed", "true");
-      await pickDay(calendar, locale, "2028-03-01");
+      const checkOut = addDays(leap as IsoDate, 1);
+      await pickDay(calendar, locale, checkOut);
       await expect(calendar).toBeHidden();
 
       const trigger = page.locator("#hero-search-dates");
-      await expect(trigger).toContainText(formatHotelDate("2028-02-29" as IsoDate, locale));
-      await expect(trigger).toContainText(formatHotelDate("2028-03-01" as IsoDate, locale));
+      await expect(trigger).toContainText(formatHotelDate(leap as IsoDate, locale));
+      await expect(trigger).toContainText(formatHotelDate(checkOut, locale));
       await page.getByRole("button", { name: text(locale, "home", "hero.checkAvailability"), exact: true }).click();
-      await expect(page).toHaveURL(`/${locale}/search?checkIn=2028-02-29&checkOut=2028-03-01&guests=2&rooms=1`);
+      await expect(page).toHaveURL(`/${locale}/search?checkIn=${leap}&checkOut=${checkOut}&guests=2&rooms=1`);
       await expect(page.locator("[data-result]").first()).toBeVisible();
     });
   });

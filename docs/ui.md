@@ -40,7 +40,7 @@ System fonts, chosen per locale by the `lang` attribute (`[lang="ja"]` and so on
 
 - `Button`, `ButtonLink`: `primary` is the one action per view (book, check availability), `secondary` and `ghost` for the rest. Every size is at least 44 px high.
 - `Card`, `Badge`: tone `lagoon` for tier labels ("Double King"), `sand` neutral, `coral` only for truthful scarcity.
-- `Price`: takes whole, tax-inclusive yen and shows the locale's form with "tax incl." (¥12,300 in English, ￥12,300 in Japanese, JP¥12,300 in Chinese and Korean, so it never reads as yuan or won). Optional `unit`: `night` or `total`. It throws on fractions or negatives.
+- `Price`: takes whole, tax-inclusive yen and shows the locale's form with "tax incl." (¥12,300 in English and Traditional Chinese, where ¥ reads as yen in Taiwan; ￥12,300 in Japanese; JP¥12,300 in Simplified Chinese and Korean, so it never reads as yuan or won). Optional `unit`: `night` or `total`. It throws on fractions or negatives.
 - `AmenityIcon`: decorative; always print the amenity's name next to it.
 - `MobileBottomBar`: fixed to the bottom on phones, with the language switcher on its left. The layout renders a default one (the "Book direct" CTA). A page that renders its own (for example, dates, total and "Book") hides the default automatically.
 - `HeroLayout` (`src/components/hero/`): a full-bleed photo with a dark scrim, the headline, a white search panel (date picker slot plus primary CTA, anchored `#search`) and a social proof band under it.

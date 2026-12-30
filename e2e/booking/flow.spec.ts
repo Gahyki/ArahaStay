@@ -1,12 +1,13 @@
-import type { Stay } from "@gahyki/thehotel";
+import type { IsoDate, Stay } from "@gahyki/thehotel";
 import { freeCancellationDeadline } from "@gahyki/thehotel/cancellation";
 import { formatHotelDate, formatHotelDateTime } from "@gahyki/thehotel/client";
+import { addDays } from "@gahyki/thehotel/dates";
 import type { Page } from "@playwright/test";
-import { holdAnyRoom } from "../support/api";
+import { guests, holdAnyRoom, placeBooking } from "../support/api";
 import { bookingsOfHold, cancelBookingsOf, holdOf } from "../support/db";
 import { watchForErrors } from "../support/errors";
 import { text } from "../support/messages";
-import { LOCALES, type Locale, plan } from "../support/plan";
+import { LOCALES, type Locale, openStay, plan } from "../support/plan";
 import { expect, test } from "../support/test";
 import { chooseMethod, expectConfirmation, fillGuest, guestName, lane, pay, runIndex } from "./helpers";
 
@@ -58,7 +59,25 @@ for (const locale of LOCALES) {
       await stranger.goto(`/${locale}/book/confirmation/${bookingId}`);
       await expect(stranger.getByTestId("check-email")).toBeVisible();
       await expect(stranger.getByText(booking?.reference ?? "-")).toHaveCount(0);
+      await stranger.goto(`/${locale}/book/${holdId}`);
+      await expect(stranger.getByTestId("screen-used")).toContainText(text(locale, "booking", "screens.used.body"));
+      // Nor does the booking API name the guest or give the reference to it: not for a re-check, not for a replay.
+      const recheck = await other.request.post(`/api/hotel/bookings/${bookingId}/payment`, { data: {} });
+      const replay = await other.request.post("/api/hotel/bookings", {
+        data: { holdId, guest: guests.en, payment: { method: "card", token: "tok_mock_e2e" }, acceptTerms: true },
+      });
+      for (const answer of [recheck, replay]) {
+        expect(answer.status()).toBe(200);
+        const { data } = await answer.json();
+        expect(data).toMatchObject({ outcome: "confirmed", booking: { id: bookingId, holdId } });
+        expect(Object.keys(data.booking)).not.toContain("guest");
+        expect(Object.keys(data.booking)).not.toContain("reference");
+        expect(JSON.stringify(data)).not.toContain(booking?.reference ?? "-");
+      }
       await other.close();
+      // The browser that booked still gets both.
+      const own = await page.request.post(`/api/hotel/bookings/${bookingId}/payment`, { data: {} });
+      expect((await own.json()).data.booking.reference).toBe(booking?.reference);
       expect(errors).toEqual([]);
     });
 
@@ -86,9 +105,12 @@ for (const locale of LOCALES) {
       }
     });
 
-    test("the leap stay, 27 February to 1 March 2028: three nights", async ({ page }, testInfo) => {
+    test("the leap stay, 27 February to 1 March across the 29th: three nights", async ({ page }, testInfo) => {
+      const leap = plan.leapDay as IsoDate;
+      // Its free cancellation must still be open: up to 7 days before check-in, at American Village.
+      test.skip(!plan.leapDay || addDays(leap, -10) < plan.today, "needs a leap day more than ten days ahead");
       const errors = await watchForErrors(page);
-      expect(plan.leapStay).toEqual({ checkIn: "2028-02-27", checkOut: "2028-03-01" });
+      expect(plan.leapStay).toEqual({ checkIn: addDays(leap, -2), checkOut: addDays(leap, 1) });
       const stay = plan.leapStay as Stay;
       const holdId = await holdAnyRoom(page.request, stay, runIndex(locale, testInfo), locale);
       try {
@@ -106,9 +128,9 @@ for (const locale of LOCALES) {
         const [booking] = await bookingsOfHold(holdId);
         expect(booking?.nights).toBe(3);
         expect(booking?.quote.lines.filter((line) => line.kind === "room_night").map((line) => line.date)).toEqual([
-          "2028-02-27",
-          "2028-02-28",
-          "2028-02-29",
+          addDays(leap, -2),
+          addDays(leap, -1),
+          leap,
         ]);
         expect(errors).toEqual([]);
       } finally {
@@ -117,3 +139,27 @@ for (const locale of LOCALES) {
     });
   });
 }
+
+test("a pending booking's page and answers name no guest to a browser without its hold", async ({
+  request,
+  browser,
+}, testInfo) => {
+  const holdId = await holdAnyRoom(request, openStay("payments", 1, testInfo), 0, "ja");
+  try {
+    const placed = await placeBooking(request, { holdId, locale: "ja", method: "alipay" });
+    expect(placed.outcome).toBe("action_required");
+    const other = await browser.newContext();
+    try {
+      const page = await other.request.get(`/ja/book/${holdId}?booking=${placed.booking.id}`);
+      const answer = await other.request.post(`/api/hotel/bookings/${placed.booking.id}/payment`, { data: {} });
+      for (const body of [await page.text(), await answer.text()]) {
+        for (const secret of ["美咲", "佐藤", "Misaki", "Sato", placed.booking.reference])
+          expect(body).not.toContain(secret);
+      }
+    } finally {
+      await other.close();
+    }
+  } finally {
+    await cancelBookingsOf(holdId);
+  }
+});

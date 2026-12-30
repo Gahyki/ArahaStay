@@ -81,6 +81,13 @@
     word-break: auto-phrase;
   }
 
+  /* Below md the bottom bar is fixed over the page: focus and in-page links stop above it, never behind it. */
+  @media (width < 48rem) {
+    html {
+      scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+  }
+
   /* One visible focus style everywhere; .on-dark flips it for photos and dark bands. */
   :focus-visible {
     outline: 3px solid var(--color-focus);

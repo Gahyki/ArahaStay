@@ -5,8 +5,9 @@ import type { BookingMessagePayload, MessageKind, OutboundMessageView } from "@g
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { escapeHtml } from "@/lib/html";
 import { formatYen } from "@/lib/price";
-import { escapeHtml, renderHtml } from "./html";
+import { renderHtml } from "./html";
 import { type BookingEmailMessage, renderBookingEmail } from "./render";
 import { BookingEmail } from "./template";
 import { emailView } from "./view";

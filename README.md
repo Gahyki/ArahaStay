@@ -6,6 +6,8 @@ Next.js 16 (App Router), TypeScript, Tailwind CSS 4, next-intl 4, Postgres throu
 
 There is no login: guests book without an account. Finding or cancelling a booking later (the spec's scenario 10) is deferred until an auth library exists; until then staff cancel from the admin pages, which open only on a local machine.
 
+Payments and email are mocks: a deployment takes no money and sends no email, and its admin is closed. A real launch needs a payment provider, a mail provider and staff sign-in, not just real content ([Before a real launch](docs/deploy.md#before-a-real-launch)).
+
 ## Run it
 
 Node 24 and an empty Postgres database (17 works).
@@ -44,7 +46,7 @@ The four local-only switches do nothing on a Vercel deployment.
 
 ## Demo data
 
-`npm run seed` fills an empty database (it refuses otherwise): three properties with different tier ladders, inventory from today through the next 29 February in the booking horizon (2028-02-29), a fully booked night, a one-room night, fixture bookings with `example.com` guests, and 15 reviews. The reviews are SAMPLE content (`source: 'sample'`) and the site says so; replace them with real, verified guest reviews before going live, and never hard-code reviews or ratings. The photos in `public/photos/` are openly licensed placeholders ([ATTRIBUTION.md](public/photos/ATTRIBUTION.md)); replace them with the property's own.
+`npm run seed` fills an empty database (it refuses otherwise): three properties with different tier ladders, inventory from today through the booking horizon (which takes in the next 29 February, 2028-02-29), a fully booked night, a one-room night, fixture bookings with `example.com` guests, and 15 reviews. The reviews are SAMPLE content (`source: 'sample'`) and the site says so; replace them with real, verified guest reviews before going live, and never hard-code reviews or ratings. The photos in `public/photos/` are openly licensed placeholders ([ATTRIBUTION.md](public/photos/ATTRIBUTION.md)); replace them with the property's own. A seed that stopped partway leaves a database it then refuses: drop and create the database again (or see `docs/deploy.md` step 4), migrate and seed.
 
 ## Checks
 
@@ -53,11 +55,12 @@ The four local-only switches do nothing on a Vercel deployment.
 | `npm run typecheck`   | `next typegen`, then `tsc`                                                                                                                        |
 | `npm run lint`        | Biome (lint and format; `npm run format` fixes)                                                                                                   |
 | `npm test`            | Vitest; database tests (`*.db.test.ts`) clone the migrated template database in `TEST_DATABASE_URL`, skip locally when it is unset and fail in CI |
+| `npm run test:db`     | Only the database tests; fails without `TEST_DATABASE_URL` (migrate the template first: `DATABASE_URL=<template> npm run db:migrate`)             |
 | `npm run test:e2e`    | Playwright on desktop and phone Chromium against `npm run start`: run `npm run build` first, on a freshly migrated and seeded `DATABASE_URL`      |
 | `npm run check:leaks` | Fails on anything in tracked files or history that names a real machine, a secret or a real address                                               |
 | `npm run test:leaks`  | The leak guard's own tests                                                                                                                        |
 
-Playwright starts three production servers (ports 3100, 3101 and 3102, or `E2E_PORT`, `E2E_ADMIN_PORT`, `E2E_VERCEL_PORT`): the main one with the force switch and one-minute holds, one with the admin opt-in, and one that runs as on Vercel. A run books rooms, so re-seed a fresh database before the next full run. `npx playwright install chromium` gets the browser; the smoke test fails on characters drawn as empty boxes, so Linux needs Noto CJK fonts (CI gets them from `playwright install --with-deps`). Every binary file is pinned in `scripts/binary-files.sha256`; patterns only this machine should know go in `.git/leak-patterns`, never in the work tree.
+Playwright starts three production servers (ports 3100, 3101 and 3102, or `E2E_PORT`, `E2E_ADMIN_PORT`, `E2E_VERCEL_PORT`): the main one with the force switch and one-minute holds, one with the admin opt-in, and one that runs as on Vercel. A run books rooms, so re-seed a fresh database before the next full run. The seed's dates are relative to its day in Tokyo: once that day has passed (midnight JST, 15:00 UTC), every test fails with a re-seed message. `npx playwright install chromium` gets the browser; the smoke test fails on characters drawn as empty boxes, so Linux needs Noto CJK fonts (CI gets them from `playwright install --with-deps`). Every binary file is pinned in `scripts/binary-files.sha256`; patterns only this machine should know go in `.git/leak-patterns`, never in the work tree.
 
 ## How it converts
 

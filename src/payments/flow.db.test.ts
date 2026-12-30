@@ -112,13 +112,40 @@ describeDb("mock payments under TheHotel's booking flow", (database) => {
   });
 
   it("charged_then_timeout: a retrieve on another instance finds the charge; never charged twice", async () => {
-    const result = await book("alipay", "charged_then_timeout");
+    const result = await book("card", "charged_then_timeout");
     expect(result.outcome).toBe("pending");
     const retried = await retryPayment(via(), { bookingId: result.booking.id });
     expect(retried.outcome).toBe("confirmed");
     const booking = await getBooking(deps, result.booking.id);
+    expect(ops(booking)).toEqual(["authorize#1:succeeded", "capture#1:succeeded"]);
+    expect(booking.payment.paidYen).toBe(booking.quote.totalYen);
+  });
+
+  it("charged_then_timeout on a wallet: the order was made, so Check again shows it and the guest approves", async () => {
+    const result = await book("alipay", "charged_then_timeout");
+    expect(result.outcome).toBe("pending");
+    const retried = await retryPayment(via(), { bookingId: result.booking.id });
+    expect(retried.outcome).toBe("action_required");
+    if (retried.outcome !== "action_required") return;
+    const paid = await retryPayment(via(), {
+      bookingId: result.booking.id,
+      providerReturn: returnFor(retried.action, "approve"),
+    });
+    expect(paid.outcome).toBe("confirmed");
+    const booking = await getBooking(deps, result.booking.id);
     expect(ops(booking)).toEqual(["authorize#1:succeeded"]);
     expect(booking.payment.paidYen).toBe(booking.quote.totalYen);
+  });
+
+  it("a forced decline on a wallet comes when the guest approves at the wallet", async () => {
+    const result = await book("wechat_pay", "decline");
+    expect(result.outcome).toBe("action_required");
+    if (result.outcome !== "action_required") return;
+    const declined = await retryPayment(via(), {
+      bookingId: result.booking.id,
+      providerReturn: returnFor(result.action, "approve"),
+    });
+    expect(declined).toMatchObject({ outcome: "declined", declineCode: "insufficient_funds", attemptsLeft: 2 });
   });
 
   it("decline, then success with another method", async () => {

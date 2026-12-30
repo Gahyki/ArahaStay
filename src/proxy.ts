@@ -12,7 +12,6 @@ export default function proxy(request: NextRequest) {
   const policy = contentSecurityPolicy(nonce, { dev: process.env.NODE_ENV === "development", tileOrigin });
   // Next reads the nonce from the request's CSP header and adds it to every script it renders.
   const headers = new Headers(request.headers);
-  headers.set("x-nonce", nonce);
   headers.set("content-security-policy", policy);
   const response = intl(new NextRequest(request, { headers }));
   response.headers.set("content-security-policy", policy);

@@ -98,8 +98,8 @@ const rooms = {
     description: t(
       "A queen bed and a sofa bed in one open room with a kitchenette.",
       "クイーンベッドとソファベッドのある開放的な一室。簡易キッチン付き。",
-      "开放式房间，一张大床和一张沙发床，带小厨房。",
-      "開放式房間，一張大床和一張沙發床，附小廚房。",
+      "开放式房间，一张加大双人床和一张沙发床，带小厨房。",
+      "開放式房間，一張加大雙人床和一張沙發床，附小廚房。",
       "퀸 침대와 소파 베드가 있는 오픈형 객실, 간이 주방 포함.",
     ),
     queenBeds: 1,
@@ -125,8 +125,8 @@ const rooms = {
     description: t(
       "A queen bed, a sitting area and a sea-facing window.",
       "クイーンベッド、くつろぎスペース、海側の窓。",
-      "一张大床，带休息区和面海的窗户。",
-      "一張大床，附休息區和面海的窗戶。",
+      "一张加大双人床，带休息区和面海的窗户。",
+      "一張加大雙人床，附休息區和面海的窗戶。",
       "퀸 침대, 휴식 공간, 바다 쪽 창.",
     ),
     singleBeds: 0,
@@ -233,7 +233,7 @@ export const demoProperties: PropertyFixture[] = [
       ),
       tagline: t(
         "Roomy apartments minutes from Araha Beach",
-        "安良波ビーチまですぐの広々としたアパートメント",
+        "アラハビーチまですぐの広々としたアパートメント",
         "距安良波海滩仅几分钟的宽敞公寓",
         "距安良波海灘僅幾分鐘的寬敞公寓",
         "아라하 비치까지 몇 분 거리의 넓은 아파트",

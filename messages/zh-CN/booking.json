@@ -1,1 +1,226 @@
-{}
+{
+  "steps": {
+    "label": "预订步骤",
+    "dates": "日期",
+    "room": "房型",
+    "details": "信息与付款",
+    "position": "第{step}步，共{total}步",
+    "done": "已完成"
+  },
+  "page": {
+    "title": "填写信息并付款",
+    "intro": "马上就好。无需注册账号，填写期间我们会为您保留房间。"
+  },
+  "summary": {
+    "heading": "您的行程",
+    "nights": "{count, plural, other {#晚}}",
+    "guests": "{count, plural, other {#位客人}}",
+    "rooms": "{count, plural, other {#间}}",
+    "refundable": "可免费取消",
+    "nonRefundable": "不可退款价格",
+    "cancellationFee": "取消需支付费用",
+    "changeRoom": "重新选择房型"
+  },
+  "countdown": {
+    "held": "房间保留中，剩余 {time}",
+    "ended": "房间保留时间已结束"
+  },
+  "fields": {
+    "heading": "入住人信息",
+    "intro": "请填写办理入住的客人姓名。",
+    "givenName": "名",
+    "familyName": "姓",
+    "givenNameLatin": "名（拼音）",
+    "familyNameLatin": "姓（拼音）",
+    "latinIntro": "请同时用拉丁字母（A–Z）填写姓名，与护照上的拼写一致。",
+    "email": "电子邮箱",
+    "emailHint": "预订确认邮件将发送到这个邮箱。",
+    "phoneCountry": "国家/地区区号",
+    "phoneCountryPlaceholder": "请选择",
+    "phone": "手机号码",
+    "phoneHint": "方便我们在您抵达当天联系您。",
+    "mainCountries": "常用",
+    "allCountries": "所有国家和地区",
+    "specialRequests": "特殊要求",
+    "specialRequestsHint": "例如提前入住、婴儿床、晚到等。我们会尽量安排，能否满足视当天情况而定。",
+    "optional": "选填",
+    "marketing": "通过邮件接收优惠信息和冲绳旅行小贴士，可随时退订。",
+    "acceptTerms": "我接受取消政策，并同意支付所示总价。",
+    "savedHeading": "入住人",
+    "saved": "您的信息已随本次预订保存。",
+    "errors": {
+      "summary": "请检查标出的栏目。",
+      "givenName": "请填写名。",
+      "familyName": "请填写姓。",
+      "latinRequired": "请用拉丁字母填写，与护照上的拼写一致。",
+      "latinInvalid": "请只填写字母，与护照上的一致。",
+      "email": "请填写有效的邮箱地址，例如 name@example.com。",
+      "phone": "请检查手机号码和区号。",
+      "phoneCountry": "请选择区号，或以“+”开头填写号码。",
+      "specialRequests": "特殊要求请控制在1,000字以内，只填写文字。",
+      "acceptTerms": "请先接受取消政策再继续。",
+      "general": "请检查您的信息后重试。"
+    }
+  },
+  "review": {
+    "heading": "价格与取消政策",
+    "checkIn": "入住",
+    "checkOut": "退房",
+    "from": "{time}起",
+    "until": "{time}前",
+    "breakdown": "价格明细",
+    "roomLine": "房费 {nights, plural, other {#晚}} × {rate}",
+    "roomsLine": "房费 {rooms, plural, other {#间}}，{nights, plural, other {#晚}} × {rate}",
+    "feeTimes": "{name} × {quantity}",
+    "fee": "其他费用",
+    "tax": "消费税（{percent}%）",
+    "total": "总价",
+    "policy": "取消政策",
+    "freeUntil": "{deadline}前可免费取消",
+    "freeEnded": "免费取消期限已于{deadline}结束。",
+    "noFree": "此价格不提供免费取消。"
+  },
+  "payment": {
+    "heading": "付款",
+    "legend": "请选择付款方式",
+    "methods": {
+      "card": "信用卡或借记卡",
+      "alipay": "支付宝",
+      "wechat_pay": "微信支付",
+      "kakao_pay": "Kakao Pay"
+    },
+    "hints": {
+      "card": "Visa、Mastercard、JCB、American Express",
+      "alipay": "在支付宝中确认付款",
+      "wechat_pay": "用微信扫码付款",
+      "kakao_pay": "在 KakaoTalk 中确认付款"
+    },
+    "mockCard": "接入支付服务后，这里会显示银行卡信息输入框。本演示无需卡号，也不会扣款。",
+    "pay": "立即付款",
+    "continueTo": "前往{method}",
+    "continue": "继续",
+    "sending": "处理中…",
+    "total": "总价"
+  },
+  "screens": {
+    "confirmed": "预订成功！正在打开确认页面…",
+    "redirect": {
+      "title": "正在前往{method}…",
+      "resumeTitle": "请在{method}完成付款",
+      "body": "在那里完成付款后，会自动返回本页面。",
+      "link": "前往{method}"
+    },
+    "qr": {
+      "title": "请用{method}扫码付款",
+      "body": "请用手机扫描此二维码完成付款。付款成功后，本页面会自动更新。",
+      "alt": "{method}付款二维码",
+      "open": "打开付款页面",
+      "waiting": "正在等待付款…",
+      "loadFailed": "二维码未能加载。"
+    },
+    "actionBlocked": {
+      "title": "无法打开此付款页面",
+      "body": "为保障您的安全，我们只打开可信的付款页面。房间仍为您保留，请稍后再查询一次。"
+    },
+    "declined": {
+      "title": "付款未成功",
+      "attemptsLeft": "还可以再试{count, plural, other {#次}}，之后房间将不再保留。",
+      "hint": "请重试，或换一种付款方式。房间仍为您保留。"
+    },
+    "declineReasons": {
+      "insufficient_funds": "该卡或账户余额不足。",
+      "card_declined": "发卡行拒绝了这笔付款。",
+      "expired_card": "该卡已过期。",
+      "incorrect_cvc": "安全码不正确。",
+      "authentication_required": "发卡行需要您验证这笔付款。",
+      "fraud_suspected": "出于安全考虑，发卡行拦截了这笔付款。请联系发卡行，或换一种付款方式。",
+      "limit_exceeded": "这笔付款超出了您的消费额度。",
+      "wallet_cancelled": "已在钱包应用中取消付款。",
+      "other": "支付服务未批准这笔付款。"
+    },
+    "pending": {
+      "title": "正在确认您的付款",
+      "body": "通常只需几秒钟，不会重复扣款。",
+      "checking": "正在查询…"
+    },
+    "inProgress": {
+      "title": "仍在处理中",
+      "body": "付款仍在处理中，我们稍后会再查询一次。",
+      "bodyLater": "付款仍在处理中，请稍后再查询一次。"
+    },
+    "network": {
+      "title": "无法连接服务器",
+      "body": "您的预订可能已经成功。请再查询一次，不会重复预订或扣款。"
+    },
+    "checkAgain": "再查询一次",
+    "failed": {
+      "title": "未能完成预订",
+      "released": "房间已释放。",
+      "reasons": {
+        "attempts_exhausted": "付款被拒绝的次数过多，未产生任何扣款。",
+        "hold_expired": "付款完成前，房间保留时间已结束，未产生任何扣款。",
+        "hold_released": "付款完成前，房间保留已被取消。",
+        "inventory_lost": "付款到账前，房间已被订走。已扣款项将全额退还。",
+        "provider_error": "支付服务无法处理这笔付款，未产生任何扣款。",
+        "staff_cancelled": "此预订已由我们的工作人员取消。"
+      }
+    },
+    "expired": {
+      "title": "房间保留时间已结束",
+      "body": "预订期间我们只能短时间保留房间。房间可能仍有空余，请用相同日期重新搜索。"
+    },
+    "used": {
+      "title": "此行程已预订",
+      "body": "请查看确认邮件中的预订详情和预订编号。"
+    },
+    "priceChanged": {
+      "title": "价格有变动",
+      "body": "您选择房型后，此行程的价格发生了变化。请重新选择房型，查看最新价格。",
+      "newTotal": "最新总价"
+    },
+    "soldOut": {
+      "title": "最后一间刚刚被订走",
+      "body": "您所选日期的这个房型已无空房，其他房型可能仍有空余。"
+    },
+    "holdLimit": {
+      "title": "您已有保留中的房间",
+      "body": "请先完成其他预订，或等待几分钟让其保留结束后再试。"
+    },
+    "error": {
+      "title": "出了点问题"
+    },
+    "searchAgain": "重新搜索",
+    "backToRooms": "查看可订房型",
+    "tryAgain": "重试"
+  },
+  "return": {
+    "title": "正在完成付款…",
+    "body": "请不要关闭此页面。"
+  },
+  "confirmation": {
+    "title": "预订已确认",
+    "thanks": "{name}，感谢您的预订，期待您的光临。",
+    "reference": "预订编号",
+    "emailed": "确认邮件已发送至您的邮箱。办理入住时请出示预订编号。",
+    "room": "房型",
+    "guests": "人数",
+    "total": "总价",
+    "policy": "您的取消政策",
+    "policyNote": "这是您预订时接受的取消政策。",
+    "help": "需要修改或取消？请直接回复确认邮件，我们的工作人员会为您处理。",
+    "pendingTitle": "仍在确认您的付款",
+    "pendingBody": "这可能需要一点时间。在支付服务确认之前，房间会一直为您保留。",
+    "backToPayment": "返回付款",
+    "cancelledTitle": "此预订已取消",
+    "home": "返回首页"
+  },
+  "checkEmail": {
+    "title": "请查看您的邮箱",
+    "body": "为保护您的隐私，预订详情只能在预订时使用的浏览器中查看。确认邮件中包含全部信息，包括预订编号。"
+  },
+  "meta": {
+    "book": "填写信息并付款",
+    "confirmation": "预订确认",
+    "return": "正在完成付款"
+  }
+}

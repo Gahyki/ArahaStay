@@ -1,1 +1,226 @@
-{}
+{
+  "steps": {
+    "label": "予約の手順",
+    "dates": "日程",
+    "room": "客室",
+    "details": "お客様情報・お支払い",
+    "position": "ステップ{step}/{total}",
+    "done": "完了"
+  },
+  "page": {
+    "title": "お客様情報とお支払い",
+    "intro": "あと少しで完了です。会員登録は不要で、手続きの間はお部屋を確保しています。"
+  },
+  "summary": {
+    "heading": "ご予約内容",
+    "nights": "{count, plural, other {#泊}}",
+    "guests": "{count, plural, other {#名}}",
+    "rooms": "{count, plural, other {#室}}",
+    "refundable": "無料キャンセル可",
+    "nonRefundable": "返金不可プラン",
+    "cancellationFee": "キャンセル料がかかります",
+    "changeRoom": "客室を選び直す"
+  },
+  "countdown": {
+    "held": "お部屋の確保時間 残り{time}",
+    "ended": "お部屋の確保時間が終了しました"
+  },
+  "fields": {
+    "heading": "宿泊者情報",
+    "intro": "チェックインされる方のお名前をご入力ください。",
+    "givenName": "名",
+    "familyName": "姓",
+    "givenNameLatin": "名（ローマ字）",
+    "familyNameLatin": "姓（ローマ字）",
+    "latinIntro": "パスポートと同じつづりで、ローマ字（A〜Z）のお名前もご入力ください。",
+    "email": "メールアドレス",
+    "emailHint": "予約確認メールをこちらにお送りします。",
+    "phoneCountry": "国番号",
+    "phoneCountryPlaceholder": "選択してください",
+    "phone": "携帯電話番号",
+    "phoneHint": "ご到着日にご連絡する場合に使用します。",
+    "mainCountries": "よく選ばれる国・地域",
+    "allCountries": "すべての国・地域",
+    "specialRequests": "ご要望",
+    "specialRequestsHint": "アーリーチェックイン、ベビーベッド、遅い時間のご到着など。できる限り対応いたしますが、空き状況によりご希望に添えない場合があります。",
+    "optional": "任意",
+    "marketing": "お得なプランや沖縄の旅情報をメールで受け取る（配信はいつでも停止できます）",
+    "acceptTerms": "キャンセルポリシーに同意し、表示された合計金額を支払います。",
+    "savedHeading": "宿泊者",
+    "saved": "お客様情報はこのご予約に保存されています。",
+    "errors": {
+      "summary": "入力内容をご確認ください。",
+      "givenName": "名をご入力ください。",
+      "familyName": "姓をご入力ください。",
+      "latinRequired": "パスポートと同じつづりのローマ字でご入力ください。",
+      "latinInvalid": "パスポートと同じく、文字のみでご入力ください。",
+      "email": "name@example.com のような形式でメールアドレスをご入力ください。",
+      "phone": "電話番号と国番号をご確認ください。",
+      "phoneCountry": "国番号を選択するか、番号を「+」から入力してください。",
+      "specialRequests": "ご要望は1,000文字以内の文章でご入力ください。",
+      "acceptTerms": "続けるには、キャンセルポリシーへの同意が必要です。",
+      "general": "入力内容をご確認のうえ、もう一度お試しください。"
+    }
+  },
+  "review": {
+    "heading": "料金とキャンセルについて",
+    "checkIn": "チェックイン",
+    "checkOut": "チェックアウト",
+    "from": "{time}から",
+    "until": "{time}まで",
+    "breakdown": "料金の内訳",
+    "roomLine": "客室料金 {nights, plural, other {#泊}} × {rate}",
+    "roomsLine": "客室料金 {rooms, plural, other {#室}}・{nights, plural, other {#泊}} × {rate}",
+    "feeTimes": "{name} × {quantity}",
+    "fee": "諸料金",
+    "tax": "消費税（{percent}%）",
+    "total": "合計",
+    "policy": "キャンセルポリシー",
+    "freeUntil": "{deadline}まで無料でキャンセルできます",
+    "freeEnded": "無料キャンセル期間は{deadline}に終了しました。",
+    "noFree": "このプランには無料キャンセル期間がありません。"
+  },
+  "payment": {
+    "heading": "お支払い",
+    "legend": "お支払い方法をお選びください",
+    "methods": {
+      "card": "クレジット・デビットカード",
+      "alipay": "Alipay（支付宝）",
+      "wechat_pay": "WeChat Pay（微信支付）",
+      "kakao_pay": "Kakao Pay"
+    },
+    "hints": {
+      "card": "Visa、Mastercard、JCB、American Express",
+      "alipay": "Alipayでお支払いを承認します",
+      "wechat_pay": "WeChatでQRコードを読み取ります",
+      "kakao_pay": "カカオトークでお支払いを承認します"
+    },
+    "mockCard": "決済サービスと連携すると、ここにカード情報の入力欄が表示されます。このデモではカード番号は不要で、料金は請求されません。",
+    "pay": "支払う",
+    "continueTo": "{method}へ進む",
+    "continue": "次へ進む",
+    "sending": "処理中…",
+    "total": "合計"
+  },
+  "screens": {
+    "confirmed": "ご予約が完了しました。確認ページを表示しています…",
+    "redirect": {
+      "title": "{method}に移動しています…",
+      "resumeTitle": "{method}でお支払いを完了してください",
+      "body": "お支払いが終わると、このページに自動で戻ります。",
+      "link": "{method}へ進む"
+    },
+    "qr": {
+      "title": "{method}でQRコードを読み取ってください",
+      "body": "スマートフォンでこのコードを読み取ってお支払いください。お支払いが完了すると、このページは自動で切り替わります。",
+      "alt": "{method}でのお支払い用QRコード",
+      "open": "お支払いページを開く",
+      "waiting": "お支払いの完了を待っています…",
+      "loadFailed": "QRコードを表示できませんでした。"
+    },
+    "actionBlocked": {
+      "title": "このお支払いページは開けません",
+      "body": "安全のため、確認済みのお支払いページのみ開くようにしています。お部屋は確保したままですので、少し経ってからもう一度ご確認ください。"
+    },
+    "declined": {
+      "title": "お支払いが完了しませんでした",
+      "attemptsLeft": "あと{count, plural, other {#回}}お試しいただけます。それを過ぎるとお部屋の確保は解除されます。",
+      "hint": "もう一度お試しいただくか、別のお支払い方法をお選びください。お部屋は確保したままです。"
+    },
+    "declineReasons": {
+      "insufficient_funds": "カードまたは口座の残高・利用可能額が不足しています。",
+      "card_declined": "カード会社によりお支払いが承認されませんでした。",
+      "expired_card": "このカードは有効期限が切れています。",
+      "incorrect_cvc": "セキュリティコードが一致しませんでした。",
+      "authentication_required": "カード会社でこのお支払いの本人確認が必要です。",
+      "fraud_suspected": "安全のため、カード会社がこのお支払いを停止しました。カード会社にお問い合わせいただくか、別の方法でお支払いください。",
+      "limit_exceeded": "ご利用限度額を超えています。",
+      "wallet_cancelled": "ウォレットアプリでお支払いがキャンセルされました。",
+      "other": "決済サービスでお支払いが承認されませんでした。"
+    },
+    "pending": {
+      "title": "お支払いを確認しています",
+      "body": "通常は数秒で完了します。二重に請求されることはありません。",
+      "checking": "確認中…"
+    },
+    "inProgress": {
+      "title": "処理を続けています",
+      "body": "お支払いはまだ処理中です。まもなくもう一度確認します。",
+      "bodyLater": "お支払いはまだ処理中です。少し時間をおいて、もう一度確認してください。"
+    },
+    "network": {
+      "title": "サーバーに接続できませんでした",
+      "body": "ご予約はすでに完了している可能性があります。もう一度確認しても、予約や請求が重複することはありません。"
+    },
+    "checkAgain": "もう一度確認する",
+    "failed": {
+      "title": "ご予約を完了できませんでした",
+      "released": "お部屋の確保は解除されました。",
+      "reasons": {
+        "attempts_exhausted": "お支払いが規定の回数を超えて承認されませんでした。料金は請求されていません。",
+        "hold_expired": "お支払いが終わる前に、お部屋の確保時間が終了しました。料金は請求されていません。",
+        "hold_released": "お支払いが終わる前に、お部屋の確保が取り消されました。",
+        "inventory_lost": "お支払いの確認前に、お部屋が埋まってしまいました。お支払い済みの金額は返金いたします。",
+        "provider_error": "決済サービスでお支払いを処理できませんでした。料金は請求されていません。",
+        "staff_cancelled": "このご予約は当施設によりキャンセルされました。"
+      }
+    },
+    "expired": {
+      "title": "お部屋の確保時間が終了しました",
+      "body": "ご予約の手続き中は、短い時間だけお部屋を確保しています。お部屋はまだ空いているかもしれません。同じ日程でもう一度お探しください。"
+    },
+    "used": {
+      "title": "このご宿泊はすでに予約済みです",
+      "body": "予約確認メールで、ご予約内容と予約番号をご確認ください。"
+    },
+    "priceChanged": {
+      "title": "料金が変わりました",
+      "body": "お選びいただいた後に、このご宿泊の料金が変更されました。最新の料金をご確認のうえ、客室をもう一度お選びください。",
+      "newTotal": "変更後の合計"
+    },
+    "soldOut": {
+      "title": "ちょうど最後のお部屋が予約されました",
+      "body": "ご希望の日程ではこのお部屋は満室になりましたが、ほかのお部屋は空いている場合があります。"
+    },
+    "holdLimit": {
+      "title": "すでに確保中のお部屋があります",
+      "body": "ほかのご予約を完了するか、その確保時間が終わるまで数分お待ちいただき、もう一度お試しください。"
+    },
+    "error": {
+      "title": "問題が発生しました"
+    },
+    "searchAgain": "もう一度探す",
+    "backToRooms": "空室を見る",
+    "tryAgain": "もう一度試す"
+  },
+  "return": {
+    "title": "お支払いを処理しています…",
+    "body": "このページを閉じずにお待ちください。"
+  },
+  "confirmation": {
+    "title": "ご予約が確定しました",
+    "thanks": "{name}様、ご予約ありがとうございます。お越しを心よりお待ちしております。",
+    "reference": "予約番号",
+    "emailed": "予約確認メールをお送りしました。チェックインの際は予約番号をご用意ください。",
+    "room": "客室",
+    "guests": "人数",
+    "total": "合計",
+    "policy": "キャンセルポリシー",
+    "policyNote": "ご予約時に同意いただいたポリシーです。",
+    "help": "変更やキャンセルをご希望の場合は、予約確認メールにご返信ください。スタッフが対応いたします。",
+    "pendingTitle": "お支払いを確認しています",
+    "pendingBody": "少しお時間がかかる場合があります。決済サービスの確認が終わるまで、お部屋は確保したままです。",
+    "backToPayment": "お支払いに戻る",
+    "cancelledTitle": "このご予約はキャンセルされました",
+    "home": "ホームに戻る"
+  },
+  "checkEmail": {
+    "title": "メールをご確認ください",
+    "body": "プライバシー保護のため、ご予約の詳細はご予約時にお使いのブラウザでのみ表示されます。予約番号を含むすべての内容は、予約確認メールに記載しています。"
+  },
+  "meta": {
+    "book": "お客様情報とお支払い",
+    "confirmation": "ご予約の確認",
+    "return": "お支払いの処理"
+  }
+}

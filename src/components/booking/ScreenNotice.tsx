@@ -1,7 +1,7 @@
 "use client";
 
 import { errorMessage, type Locale } from "@gahyki/thehotel/client";
-import { CircleAlert, ExternalLink, Hourglass, LoaderCircle, RefreshCw, Search } from "lucide-react";
+import { CircleAlert, CircleCheck, ExternalLink, Hourglass, LoaderCircle, RefreshCw, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Ref } from "react";
 import { Button, ButtonLink, buttonClass } from "@/components/ui/Button";
@@ -57,7 +57,18 @@ export function ScreenNotice({
   switch (screen.kind) {
     case "confirmed":
     case "settled":
-      return <Notice {...common} icon={spinner} title={t("confirmed")} />;
+      // The booking's own page opens only in the browser that holds it.
+      return elsewhere && screen.kind === "confirmed" ? (
+        <Notice
+          {...common}
+          icon={<CircleCheck aria-hidden="true" className="size-6 text-lagoon-700" strokeWidth={1.75} />}
+          title={t("confirmedElsewhere.title")}
+        >
+          <p>{t("confirmedElsewhere.body")}</p>
+        </Notice>
+      ) : (
+        <Notice {...common} icon={spinner} title={t("confirmed")} />
+      );
     case "redirect":
       return (
         <Notice
@@ -98,6 +109,12 @@ export function ScreenNotice({
             <LoaderCircle aria-hidden="true" className="size-4 animate-spin text-lagoon-700" />
             {t("qr.waiting")}
           </p>
+        </Notice>
+      );
+    case "unfinished":
+      return (
+        <Notice {...common} icon={alert} title={t("unfinished.title")}>
+          <p>{t("unfinished.body")}</p>
         </Notice>
       );
     case "action_blocked":

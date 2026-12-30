@@ -4,6 +4,7 @@ import { addDays, todayInHotelZone } from "@gahyki/thehotel/dates";
 import type { APIRequestContext } from "@playwright/test";
 import { formatYen } from "../../src/lib/price";
 import { holdRoom, placeBooking } from "../support/api";
+import { bookingOf, cancelBookingsOf, setPaidYen } from "../support/db";
 import { watchForErrors } from "../support/errors";
 import { waitForEmail } from "../support/mail";
 import { openStay, SLUGS } from "../support/plan";
@@ -12,11 +13,13 @@ import { expect, test } from "../support/test";
 
 test.use({ baseURL: adminBaseURL });
 
+type SeededBooking = { id: string; propertyId: string; checkIn: string };
+
 /** A seeded booking by reference, so the test works on whichever day the database was seeded. */
-async function seeded(request: APIRequestContext, reference: string): Promise<{ propertyId: string; checkIn: string }> {
+async function seeded(request: APIRequestContext, reference: string): Promise<SeededBooking> {
   const response = await request.get(`/api/hotel/admin/bookings?search=${reference}`);
   expect(response.ok()).toBe(true);
-  const { data } = (await response.json()) as { data: { items: Array<{ propertyId: string; checkIn: string }> } };
+  const { data } = (await response.json()) as { data: { items: SeededBooking[] } };
   const [booking] = data.items;
   if (!booking) throw new Error(`${reference} is not in the database; run npm run seed`);
   return booking;
@@ -48,6 +51,55 @@ test("lists the seeded bookings and filters them", async ({ page, request, isMob
   await expect(page.getByRole("link", { name: /SEED000003/ }).filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("link", { name: /SEED000004/ })).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test("names a Han, kana or Hangul guest family name first, as the booking list does", async ({ page, request }) => {
+  // SEED000001: 林 怡君 (Yijun Lin).
+  const { id } = await seeded(request, "SEED000001");
+  await page.goto(`/en/admin/bookings/${id}`);
+  const fact = (label: RegExp) => page.locator("dl > div").filter({ has: page.locator("dt", { hasText: label }) });
+  await expect(fact(/^Name$/)).toContainText("林 怡君");
+  await expect(fact(/^Name in Latin letters$/)).toContainText("Yijun Lin");
+});
+
+test("promises no cancellation email for a booking that was never confirmed", async ({ page, request }, testInfo) => {
+  const { holdId } = await holdRoom(request, { slug: SLUGS.miyakojima, stay: openStay("admin", 0, testInfo) });
+  const open = await placeBooking(request, { holdId, locale: "ja", method: "kakao_pay" });
+  expect(open.outcome).toBe("action_required");
+  await page.goto(`/en/admin/bookings/${open.booking.id}/cancel`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Cancel booking ${open.booking.reference}`);
+  await expect(
+    page.getByText(
+      "The guest gets no cancellation email: the booking was never confirmed, or their details were erased.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByText(/The guest gets a cancellation email/)).toHaveCount(0);
+});
+
+test("flags a booking whose money is out of step with Check payment", async ({ page, request, isMobile }, testInfo) => {
+  const { holdId, totalYen } = await holdRoom(request, {
+    slug: SLUGS.americanVillage,
+    stay: openStay("admin", 0, testInfo),
+  });
+  const booked = await placeBooking(request, { holdId, locale: "en", method: "card" });
+  expect(booked.outcome).toBe("confirmed");
+  const { id, reference } = booked.booking;
+  try {
+    await expect.poll(async () => (await bookingOf(id)).payment.paidYen).toBe(totalYen);
+    const entry = isMobile
+      ? page.getByRole("link", { name: new RegExp(reference) }).filter({ visible: true })
+      : page.locator("tr").filter({ hasText: reference });
+    await page.goto(`/en/admin?q=${reference}`);
+    await expect(entry).toContainText("Confirmed");
+    await expect(entry).not.toContainText("Check payment");
+    // Confirmed with nothing paid and nothing left to settle it: TheHotel sets paymentAttention.
+    await setPaidYen(id, 0);
+    await page.reload();
+    await expect(entry).toContainText("Check payment");
+  } finally {
+    await setPaidYen(id, totalYen);
+    await cancelBookingsOf(holdId);
+  }
 });
 
 test("cancels a booking with the fee and refund preview; the guest gets the email in their language", async ({

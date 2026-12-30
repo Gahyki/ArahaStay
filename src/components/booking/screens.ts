@@ -35,6 +35,8 @@ export type Screen =
   | { kind: "qr"; bookingId: string; data: string; openUrl: string | null }
   /** The provider asked to go somewhere off-site: never followed. */
   | { kind: "action_blocked"; bookingId: string }
+  /** Still open at the provider, whose page only the hold's browser is given (a wallet's return elsewhere). */
+  | { kind: "unfinished"; bookingId: string }
   | { kind: "declined"; bookingId: string; declineCode: DeclineCode; attemptsLeft: number }
   /** Unsettled (timeout, retryable provider error): re-checks resend the same attempt. */
   | { kind: "pending"; bookingId: string; reason: "timeout" | "provider_error" }
@@ -149,8 +151,9 @@ export function screenFor(answer: ApiAnswer, origin: string, follow = true): Ans
       return { screen: { kind: "confirmed", bookingId }, booking, holdExpiresAt: null };
     case "action_required": {
       const { action } = result;
-      const screen: Screen =
-        action.type === "qr"
+      const screen: Screen = !action
+        ? { kind: "unfinished", bookingId }
+        : action.type === "qr"
           ? { kind: "qr", bookingId, data: action.data, openUrl: sameSiteUrl(action.data, origin) }
           : sameSiteRedirect(bookingId, action.url, origin, follow);
       return { screen, booking, holdExpiresAt: result.holdExpiresAt };
@@ -217,6 +220,7 @@ export function atHoldEnd(screen: Screen | null, sent: boolean): "expire" | "kee
     case "pending":
     case "in_progress":
     case "action_blocked":
+    case "unfinished":
       return "recheck";
     case "redirect":
       return screen.follow ? "keep" : "recheck";

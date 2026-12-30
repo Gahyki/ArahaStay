@@ -1,6 +1,6 @@
 import { createHotelDeps, type HotelDeps, type IsoDate, type Stay } from "@gahyki/thehotel";
 import { placeBooking } from "@gahyki/thehotel/booking";
-import { hotelLocalToInstant } from "@gahyki/thehotel/dates";
+import { addDays, hotelLocalToInstant } from "@gahyki/thehotel/dates";
 import { createHold, getHold } from "@gahyki/thehotel/inventory";
 import { getPropertyDetail } from "@gahyki/thehotel/search";
 import { createFakePaymentPort, createTestClock, expireHoldNow } from "@gahyki/thehotel/testing";
@@ -61,17 +61,17 @@ describeDb("the holds a new hold replaces", (database) => {
     const stay = nightAt(1);
     const rooms = await roomsAt(stay);
     const own = await hold(rooms.flexible, stay);
-    expect(await releaseReplacedHolds(deps, [own.id], ask(rooms.nonRefundable, stay))).toBe(true);
+    expect(await releaseReplacedHolds(deps, [own.id], ask(rooms.nonRefundable, stay), null)).toBe(true);
     expect(await statusOf(own.id)).toBe("released");
     expect((await getHold(deps, own.id)).releaseReason).toBe("guest_abandoned");
 
     const party = await hold(rooms.flexible, stay);
-    expect(await releaseReplacedHolds(deps, [party.id], ask(rooms.flexible, stay, { adults: 3 }))).toBe(true);
+    expect(await releaseReplacedHolds(deps, [party.id], ask(rooms.flexible, stay, { adults: 3 }), null)).toBe(true);
     expect(await statusOf(party.id)).toBe("released");
 
     const dates = await hold(rooms.flexible, stay);
     const longer = { checkIn: stay.checkIn, checkOut: nightAt(2).checkOut };
-    expect(await releaseReplacedHolds(deps, [dates.id], ask(rooms.flexible, longer))).toBe(true);
+    expect(await releaseReplacedHolds(deps, [dates.id], ask(rooms.flexible, longer), null)).toBe(true);
     expect(await statusOf(dates.id)).toBe("released");
   });
 
@@ -102,12 +102,46 @@ describeDb("the holds a new hold replaces", (database) => {
     expect(placed.outcome).toBe("declined");
 
     const mine = [lower.id, later.id, booked.id, "not-an-id", "00000000-0000-4000-8000-000000000000"];
-    expect(await releaseReplacedHolds(deps, mine, ask(rooms.nonRefundable, stay))).toBe(false);
+    expect(await releaseReplacedHolds(deps, mine, ask(rooms.nonRefundable, stay), null)).toBe(false);
     for (const id of [lower.id, later.id, strangers.id, booked.id]) expect(await statusOf(id)).toBe("active");
-    expect(await releaseReplacedHolds(deps, [strangers.id], ask("00000000-0000-4000-8000-000000000000", stay))).toBe(
-      false,
-    );
+    expect(
+      await releaseReplacedHolds(deps, [strangers.id], ask("00000000-0000-4000-8000-000000000000", stay), null),
+    ).toBe(false);
     expect(await statusOf(strangers.id)).toBe("active");
+  });
+
+  it("keeps the hold when the new stay would be refused anyway, for a night it never covered", async () => {
+    const leapDay = seed.plan.leapDay as IsoDate;
+    const before = { checkIn: addDays(leapDay, -1), checkOut: leapDay };
+    const rooms = await roomsAt(before);
+    // The seed leaves one Double King room the night before 29 February, and none on it.
+    const last = await hold(rooms.flexible, before);
+    const across = { checkIn: before.checkIn, checkOut: addDays(leapDay, 1) };
+    expect(await releaseReplacedHolds(deps, [last.id], ask(rooms.flexible, across), null)).toBe(false);
+    expect(await statusOf(last.id)).toBe("active");
+    // The same night on another plan: only the guest's own hold stands in its way.
+    expect(await releaseReplacedHolds(deps, [last.id], ask(rooms.nonRefundable, before), null)).toBe(true);
+    expect(await statusOf(last.id)).toBe("released");
+  });
+
+  it("gives a hold back for the hold cap only when that brings the client under it", async () => {
+    const stay = nightAt(6);
+    const rooms = await roomsAt(stay);
+    // clientKeyFor gives 64 hex characters.
+    const [a, b, c] = ["a", "b", "c"].map((x) => x.repeat(64)) as [string, string, string];
+    const own = (clientKey: string, at: Stay) =>
+      createHold(deps, { ratePlanId: rooms.flexible, stay: at, occupancy: couple, clientKey });
+    const mine = await own(a, stay);
+    await own(a, nightAt(7));
+    await own(a, nightAt(8));
+    expect(await releaseReplacedHolds(deps, [mine.id], ask(rooms.nonRefundable, stay), a)).toBe(true);
+    expect(await statusOf(mine.id)).toBe("released");
+
+    // Made on another network: giving it back leaves this client's three holds.
+    const elsewhere = await own(b, stay);
+    for (const n of [9, 10, 11]) await own(c, nightAt(n));
+    expect(await releaseReplacedHolds(deps, [elsewhere.id], ask(rooms.nonRefundable, stay), c)).toBe(false);
+    expect(await statusOf(elsewhere.id)).toBe("active");
   });
 
   it("leaves a hold that has already ended", async () => {
@@ -115,6 +149,6 @@ describeDb("the holds a new hold replaces", (database) => {
     const rooms = await roomsAt(stay);
     const ended = await hold(rooms.flexible, stay);
     await expireHoldNow(database().db, ended.id, deps.clock.now());
-    expect(await releaseReplacedHolds(deps, [ended.id], ask(rooms.nonRefundable, stay))).toBe(false);
+    expect(await releaseReplacedHolds(deps, [ended.id], ask(rooms.nonRefundable, stay), null)).toBe(false);
   });
 });

@@ -30,17 +30,17 @@ Servers listen on 127.0.0.1 only; `PORT=4000 npm run dev` picks another port. `n
 
 `.env.example` lists every variable with a placeholder. `.env` is read by Next.js, the Prisma CLI and the seed; the shell wins over it.
 
-| Variable                                  | What it does                                                                                   |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                            | Postgres for the app, the CLI and the seed (on Vercel: Neon's pooled string)                   |
-| `HOTEL_CLIENT_KEY_SECRET`                 | Keys the per-client hold cap and signs the hold cookie; 32 or more characters, Vercel needs it |
-| `CRON_SECRET`                             | Bearer token for `POST /api/jobs` (16 or more characters); unset, the route refuses everything |
-| `MAIL_TRANSPORT`, `MAIL_DIR`, `MAIL_FROM` | `file` (local default: one `.txt`, `.html` and `.json` per email in `MAIL_DIR`) or `log`       |
-| `MAP_TILE_URL`, `MAP_TILE_ATTRIBUTION`    | Map tiles; OpenStreetMap by default, which allows light use only                               |
-| `MOCK_PAYMENT_CONTROLS=1`                 | Local only: `?mockPayment=success\|decline\|timeout\|…` on the booking page forces the outcome |
-| `ADMIN_LOCAL_ACCESS=1`                    | Local only: opens `/admin` on a 127.0.0.1 server                                               |
-| `HOTEL_HOLD_MINUTES`                      | Local only: shorter holds (the E2E server uses 1)                                              |
-| `SEED_TODAY`                              | The seed's "today" (YYYY-MM-DD), default today in Asia/Tokyo                                   |
+| Variable                                  | What it does                                                                                      |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                            | Postgres for the app, the CLI and the seed (on Vercel: Neon's pooled string)                      |
+| `HOTEL_CLIENT_KEY_SECRET`                 | Keys the hold cap, the hold cookie and the mock payment links; Vercel needs 32+ random characters |
+| `CRON_SECRET`                             | Bearer token for `POST /api/jobs` (16 or more characters); unset, the route refuses everything    |
+| `MAIL_TRANSPORT`, `MAIL_DIR`, `MAIL_FROM` | `file` (local default: one `.txt`, `.html` and `.json` per email in `MAIL_DIR`) or `log`          |
+| `MAP_TILE_URL`, `MAP_TILE_ATTRIBUTION`    | Map tiles; OpenStreetMap by default, which allows light use only                                  |
+| `MOCK_PAYMENT_CONTROLS=1`                 | Local only: `?mockPayment=success\|decline\|timeout\|…` on the booking page forces the outcome    |
+| `ADMIN_LOCAL_ACCESS=1`                    | Local only: opens `/admin` on a 127.0.0.1 server                                                  |
+| `HOTEL_HOLD_MINUTES`                      | Local only: shorter holds (the E2E server uses 1)                                                 |
+| `SEED_TODAY`                              | The seed's "today" (YYYY-MM-DD), default today in Asia/Tokyo                                      |
 
 The four local-only switches do nothing on a Vercel deployment.
 

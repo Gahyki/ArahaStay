@@ -120,14 +120,14 @@ done
 npx vercel@69.11.1 env list --environment production   # check what is set
 ```
 
-| Variable                               | Value                                                                    |
-| -------------------------------------- | ------------------------------------------------------------------------ |
-| `DATABASE_URL`                         | The branch's **pooled** string for `arahastay_app`                       |
-| `HOTEL_CLIENT_KEY_SECRET`              | Keys the hold cap and cookie, 32+ random characters; unset, nothing runs |
-| `CRON_SECRET`                          | 16 or more random characters; Vercel sends it to `/api/jobs`             |
-| `MAIL_TRANSPORT`                       | `log` (also the default when `VERCEL` is set): sends nothing, see step 9 |
-| `MAIL_FROM`                            | The sender address                                                       |
-| `MAP_TILE_URL`, `MAP_TILE_ATTRIBUTION` | Optional: another tile provider (OpenStreetMap allows light use only)    |
+| Variable                               | Value                                                                                                            |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                         | The branch's **pooled** string for `arahastay_app`                                                               |
+| `HOTEL_CLIENT_KEY_SECRET`              | Keys the hold cap, cookie and mock payment links: 32+ random characters, not `.env.example`'s; else nothing runs |
+| `CRON_SECRET`                          | 16 or more random characters; Vercel sends it to `/api/jobs`                                                     |
+| `MAIL_TRANSPORT`                       | `log` (also the default when `VERCEL` is set): sends nothing, see step 9                                         |
+| `MAIL_FROM`                            | The sender address                                                                                               |
+| `MAP_TILE_URL`, `MAP_TILE_ATTRIBUTION` | Optional: another tile provider (OpenStreetMap allows light use only)                                            |
 
 Never set these in Production or Preview: `MOCK_PAYMENT_CONTROLS`, `ADMIN_LOCAL_ACCESS`, `HOTEL_HOLD_MINUTES`, `MAIL_DIR`, `SEED_TODAY`. They are local and E2E controls. With `VERCEL` set the code refuses the first three (the admin guard closes, the force switch is ignored and holds keep TheHotel's length) and ignores `MAIL_DIR` unless `MAIL_TRANSPORT=file`; `SEED_TODAY` is read only by `npm run seed`. `e2e/admin/vercel.spec.ts` runs a server with `VERCEL=1` and the first four set to prove it.
 

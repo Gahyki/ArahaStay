@@ -17,6 +17,7 @@ import { Price } from "@/components/ui/Price";
 import { Link } from "@/i18n/navigation";
 import { requireAdminOrNotFound } from "@/lib/admin-access/require";
 import { isId } from "@/lib/ids";
+import { writesFamilyNameFirst } from "@/lib/names";
 import { formatYen } from "@/lib/price";
 import { hotel } from "@/server/hotel";
 import { checkInAction, checkOutAction, noShowAction } from "../../actions";
@@ -40,9 +41,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const DONE = ["checked_in", "checked_out", "no_show", "cancelled", "cancelled_no_email"] as const;
-// TheHotel's order for staff: family name first when every letter is Han, kana or Hangul.
-const FAMILY_FIRST =
-  /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Common}\p{Script=Inherited}]+$/u;
 
 export default async function AdminBookingPage({ params, searchParams }: Props) {
   const admin = await requireAdminOrNotFound();
@@ -57,10 +55,11 @@ export default async function AdminBookingPage({ params, searchParams }: Props) 
   const code = one(query, "error");
   const error = code === "paymentBusy" ? t("booking.paymentBusy") : errorText(code, locale);
   const { guest } = booking;
-  const familyFirst = FAMILY_FIRST.test(`${guest.familyName ?? ""}${guest.givenName ?? ""}`);
+  // As the booking list names the guest (TheHotel's order for staff, parts apart).
+  const familyFirst = writesFamilyNameFirst(guest.familyName ?? "", guest.givenName ?? "");
   const native = (familyFirst ? [guest.familyName, guest.givenName] : [guest.givenName, guest.familyName])
     .filter(Boolean)
-    .join(familyFirst ? "" : " ");
+    .join(" ");
   const latin = [guest.givenNameLatin, guest.familyNameLatin].filter(Boolean).join(" ");
   const can = (to: BookingStatus) => canTransition(booking.status, to);
   // TheHotel also refuses check-in before the check-in date and a no-show until the day after it (Asia/Tokyo).

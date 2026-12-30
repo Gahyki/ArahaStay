@@ -116,12 +116,29 @@ test("WeChat Pay: the QR code loads again after a failed download, and the page 
     try {
       const phonePage = await phone.newPage();
       await phonePage.goto(href ?? "");
-      // The phone's return page hands the provider's answer over; keep the phone open until it has.
-      const handedOver = phonePage.waitForResponse(
-        (response) => response.request().method() === "POST" && /\/bookings\/[^/]+\/payment/.test(response.url()),
+      // The phone's first hand-over meets an attempt still in flight. It has no hold cookie, so its re-check must
+      // hand the provider's answer over again: a bare re-check would be refused as a booking it does not hold.
+      const bookingId = new URL(href ?? "").searchParams.get("booking");
+      await phonePage.route(
+        isRetry,
+        (route) =>
+          route.fulfill({
+            status: 409,
+            json: { error: { code: "PAYMENT_IN_PROGRESS", message: "In progress", details: { bookingId } } },
+          }),
+        { times: 1 },
       );
+      const firstHandOver = phonePage.waitForRequest((request) => isRetry(new URL(request.url())));
+      const handedOver = phonePage.waitForResponse((response) => isRetry(new URL(response.url())) && response.ok());
       await decideAtProvider(phonePage, "approve");
-      expect((await handedOver).ok()).toBe(true);
+      await expect(phonePage.getByTestId("screen-in_progress")).toBeVisible();
+      const [first, again] = [(await firstHandOver).postDataJSON(), (await handedOver).request().postDataJSON()];
+      expect(again).toEqual(first);
+      expect(Object.keys(again.providerReturn).length).toBeGreaterThan(0);
+      // The phone has no hold cookie, so it stays here and says the booking is confirmed.
+      const done = phonePage.getByTestId("screen-confirmed");
+      await expect(done).toContainText(text("en", "booking", "screens.confirmedElsewhere.title"));
+      expect(new URL(phonePage.url()).pathname).toBe(`/en/book/return/${bookingId}`);
     } finally {
       await phone.close();
     }

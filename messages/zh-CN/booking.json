@@ -105,6 +105,10 @@
   },
   "screens": {
     "confirmed": "预订成功！正在打开确认页面…",
+    "confirmedElsewhere": {
+      "title": "您的预订已确认",
+      "body": "付款已完成。预订详情会在您开始预订的浏览器中显示，您可以关闭此页面。"
+    },
     "redirect": {
       "title": "正在前往{method}…",
       "resumeTitle": "请在{method}完成付款",
@@ -123,6 +127,10 @@
     "actionBlocked": {
       "title": "无法打开此付款页面",
       "body": "为保障您的安全，我们只打开可信的付款页面。房间仍为您保留，请稍后再查询一次。"
+    },
+    "unfinished": {
+      "title": "付款尚未完成",
+      "body": "请在付款应用中完成付款，或回到您开始预订的页面。房间仍为您保留。"
     },
     "declined": {
       "title": "付款未成功",

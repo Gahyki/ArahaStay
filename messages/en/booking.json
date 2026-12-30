@@ -105,6 +105,10 @@
   },
   "screens": {
     "confirmed": "Booked! Opening your confirmation…",
+    "confirmedElsewhere": {
+      "title": "Your booking is confirmed",
+      "body": "Your payment went through. The booking's details open in the browser where you started it, so you can close this page."
+    },
     "redirect": {
       "title": "Taking you to {method}…",
       "resumeTitle": "Finish paying with {method}",
@@ -123,6 +127,10 @@
     "actionBlocked": {
       "title": "We can't open this payment page",
       "body": "For your safety we only open payment pages we trust. Your room is still held; check again in a moment."
+    },
+    "unfinished": {
+      "title": "This payment isn't finished yet",
+      "body": "Finish it in the payment app, or go back to the page where you started this booking. Your room is still held."
     },
     "declined": {
       "title": "Your payment didn't go through",

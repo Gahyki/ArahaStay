@@ -88,6 +88,7 @@ export function BookingFlow(props: Props) {
   const [offset, setOffset] = useState<number | null>(null);
 
   const bookingRef = useRef(props.bookingId);
+  const holdRef = useRef(props.holdId);
   const inFlight = useRef(false);
   const last = useRef<BookingRequest | null>(null);
   const mock = useRef(props.mockPayment);
@@ -116,7 +117,10 @@ export function BookingFlow(props: Props) {
     (booking: WireBooking) => {
       bookingRef.current = booking.id;
       setBookingId(booking.id);
-      if (booking.holdId) setHoldId(booking.holdId);
+      if (booking.holdId) {
+        holdRef.current = booking.holdId;
+        setHoldId(booking.holdId);
+      }
       setTotal(booking.quote.totalYen);
       setSearchHref(searchHrefFor(booking));
       // A reload or Back then opens this booking's payment step, not an empty form whose changes would be ignored.
@@ -144,7 +148,9 @@ export function BookingFlow(props: Props) {
         return;
       }
       setScreen(next);
-      if (next.kind === "confirmed" || next.kind === "settled") {
+      // A browser without the hold stays here: the confirmation page would only send it back where it booked.
+      const opens = next.kind === "settled" || (next.kind === "confirmed" && holdRef.current !== null);
+      if (opens) {
         const id = next.bookingId ?? bookingRef.current;
         if (id) router.replace(`/book/confirmation/${id}`);
       } else if (next.kind === "redirect" && next.follow) {

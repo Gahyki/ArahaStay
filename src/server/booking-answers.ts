@@ -3,7 +3,8 @@ import { DECLINE_CODES, type DeclineCode } from "@gahyki/thehotel/payments";
 import type { ApiAnswer, WireBooking, WireResult } from "@/components/booking/booking-api";
 
 // A booking id is in the confirmation URL and the WeChat Pay QR code, and a wallet's return may come back in another
-// browser, so answers name the guest and the reference, and give the hold's id, only to the browser that holds the hold.
+// browser, so answers name the guest and the reference, and give the hold's id and the provider's page, only to the
+// browser that holds the hold.
 
 /** The public view without the guest's names and the reference, as JSON carries it. */
 export function wireBooking(view: BookingView): WireBooking {
@@ -15,15 +16,16 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /**
- * A /bookings or /bookings/:id/payment answer as TheHotel gave it, without the guest's names, the reference and the
- * hold's id unless `holdIds` (this browser's holds, from its signed cookie) has the booking's hold.
+ * A /bookings/:id/payment answer as TheHotel gave it, without the guest's names, the reference, the hold's id and an
+ * open payment's `action` (the provider's page, where anyone could cancel it) unless `holdIds` (this browser's holds,
+ * from its signed cookie) has the booking's hold.
  */
 export function redactAnswer(json: unknown, holdIds: readonly string[]): unknown {
   if (!isObject(json) || !isObject(json.data) || !isObject(json.data.booking)) return json;
-  const { booking } = json.data;
+  const { booking, action: _action, ...data } = json.data;
   if (typeof booking.holdId === "string" && holdIds.includes(booking.holdId)) return json;
   const { guest: _guest, reference: _reference, holdId: _holdId, ...rest } = booking;
-  return { ...json, data: { ...json.data, booking: rest } };
+  return { ...json, data: { ...data, booking: rest } };
 }
 
 /**

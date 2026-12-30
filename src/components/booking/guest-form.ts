@@ -6,6 +6,7 @@ import {
   type Locale,
   normalizeEmail,
 } from "@gahyki/thehotel/client";
+import { writesFamilyNameFirst } from "@/lib/names";
 
 export interface GuestFields {
   givenName: string;
@@ -130,6 +131,7 @@ export function checkGuestFields(fields: GuestFields): FieldErrors {
     const latinField = part === "givenName" ? "givenNameLatin" : "familyNameLatin";
     const value = fields[latinField].trim();
     if (latin[part] && value === "") errors[latinField] = "NAME_ROMANIZATION_REQUIRED";
+    else if (latin.any && value !== "" && MARKUP.test(value)) errors[latinField] = "NAME_INVALID";
     else if (latin.any && value !== "" && detectNameScript(value.normalize("NFKC")) !== "latin") {
       errors[latinField] = "NAME_ROMANIZATION_REQUIRED";
     }
@@ -224,11 +226,14 @@ export function fieldErrorKey(field: FormField, code: ErrorCode): FieldErrorKey 
   }
 }
 
-/** The guest's name as people write it: family name first for CJK names (no space in Chinese or Korean). */
+/**
+ * The guest's name as people write it, in the email's order: family name first for a Han, kana or Hangul name (no
+ * space in Chinese or Korean), else given name first.
+ */
 export function displayName(name: Pick<GuestFields, NamePart>, locale: Locale): string {
   const given = name.givenName.trim();
   const family = name.familyName.trim();
-  if (needsLatin(given) || needsLatin(family)) {
+  if (writesFamilyNameFirst(family, given)) {
     const kana = /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(given + family);
     return [family, given].filter(Boolean).join(locale === "ja" || kana ? " " : "");
   }

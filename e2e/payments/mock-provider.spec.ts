@@ -3,6 +3,7 @@ import type { Locale } from "@gahyki/thehotel";
 import type { PaymentMethod } from "@gahyki/thehotel/payments";
 import type { Page } from "@playwright/test";
 import { mockStrings } from "../../src/payments/mock-provider/strings";
+import { providers } from "../../src/payments/router";
 import { actionLink, holdRoom, payAgain, placeBooking } from "../support/api";
 import { watchForErrors } from "../support/errors";
 import { waitForEmail } from "../support/mail";
@@ -106,4 +107,40 @@ test("an altered provider link is refused with the 404 page", async ({ page, req
   const response = await page.goto(altered);
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Page not found");
+});
+
+test("a browser without the hold gets no provider page, and a return it makes up cancels nothing", async ({
+  request,
+  playwright,
+  baseURL,
+}, testInfo) => {
+  const stay = openStay("payments", 0, testInfo);
+  const { holdId } = await holdRoom(request, { slug: SLUGS.americanVillage, stay });
+  const open = await placeBooking(request, { holdId, locale: "en", method: "kakao_pay" });
+  const bookingId = open.booking.id;
+  const session = new URL(actionLink(open), "http://site.invalid").searchParams.get("session") ?? "";
+  // Kakao Pay's Cancel return, as anyone who knows the booking could build it without the site's secret.
+  const kept = process.env.HOTEL_CLIENT_KEY_SECRET;
+  process.env.HOTEL_CLIENT_KEY_SECRET = "a-guess-at-the-site-secret-000000000000";
+  const madeUp = providers.kakao_pay.returnQuery(session, open.booking.quote.totalYen, "cancel");
+  if (kept === undefined) delete process.env.HOTEL_CLIENT_KEY_SECRET;
+  else process.env.HOTEL_CLIENT_KEY_SECRET = kept;
+
+  const stranger = await playwright.request.newContext({ baseURL });
+  try {
+    for (const providerReturn of [{ x: "1" }, madeUp]) {
+      const answer = await stranger.post(`/api/hotel/bookings/${bookingId}/payment?locale=en`, {
+        data: { providerReturn },
+      });
+      expect(answer.status()).toBe(200);
+      const { data } = await answer.json();
+      expect(data.outcome).toBe("action_required");
+      expect(data).not.toHaveProperty("action");
+    }
+  } finally {
+    await stranger.dispose();
+  }
+  const own = await payAgain(request, { bookingId, locale: "en" });
+  expect(actionLink(own)).toBe(actionLink(open));
+  expect(own.booking.payment.declines).toBe(0);
 });

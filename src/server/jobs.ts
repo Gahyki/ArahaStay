@@ -26,15 +26,18 @@ export async function settleBooking(bookingId: string): Promise<void> {
   await attempt("deliverPendingMessages", () => deliverPendingMessages(delivery(), { bookingId }));
 }
 
-// TheHotel's sweep tidies at most this many holds a call: a run calls again while one used them all.
+// TheHotel's sweep tidies at most this many holds a call: a run calls again while one used them all, for up to a
+// minute, so the payments and emails after it still run within the function's 300 s; the next run sweeps the rest.
 export const SWEEP_LIMIT = 100;
+export const SWEEP_BUDGET_MS = 60_000;
 
-export async function sweepAllExpiredHolds(): Promise<SweepResult> {
+export async function sweepAllExpiredHolds(now: () => number = Date.now): Promise<SweepResult> {
+  const until = now() + SWEEP_BUDGET_MS;
   let released = 0;
   for (;;) {
     const swept = (await sweepExpiredHolds(hotel, { limit: SWEEP_LIMIT })).released;
     released += swept;
-    if (swept < SWEEP_LIMIT) return { released };
+    if (swept < SWEEP_LIMIT || now() >= until) return { released };
   }
 }
 

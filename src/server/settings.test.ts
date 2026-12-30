@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import { createHotelDb, createHotelDeps } from "@gahyki/thehotel";
 import { describe, expect, it } from "vitest";
 import { hotelSettings } from "./settings";
 
 const secret = "s".repeat(32);
+const placeholder = readFileSync(".env.example", "utf8").match(/^HOTEL_CLIENT_KEY_SECRET=(.+)$/m)?.[1];
 
 describe("hotelSettings", () => {
   it("turns the per-client hold cap off locally", () => {
@@ -16,8 +18,12 @@ describe("hotelSettings", () => {
     });
   });
 
-  it.each([undefined, "", "short"])("refuses to run on Vercel with the secret %j", (value) => {
+  it.each([undefined, "", "short", placeholder])("refuses to run on Vercel with the secret %j", (value) => {
     expect(() => hotelSettings({ VERCEL: "1", HOTEL_CLIENT_KEY_SECRET: value })).toThrow(/HOTEL_CLIENT_KEY_SECRET/);
+  });
+
+  it("finds .env.example's placeholder, long enough to pass the length check alone", () => {
+    expect(placeholder?.length).toBeGreaterThanOrEqual(32);
   });
 
   it("is accepted by TheHotel", () => {

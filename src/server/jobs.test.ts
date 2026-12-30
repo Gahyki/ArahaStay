@@ -7,7 +7,7 @@ vi.mock("@gahyki/thehotel/inventory", () => ({ sweepExpiredHolds }));
 vi.mock("@gahyki/thehotel/booking", () => ({ resolvePendingPayments }));
 vi.mock("@gahyki/thehotel/outbox", () => ({ deliverPendingMessages }));
 
-const { SWEEP_LIMIT, settleBooking, sweepAllExpiredHolds } = await import("./jobs");
+const { SWEEP_BUDGET_MS, SWEEP_LIMIT, settleBooking, sweepAllExpiredHolds } = await import("./jobs");
 
 beforeEach(() => {
   sweepExpiredHolds.mockReset();
@@ -21,6 +21,16 @@ describe("the scheduled jobs", () => {
     expect(await sweepAllExpiredHolds()).toEqual({ released: 2 * SWEEP_LIMIT + 7 });
     expect(sweepExpiredHolds).toHaveBeenCalledTimes(3);
     expect(sweepExpiredHolds.mock.calls.every(([, options]) => options.limit === SWEEP_LIMIT)).toBe(true);
+  });
+
+  it("stop sweeping a backlog once their time is up, leaving the rest to the next run", async () => {
+    let clock = 0;
+    sweepExpiredHolds.mockImplementation(async () => {
+      clock += SWEEP_BUDGET_MS / 2;
+      return { released: sweepExpiredHolds.mock.calls.length < 5 ? SWEEP_LIMIT : 7 };
+    });
+    expect(await sweepAllExpiredHolds(() => clock)).toEqual({ released: 2 * SWEEP_LIMIT });
+    expect(sweepExpiredHolds).toHaveBeenCalledTimes(2);
   });
 
   it("log a payment attempt the resolver could not settle by booking and attempt, never the error's text", async () => {

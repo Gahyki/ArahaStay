@@ -354,6 +354,19 @@ describe("the guest's decision on the provider page", () => {
     },
   );
 
+  it.each(PAYMENT_METHODS)(
+    "%s: only the server's secret signs a return, so knowing the booking id is not enough to make one",
+    async (method) => {
+      const { result, session, query } = await opened(method);
+      vi.stubEnv("HOTEL_CLIENT_KEY_SECRET", "a-guess-at-the-site-secret-000000000000");
+      const guessed = [query("approve"), query("cancel")];
+      vi.unstubAllEnvs();
+      for (const providerReturn of guessed) {
+        expect(await port().retrieve(retrieve(method, session, providerReturn))).toEqual(result);
+      }
+    },
+  );
+
   it("a card payment without 3-D Secure that TheHotel asks about by reference is authorized", async () => {
     const result = await port().authorize(authorize("card"));
     expect(without(await port().retrieve(retrieve("card", reference(result))))).toEqual(without(result));

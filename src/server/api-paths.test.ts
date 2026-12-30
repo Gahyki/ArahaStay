@@ -6,9 +6,9 @@ const id = "0190a6f2-7c1e-7000-8000-000000000001";
 const route = (pathname: string, method = "POST") => bookingRouteOf(method, pathname, BASE);
 
 describe("the booking API routes the site handles", () => {
-  it("are POST /holds, POST /bookings and POST /bookings/:id/payment", () => {
+  it("are POST /holds and POST /bookings/:id/payment", () => {
     expect(route(`${BASE}/holds`)).toBe("holds");
-    expect(route(`${BASE}/bookings`)).toBe("bookings");
+    expect(route(`${BASE}/bookings`)).toBe("other");
     expect(route(`${BASE}/bookings/${id}/payment`)).toBe("payment");
     expect(route(`${BASE}/holds`, "GET")).toBe("other");
     expect(route(`${BASE}/bookings/${id}/payment`, "PUT")).toBe("other");

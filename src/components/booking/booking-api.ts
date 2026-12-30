@@ -13,13 +13,18 @@ type Jsonified<T> = T extends string | number | boolean | null | undefined
         ? { [K in keyof T]: Jsonified<T[K]> }
         : T;
 
-/**
- * The site's API answers name the guest and give the reference only to the hold's browser, and the hold's id only to
- * it or to the hold's page (src/server/booking-answers.ts).
- */
-export type WireResult = Jsonified<
+type Wire = Jsonified<
   PlaceBookingResult<Omit<PublicBookingView, "guest" | "reference" | "holdId"> & { holdId?: string }>
 >;
+type WithoutAction<R> = R extends { outcome: "action_required"; action: infer A }
+  ? Omit<R, "action"> & { action?: A }
+  : R;
+
+/**
+ * The site's API answers name the guest and give the reference only to the hold's browser, and the hold's id only to
+ * it or to the hold's page; an open payment's `action` goes only to them too (src/server/booking-answers.ts).
+ */
+export type WireResult = WithoutAction<Wire>;
 export type WireBooking = WireResult["booking"];
 
 /** A write the page may have to send again unchanged: after a network error it is resent as is. */

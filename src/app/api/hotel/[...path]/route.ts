@@ -1,3 +1,4 @@
+import { clientKeyFor } from "@gahyki/thehotel";
 import {
   type BookingApi,
   type BookingApiEvent,
@@ -108,7 +109,8 @@ async function handle(request: Request): Promise<Response> {
   let response = await current.handle(request);
   if (again && body && (await refusedForRoom(response))) {
     try {
-      if (await releaseReplacedHolds(hotel, holdIds, body)) response = await current.handle(again);
+      const clientKey = clientKeyFor(request.headers, hotel.settings);
+      if (await releaseReplacedHolds(hotel, holdIds, body, clientKey)) response = await current.handle(again);
     } catch (error) {
       console.error(`booking API POST holds check failed: ${error instanceof Error ? error.name : "unknown"}`);
     }
@@ -118,8 +120,8 @@ async function handle(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname.replace(ID, ":id");
     console.error(`booking API ${request.method} ${path} answered ${response.status}`);
   }
-  // A wallet's return may come from another browser (guestAccess lets it in): it gets no names, reference or hold id.
-  if ((route === "bookings" || route === "payment") && response.ok) {
+  // A wallet's return may come from another browser (guestAccess lets only it in there): see redactAnswer.
+  if (route === "payment" && response.ok) {
     const redacted = redactAnswer(await response.json(), holdIds) as { data: unknown };
     return json(redacted.data, response.status);
   }

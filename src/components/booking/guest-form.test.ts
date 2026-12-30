@@ -55,6 +55,12 @@ describe("name order", () => {
     expect(displayName({ givenName: "はなこ", familyName: "山田" }, "en")).toBe("山田 はなこ");
     expect(displayName({ givenName: "Hanako", familyName: "Yamada" }, "ja")).toBe("Hanako Yamada");
   });
+
+  it("writes other scripts given name first, as the email does", () => {
+    expect(displayName({ givenName: "Иван", familyName: "Петров" }, "en")).toBe("Иван Петров");
+    expect(displayName({ givenName: "สมชาย", familyName: "ใจดี" }, "ko")).toBe("สมชาย ใจดี");
+    expect(displayName({ givenName: "Taro", familyName: "山田" }, "ja")).toBe("Taro 山田");
+  });
 });
 
 describe("Latin-script names", () => {
@@ -171,6 +177,11 @@ describe("local checks", () => {
     // As TheHotel refuses it.
     expect(() => validateGuestInput(toGuestInput(filled({ givenName: "<b>Emily" }), "en"))).toThrow(
       expect.objectContaining({ details: { issues: [{ path: "guest.givenName", code: "NAME_INVALID" }] } }),
+    );
+    const latinMarkup = { givenName: "太郎", familyName: "山田", givenNameLatin: "Taro<", familyNameLatin: "Yamada" };
+    expect(checkGuestFields(filled(latinMarkup)).givenNameLatin).toBe("NAME_INVALID");
+    expect(() => validateGuestInput(toGuestInput(filled(latinMarkup), "ja"))).toThrow(
+      expect.objectContaining({ details: { issues: [{ path: "guest.givenNameLatin", code: "NAME_INVALID" }] } }),
     );
     expect(checkGuestFields(filled({ phone: "" })).phone).toBe("PHONE_INVALID");
     expect(checkGuestFields(filled({ phoneCountry: "", phone: "+81 90 1234 5678" })).phoneCountry).toBeUndefined();

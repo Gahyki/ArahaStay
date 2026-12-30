@@ -110,6 +110,14 @@ describe("results of POST /bookings and POST /bookings/:id/payment", () => {
     ).toEqual({ kind: "qr", bookingId: "b-1", data: "weixin://wxpay/bizpayurl?pr=abc", openUrl: null });
   });
 
+  it("action_required without the provider's page (a browser without the hold) says the payment is still open", () => {
+    expect(screenFor(result({ outcome: "action_required", holdExpiresAt: expires }), origin)).toEqual({
+      screen: { kind: "unfinished", bookingId: "b-1" },
+      booking,
+      holdExpiresAt: expires,
+    });
+  });
+
   it.each(DECLINE_CODES)("declined (%s) shows its reason and the attempts left", (declineCode) => {
     const answered = screenFor(
       result({ outcome: "declined", declineCode, attemptsLeft: 2, holdExpiresAt: expires }),
@@ -313,6 +321,7 @@ describe("the hold countdown reaching zero", () => {
     expect(ends({ kind: "pending", bookingId: "b-1", reason: "timeout" })).toBe("recheck");
     expect(ends({ kind: "in_progress", bookingId: "b-1" })).toBe("recheck");
     expect(ends({ kind: "action_blocked", bookingId: "b-1" })).toBe("recheck");
+    expect(ends({ kind: "unfinished", bookingId: "b-1" })).toBe("recheck");
     expect(ends({ kind: "redirect", bookingId: "b-1", url: `${origin}/x`, follow: false })).toBe("recheck");
   });
 

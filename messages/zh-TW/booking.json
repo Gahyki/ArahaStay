@@ -105,6 +105,10 @@
   },
   "screens": {
     "confirmed": "訂房成功！正在開啟確認頁面…",
+    "confirmedElsewhere": {
+      "title": "您的訂房已確認",
+      "body": "付款已完成。訂房內容會在您開始訂房的瀏覽器中顯示，您可以關閉這個頁面。"
+    },
     "redirect": {
       "title": "正在前往{method}…",
       "resumeTitle": "請在{method}完成付款",
@@ -123,6 +127,10 @@
     "actionBlocked": {
       "title": "無法開啟這個付款頁面",
       "body": "為了您的安全，我們只會開啟可信任的付款頁面。房間仍為您保留，請稍後再查詢一次。"
+    },
+    "unfinished": {
+      "title": "付款尚未完成",
+      "body": "請在付款應用程式中完成付款，或回到您開始訂房的頁面。房間仍為您保留。"
     },
     "declined": {
       "title": "付款沒有成功",

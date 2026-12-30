@@ -1,5 +1,5 @@
 import type { DeclineCode } from "@gahyki/thehotel/payments";
-import { digest, digits, signature } from "../derive";
+import { digits, signature } from "../derive";
 import { decisionIn, type MockProvider, planAuthorize, planRetrieve } from "../provider";
 import { failed, succeeded, timedOut } from "../results";
 import { type WalletShapes, walletAnswer } from "./wallet";
@@ -8,8 +8,9 @@ import { type WalletShapes, walletAnswer } from "./wallet";
 // approval URL with a pg_token, and the "approve" call (tid + pg_token) charges at once. tid is the reference.
 
 const tid = (key: string) => `T${digits(19, "kakao", key)}`;
+// Kakao Pay hands the pg_token only to the approval URL: signed, so only its page can make one.
 const pgToken = (session: string, amountYen: number) =>
-  digest("kakao:pg_token", session, String(amountYen)).slice(0, 20);
+  signature("kakao:pg_token", session, String(amountYen)).slice(0, 20);
 
 const ERROR_CODES: Partial<Record<DeclineCode, number>> = {
   insufficient_funds: -782,

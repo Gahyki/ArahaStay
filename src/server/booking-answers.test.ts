@@ -19,6 +19,21 @@ describe("booking API answers", () => {
     expect(redactAnswer(answer, [])).toEqual(other);
   });
 
+  it("give an open payment's provider page only to that browser too", () => {
+    const action = { type: "redirect", url: "/mock-pay/kakao_pay?session=T1" };
+    const open = {
+      data: { ...answer.data, outcome: "action_required", action, holdExpiresAt: "2028-02-28T06:00:00Z" },
+    };
+    expect(redactAnswer(open, [holdId])).toBe(open);
+    expect(redactAnswer(open, [])).toEqual({
+      data: {
+        outcome: "action_required",
+        booking: { id: "b", quote: { totalYen: 45_600 } },
+        holdExpiresAt: "2028-02-28T06:00:00Z",
+      },
+    });
+  });
+
   it("pass anything without a booking through", () => {
     const error = { error: { code: "HOLD_EXPIRED" } };
     expect(redactAnswer(error, [])).toBe(error);

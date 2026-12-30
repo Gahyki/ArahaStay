@@ -41,6 +41,11 @@ export async function setNightRate(ratePlanId: string, date: string, nightlyRate
   if (nightlyRateYen !== null) await days.createAndCount([{ ratePlanId, date, nightlyRateYen }]);
 }
 
+/** What TheHotel records as paid, for a state the mock provider never leaves: money out of step with its attempts. */
+export async function setPaidYen(bookingId: string, paidYen: number): Promise<void> {
+  await hotelDb().orm.public.Booking.where({ id: bookingId }).updateAndCount({ paidYen });
+}
+
 /** The hold as the server has it now. */
 export async function holdOf(holdId: string): Promise<HoldView> {
   return getHold(createHotelDeps({ db: hotelDb() }), holdId);

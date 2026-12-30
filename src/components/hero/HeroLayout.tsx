@@ -10,13 +10,24 @@ type Props = {
   deepScrim?: boolean;
   title: ReactNode;
   subtitle?: ReactNode;
-  // The search panel (#search): dates first, then the primary CTA.
+  // The search panel (#search): the booking steps, dates, then the primary CTA.
+  steps?: ReactNode;
   datePicker: ReactNode;
   cta: ReactNode;
   socialProof: ReactNode;
 };
 
-export function HeroLayout({ photo, alt, title, subtitle, datePicker, cta, socialProof, deepScrim = false }: Props) {
+export function HeroLayout({
+  photo,
+  alt,
+  title,
+  subtitle,
+  steps,
+  datePicker,
+  cta,
+  socialProof,
+  deepScrim = false,
+}: Props) {
   return (
     <section aria-labelledby="hero-title">
       <div className="relative isolate flex min-h-[36rem] items-end overflow-hidden md:min-h-[42rem]">
@@ -45,10 +56,13 @@ export function HeroLayout({ photo, alt, title, subtitle, datePicker, cta, socia
           {subtitle && <p className="mt-4 max-w-2xl text-lg text-pretty text-white md:text-xl">{subtitle}</p>}
           <div
             id="search"
-            className="mt-8 flex scroll-mt-24 [text-shadow:none] flex-col gap-3 rounded-3xl bg-white p-3 text-ink-900 shadow-lift [--color-focus:var(--color-lagoon-900)] md:flex-row md:items-center md:p-4"
+            className="mt-8 flex scroll-mt-24 [text-shadow:none] flex-col gap-3 rounded-3xl bg-white p-3 text-ink-900 shadow-lift [--color-focus:var(--color-lagoon-900)] md:p-4"
           >
-            <div className="min-w-0 flex-1">{datePicker}</div>
-            <div className="shrink-0">{cta}</div>
+            {steps && <div className="px-1 pt-1">{steps}</div>}
+            <div className="flex flex-col gap-3 md:flex-row md:items-center">
+              <div className="min-w-0 flex-1">{datePicker}</div>
+              <div className="shrink-0">{cta}</div>
+            </div>
           </div>
         </Container>
       </div>

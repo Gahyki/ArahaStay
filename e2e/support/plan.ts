@@ -2,52 +2,47 @@ import type { Stay } from "@gahyki/thehotel";
 import { localize } from "@gahyki/thehotel/client";
 import type { TestInfo } from "@playwright/test";
 import { type Locale, routing } from "../../src/i18n/routing";
-import { OPEN_LANES, SLUGS as SEED_SLUGS, seedPlan, seedToday } from "../../src/seed/plan";
-import { TIERS } from "../../src/seed/properties";
+import { OPEN_LANES, SLUGS, seedPlan, seedToday } from "../../src/seed/plan";
+import { roomOf, TIERS, type TierCode } from "../../src/seed/properties";
 
 export const LOCALES = routing.locales;
 export type { Locale } from "../../src/i18n/routing";
+export type { TierCode } from "../../src/seed/properties";
+export { SLUGS };
 
 // The seed's dates, from the same SEED_TODAY (or today in Asia/Tokyo) the seed ran with.
-const seeded = seedPlan(seedToday());
+export const plan = seedPlan(seedToday());
 
-// The seed has one building now. Until the specs are rewritten for it, they keep the three-property demo's names:
-// araha-beach is the real building, the two fictional properties are gone (their pages 404, so specs that use
-// them fail), and their sold-out stays map to the building's.
-export const SLUGS = {
-  ...SEED_SLUGS,
-  arahaBeach: SEED_SLUGS.arahaStay,
-  americanVillage: "american-village",
-  miyakojima: "miyakojima",
-} as const;
-export const plan = {
-  ...seeded,
-  soldOut: {
-    ...seeded.soldOut,
-    americanVillage: seeded.soldOut.building,
-    arahaBeachDoubleKing: seeded.soldOut.topTier,
-  },
-};
+/** The one building's slug. */
+export const BUILDING = SLUGS.arahaStay;
 
-/** The building's top tier, by its own name. */
-export const topTierName = (locale: Locale) => localize(TIERS[0].name, locale);
+/** A tier of the building by its own name; TIERS[0] is the top tier. */
+export const tierName = (code: TierCode, locale: Locale) =>
+  localize(TIERS.find((tier) => tier.code === code)?.name ?? TIERS[0].name, locale);
+export const topTierName = (locale: Locale) => tierName(TIERS[0].code, locale);
+
+/** A tier's room card on the building's page (its room type's code is the tier's). */
+export const roomCard = (code: TierCode) => `#room-${code}`;
+export const tierIdOf = (code: TierCode) => roomOf(code).tier.id;
 
 /**
- * Each area's slice of plan.open: one-night stays with every room free at every property. A test takes stay n of
- * its area; the desktop and phone projects get different nights, so parallel runs never share rooms. The booking
- * slice is shared out by night (e2e/booking/helpers.ts LANES), each run on another room type.
+ * Each area's slice of plan.open: one-night stays with every unit free (the building has four a night: the Royal
+ * Family Suite, two Large Family Suites and the Family Suite). A test takes stay n of its area; the desktop and phone
+ * projects get different nights. A night takes at most four holds at once, so most tests have one of their own; the
+ * booking scenarios take one per run (e2e/booking/helpers.ts lane).
  */
 export const OPEN_STAYS = {
   search: [0, 8],
   price: [8, 12],
-  admin: [12, 20],
-  payments: [20, 28],
-  stays: [28, 36],
-  journey: [36, 40],
-  race: [40, 44],
-  matrix: [44, 52],
-  vercel: [52, 56],
-  booking: [56, 64],
+  admin: [12, 24],
+  payments: [24, 44],
+  stays: [44, 52],
+  journey: [52, 66],
+  race: [66, 70],
+  matrix: [70, 78],
+  vercel: [78, 82],
+  recovery: [82, 100],
+  booking: [100, 180],
 } as const satisfies Record<string, readonly [number, number]>;
 
 export type Area = keyof typeof OPEN_STAYS;

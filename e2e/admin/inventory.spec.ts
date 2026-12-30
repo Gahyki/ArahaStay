@@ -2,7 +2,7 @@ import { formatHotelDate } from "@gahyki/thehotel/client";
 import type { APIRequestContext } from "@playwright/test";
 import { holdRoom } from "../support/api";
 import { watchForErrors } from "../support/errors";
-import { openStay, SLUGS } from "../support/plan";
+import { BUILDING, openStay } from "../support/plan";
 import { adminBaseURL } from "../support/servers";
 import { expect, test } from "../support/test";
 
@@ -23,8 +23,8 @@ test("stop-sell in the inventory calendar makes search show the night sold out",
   const stay = openStay("admin", 1, testInfo);
   const properties = await request.get("/api/hotel/admin/properties");
   const { data } = (await properties.json()) as { data: Array<{ slug: string; roomTypes: Array<{ id: string }> }> };
-  const roomType = data.find((property) => property.slug === SLUGS.miyakojima)?.roomTypes[0]?.id ?? "";
-  expect(await searchSlugs(request, stay)).toContain(SLUGS.miyakojima);
+  const roomType = data.find((property) => property.slug === BUILDING)?.roomTypes[0]?.id ?? "";
+  expect(await searchSlugs(request, stay)).toContain(BUILDING);
 
   await page.goto(`/ja/admin/inventory?${new URLSearchParams({ roomType, month: stay.checkIn.slice(0, 7) })}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("在庫");
@@ -43,15 +43,15 @@ test("stop-sell in the inventory calendar makes search show the night sold out",
   await setSales("販売を停止する");
   await expect(night).toHaveAttribute("data-stop-sell", "true");
   await expect(night).toContainText("販売停止");
-  expect(await searchSlugs(request, stay)).not.toContain(SLUGS.miyakojima);
+  expect(await searchSlugs(request, stay)).not.toContain(BUILDING);
   const detail = await request.get(
-    `/api/hotel/properties/${SLUGS.miyakojima}?${new URLSearchParams({ ...stay, adults: "2" })}`,
+    `/api/hotel/properties/${BUILDING}?${new URLSearchParams({ ...stay, adults: "2" })}`,
   );
   expect(((await detail.json()) as { data: { offers: unknown[] } }).data.offers).toEqual([]);
 
   await setSales("販売を再開する");
   await expect(night).not.toHaveAttribute("data-stop-sell", "true");
-  expect(await searchSlugs(request, stay)).toContain(SLUGS.miyakojima);
+  expect(await searchSlugs(request, stay)).toContain(BUILDING);
   expect(errors).toEqual([]);
 });
 
@@ -68,9 +68,9 @@ test("lowering every room type is refused before any is written when one night h
   const stay = openStay("admin", 3, testInfo);
   const properties = await request.get("/api/hotel/admin/properties");
   const { data } = (await properties.json()) as {
-    data: Array<{ slug: string; roomTypes: Array<{ id: string; name: { en: string } }> }>;
+    data: Array<{ slug: string; roomTypes: Array<{ id: string; code: string; name: { en: string } }> }>;
   };
-  const rooms = data.find((property) => property.slug === SLUGS.arahaBeach)?.roomTypes ?? [];
+  const rooms = data.find((property) => property.slug === BUILDING)?.roomTypes ?? [];
   const totals = async () =>
     Promise.all(
       rooms.map(async (room) => {
@@ -82,7 +82,7 @@ test("lowering every room type is refused before any is written when one night h
   const before = await totals();
   // The last room type, top tier first, gets a guest's hold; the ones before it would be written first.
   const last = rooms.at(-1);
-  await holdRoom(request, { slug: SLUGS.arahaBeach, stay, offer: rooms.length - 1 });
+  await holdRoom(request, { stay, code: last?.code });
 
   await page.goto(
     `/en/admin/inventory?${new URLSearchParams({ roomType: rooms[0]?.id ?? "", month: stay.checkIn.slice(0, 7) })}`,
@@ -122,7 +122,7 @@ test("refusals in staff's words: a reversed range, and which room types a late r
   const { data } = (await (await request.get("/api/hotel/admin/properties")).json()) as {
     data: Array<{ slug: string; roomTypes: Array<{ id: string; name: { en: string } }> }>;
   };
-  const [first, second] = data.find((property) => property.slug === SLUGS.arahaBeach)?.roomTypes ?? [];
+  const [first, second] = data.find((property) => property.slug === BUILDING)?.roomTypes ?? [];
   const query = new URLSearchParams({ error: "INVENTORY_BELOW_ALLOCATED", savedFor: `${first?.id},${second?.id}` });
   await page.goto(`/en/admin/inventory?${query}`);
   await expect(page.locator("main").getByRole("alert")).toHaveText(

@@ -16,14 +16,14 @@ test("a price that moved after the room was chosen sends the guest back to the r
   // POST /bookings answers 409 PRICE_CHANGED, which the browser logs as a failed resource.
   const errors = await watchForErrors(page, { allowNetworkErrors: true });
   const stay = openStay("price", 0, testInfo);
-  const moved: string[] = [];
+  // Each plan's rate day as the seed left it (an off or top season night has one), put back afterwards.
+  const moved: [string, number | null][] = [];
   const movePrice = async (holdId: string) => {
     const { ratePlanId } = await holdOf(holdId);
-    moved.push(ratePlanId);
-    await setNightRate(ratePlanId, stay.checkIn, 99_000);
+    moved.push([ratePlanId, await setNightRate(ratePlanId, stay.checkIn, 99_000)]);
   };
   const putBack = async () => {
-    for (const ratePlanId of moved.splice(0)) await setNightRate(ratePlanId, stay.checkIn, null);
+    for (const [ratePlanId, seeded] of moved.splice(0).reverse()) await setNightRate(ratePlanId, stay.checkIn, seeded);
   };
   try {
     // Before the guest types: the page says so at once, with the new total, and gives the hold back.

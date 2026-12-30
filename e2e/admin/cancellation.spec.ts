@@ -3,32 +3,30 @@ import { addDays, todayInHotelZone } from "@gahyki/thehotel/dates";
 import { formatYen } from "../../src/lib/price";
 import { holdRoom, placeBooking } from "../support/api";
 import { bookingOf } from "../support/db";
-import { SLUGS } from "../support/plan";
 import { adminBaseURL } from "../support/servers";
 import { expect, test } from "../support/test";
 
-// Araha Beach: free until 48 hours before check-in, 50% until 24 hours before, then 100%. Check-in is 15:00 in
-// Japan (UTC+9, no daylight saving), whatever zone the staff's browser is in.
+// The building's policy: free until 14 days (336 hours) before check-in, then 100%. Check-in is 15:00 in Japan
+// (UTC+9, no daylight saving), whatever zone the staff's browser is in.
 test.use({ baseURL: adminBaseURL, timezoneId: "America/Los_Angeles" });
 
 const HOUR = 3_600_000;
 const checkInAt = (date: IsoDate) => Date.parse(`${date}T15:00:00+09:00`);
-const chargeAt = (hours: number) => (hours >= 48 ? 0 : hours >= 24 ? 5000 : 10_000);
+const FREE_UNTIL = 14 * 24;
+const chargeAt = (hours: number) => (hours >= FREE_UNTIL ? 0 : 10_000);
 
-test("staff cancel at the fee the window in Japan time gives, one to three days out", async ({
-  page,
-  request,
-}, testInfo) => {
+test("staff cancel at the fee the window in Japan time gives, 13 to 15 days out", async ({ page, request }) => {
   test.setTimeout(60_000);
   const today = todayInHotelZone(new Date());
-  for (const days of [1, 2, 3]) {
+  // Day 13 is always inside the 14 days, day 15 always outside; day 14 is either, by the time of day in Tokyo.
+  for (const days of [13, 14, 15]) {
     const checkIn = addDays(today, days);
     const hours = (checkInAt(checkIn) - Date.now()) / HOUR;
     // A few minutes from a window's edge, the test could cross it: that day is left out.
-    if ([24, 48].some((edge) => Math.abs(hours - edge) < 0.1)) continue;
+    if (Math.abs(hours - FREE_UNTIL) < 0.1) continue;
     const stay = { checkIn, checkOut: addDays(checkIn, 1) };
-    const offer = testInfo.project.name === "mobile" ? 2 : 1;
-    const { holdId, totalYen } = await holdRoom(request, { slug: SLUGS.arahaBeach, stay, offer });
+    // One of the two Large Family Suites each, so the two projects never meet; the seed books neither on these days.
+    const { holdId, totalYen } = await holdRoom(request, { stay, code: "large-family-suite" });
     const booked = await placeBooking(request, { holdId, locale: "zh-TW", method: "card" });
     if (booked.outcome !== "confirmed") throw new Error(`booking ${days} days out: ${booked.outcome}`);
     const { id } = booked.booking;

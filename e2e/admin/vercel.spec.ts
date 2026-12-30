@@ -4,7 +4,7 @@ import { e2eMailDir } from "../../playwright.config";
 import { holdRoom, placeBooking } from "../support/api";
 import { cancelBookingsOf } from "../support/db";
 import { text } from "../support/messages";
-import { LOCALES, openStay, SLUGS } from "../support/plan";
+import { LOCALES, openStay } from "../support/plan";
 import { vercelBaseURL } from "../support/servers";
 import { expect, test } from "../support/test";
 
@@ -25,13 +25,13 @@ test("admin stays closed on a deployment, even with the local opt-in", async ({ 
 
 test("health says the per-client hold cap is on, so VERCEL reached the runtime", async ({ request }) => {
   const response = await request.get("/api/hotel/health");
-  expect((await response.json()).data).toMatchObject({ ok: true, properties: 3, holdCap: true });
+  expect((await response.json()).data).toMatchObject({ ok: true, properties: 1, holdCap: true });
 });
 
 test("the payment force switch and short holds do nothing on a deployment", async ({ request }, testInfo) => {
   const stay = openStay("vercel", 0, testInfo);
   const before = Date.now();
-  const { holdId } = await holdRoom(request, { slug: SLUGS.miyakojima, stay });
+  const { holdId } = await holdRoom(request, { stay });
   try {
     // TheHotel's full hold length, not HOTEL_HOLD_MINUTES=1.
     const hold = await request.get(`/api/hotel/holds/${holdId}`);
@@ -57,7 +57,7 @@ test.describe(() => {
   test.use({ extraHTTPHeaders: { "x-real-ip": "203.0.113.11" } });
 
   test("the guest form promises no email there, in every language", async ({ page }, testInfo) => {
-    const { holdId } = await holdRoom(page.request, { slug: SLUGS.miyakojima, stay: openStay("vercel", 1, testInfo) });
+    const { holdId } = await holdRoom(page.request, { stay: openStay("vercel", 1, testInfo) });
     try {
       for (const locale of LOCALES) {
         await page.goto(`/${locale}/book/${holdId}`);

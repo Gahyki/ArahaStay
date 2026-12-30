@@ -1,0 +1,164 @@
+import { localize } from "@gahyki/thehotel/client";
+import type { RoomOffer } from "@gahyki/thehotel/search";
+import { photos } from "../../src/lib/photos";
+import { formatYen } from "../../src/lib/price.ts";
+import { galleryOf, ownSlots, shown, shownAll, storedGallery } from "../photos/support";
+import { apiDetail, apiProperties, apiSearch, query } from "../search/support";
+import { watchForErrors } from "../support/errors";
+import { text } from "../support/messages";
+import { BUILDING, plan, tierIdOf, tierName } from "../support/plan";
+import { expect, test } from "../support/test";
+import { serveTiles } from "../support/tiles";
+import { SECOND, SECOND_RATINGS } from "./building";
+
+// The multi-building project: its server's database has the demo seed and a made-up second building
+// (e2e/multi/seed.ts), so the paths a one-building site leaves out switch on by themselves: the results list, the
+// region filter, a rating across buildings. Read-only: these tests never hold a room.
+
+const lowest = (offers: RoomOffer[]) => Math.min(...offers.flatMap((o) => o.ratePlans.map((p) => p.quote.totalYen)));
+const stay = plan.open[0];
+
+test("home: Check availability and Book direct lead to the search", async ({ page }) => {
+  if (!stay) throw new Error("no open stay");
+  const errors = await watchForErrors(page);
+  await serveTiles(page);
+  await page.goto(`/en?${query(stay)}`);
+  await expect(page.locator("header").getByRole("link", { name: text("en", "common", "bookDirect") })).toHaveAttribute(
+    "href",
+    `/en/search?${query(stay)}`,
+  );
+  await page.getByRole("button", { name: text("en", "home", "hero.checkAvailability"), exact: true }).click();
+  await expect(page).toHaveURL(`/en/search?${query(stay, "&guests=2&rooms=1")}`);
+  await expect(page.locator("[data-result]")).toHaveCount(2);
+  await page.waitForLoadState("networkidle");
+  expect(errors).toEqual([]);
+});
+
+test("home: one card per building, the rating across both, a place list per building", async ({ page, request }) => {
+  const { properties, rating } = await apiProperties(request);
+  expect(properties.map((property) => property.slug)).toEqual([BUILDING, SECOND.slug]);
+  const own = (await apiDetail(request, BUILDING)).rating;
+  // Every review of both buildings counts, so the rating is not the first building's own.
+  expect(rating?.count).toBe((own?.count ?? 0) + SECOND_RATINGS.length);
+  expect(rating?.average).not.toBe(own?.average);
+
+  await serveTiles(page);
+  await page.goto("/en");
+  const proof = page.locator("[data-social-proof]");
+  await expect(proof.locator("[data-rating-kind]").first()).toContainText(rating?.average.toFixed(1) ?? "missing");
+  await expect(proof).toContainText(text("en", "home", "socialProof.across", { count: 2 }));
+  await expect(page.locator("[data-stay]")).toHaveCount(2);
+  await expect(page.locator("[data-room-teaser]")).toHaveCount(0);
+
+  const tabs = page.getByRole("tablist", { name: text("en", "home", "location.tabsLabel") }).getByRole("tab");
+  await expect(tabs).toHaveText(properties.map((property) => localize(property.name, "en")));
+  const before = await page.locator('[role="tabpanel"]:not([hidden]) [data-places]').innerText();
+  await tabs.nth(1).click();
+  await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+  const after = page.locator('[role="tabpanel"]:not([hidden]) [data-places]');
+  await expect(after).toBeVisible();
+  expect(await after.innerText()).not.toBe(before);
+  await tabs.nth(1).press("ArrowLeft");
+  await expect(tabs.nth(0)).toBeFocused();
+});
+
+test("/search stays the search: a result per building with its lowest tax-inclusive total", async ({
+  page,
+  request,
+}) => {
+  if (!stay) throw new Error("no open stay");
+  const result = await apiSearch(request, stay, "&adults=2&rooms=1");
+  expect(result.hits.map((hit) => hit.slug).sort()).toEqual([BUILDING, SECOND.slug].sort());
+  await page.goto(`/en/search?${query(stay, "&guests=2&rooms=1")}`);
+  await expect(page).toHaveURL(`/en/search?${query(stay, "&guests=2&rooms=1")}`);
+  await expect(page.locator("[data-result]")).toHaveCount(2);
+  await expect(page.getByRole("heading", { name: text("en", "search", "results.count", { count: 2 }) })).toBeVisible();
+  for (const hit of result.hits) {
+    const card = page.locator(`[data-result="${hit.slug}"]`);
+    await expect(card.getByRole("heading", { level: 3 })).toHaveText(localize(hit.name, "en"));
+    await expect(card.locator("[data-total]")).toContainText(formatYen(lowest(hit.offers), "en"));
+    // Each building's own tiers, its top tier first.
+    const top = hit.offers.find((offer) => offer.tier.rank === 0);
+    if (top) await expect(card.locator("[data-tier]").first()).toHaveAttribute("data-tier", top.tier.code);
+  }
+});
+
+test("the region filter lists both regions and keeps one building", async ({ page }) => {
+  if (!stay) throw new Error("no open stay");
+  await page.goto(`/en/search?${query(stay, "&guests=2&rooms=1")}`);
+  const region = page.getByLabel(text("en", "search", "form.region"), { exact: true });
+  await expect(region.locator("option")).toHaveText([
+    text("en", "search", "form.anyRegion"),
+    "Okinawa Island",
+    "Miyako Islands",
+  ]);
+  await region.selectOption(SECOND.region);
+  await page.getByRole("button", { name: text("en", "search", "form.submit"), exact: true }).click();
+  await expect(page).toHaveURL(`/en/search?${query(stay, `&guests=2&rooms=1&region=${SECOND.region}`)}`);
+  await expect(page.locator("[data-result]")).toHaveCount(1);
+  await expect(page.locator(`[data-result="${SECOND.slug}"]`)).toBeVisible();
+});
+
+test("the minimum tier names the first building's ladder and matches the other by class", async ({ page }) => {
+  if (!stay) throw new Error("no open stay");
+  await page.goto(`/en/search?${query(stay, "&guests=2&rooms=1")}`);
+  await expect(page.getByLabel(text("en", "search", "form.tier"), { exact: true }).locator("option")).toHaveText([
+    text("en", "search", "form.anyTier"),
+    tierName("royal-family-suite", "en"),
+    text("en", "search", "form.tierAtLeast", { tier: tierName("large-family-suite", "en") }),
+  ]);
+  // Large Family Suite or better: those two at Araha Stay; at the other building, its suite-class tier only.
+  await page.goto(`/en/search?${query(stay, `&guests=2&rooms=1&tier=${tierIdOf("large-family-suite")}`)}`);
+  await expect(page.locator(`[data-result="${BUILDING}"]`)).toBeVisible();
+  const codes = (slug: string) =>
+    page
+      .locator(`[data-result="${slug}"] [data-tier]`)
+      .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-tier")));
+  expect(await codes(BUILDING)).toEqual(["royal-family-suite", "large-family-suite"]);
+  expect(await codes(SECOND.slug)).toEqual(["ocean-suite"]);
+});
+
+test("a building with nothing free is listed apart; 'Only N left' where TheHotel says so", async ({
+  page,
+  request,
+}) => {
+  await page.goto(`/en/search?${query(plan.soldOut.building, "&guests=2&rooms=1")}`);
+  await expect(page.getByRole("heading", { name: text("en", "search", "results.unavailableTitle") })).toBeVisible();
+  await expect(page.locator(`[data-unavailable="${BUILDING}"]`)).toBeVisible();
+  await expect(page.locator(`[data-result="${BUILDING}"]`)).toHaveCount(0);
+  await expect(page.locator(`[data-result="${SECOND.slug}"]`)).toBeVisible();
+
+  const result = await apiSearch(request, plan.oneLeft, "&adults=2&rooms=1");
+  await page.goto(`/en/search?${query(plan.oneLeft, "&guests=2&rooms=1")}`);
+  await expect(page.locator(`[data-result="${BUILDING}"] [data-tier="large-family-suite"]`)).toContainText(
+    text("en", "search", "results.onlyLeft", { count: 1 }),
+  );
+  for (const hit of result.hits) {
+    for (const offer of hit.offers) {
+      const row = page.locator(`[data-result="${hit.slug}"] [data-tier="${offer.tier.code}"]`);
+      if (offer.scarce) {
+        await expect(row).toContainText(text("en", "search", "results.onlyLeft", { count: offer.availableRooms }));
+      } else await expect(row).not.toContainText("Only");
+    }
+  }
+});
+
+test("search results and the home cards use each building's cover; the made-up one keeps its placeholders", async ({
+  page,
+  request,
+}) => {
+  if (!stay) throw new Error("no open stay");
+  const cover = ownSlots?.gallery[0]?.src ?? photos.arahaBeach.src;
+  const second = (await apiProperties(request)).properties.find((property) => property.slug === SECOND.slug);
+  await page.goto(`/en/search?${query(stay)}`);
+  expect(await shown(page.locator(`[data-result="${BUILDING}"] img`))).toBe(cover);
+  expect(await shown(page.locator(`[data-result="${SECOND.slug}"] img`))).toBe(second?.photo?.src);
+  await page.goto("/en");
+  expect(await shown(page.locator(`[data-stay="${BUILDING}"] img`))).toBe(cover);
+  expect(await shown(page.locator(`[data-stay="${SECOND.slug}"] img`))).toBe(second?.photo?.src);
+
+  await page.goto(`/en/stays/${SECOND.slug}`);
+  const { detail, images } = await galleryOf(page, request, SECOND.slug);
+  expect(await shownAll(images)).toEqual(storedGallery(detail));
+  await expect(page.locator("[data-place-photos]")).toHaveCount(0);
+});

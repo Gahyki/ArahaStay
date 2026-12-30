@@ -1,13 +1,11 @@
 import { isHotelError } from "@gahyki/thehotel";
-import { getPropertyDetail, listProperties, listReviews } from "@gahyki/thehotel/search";
+import { getPropertyDetail, listReviews } from "@gahyki/thehotel/search";
 import { cache } from "react";
 import { hotel } from "@/server/hotel";
+import { listing } from "@/server/site-mode";
 
 // Server only. Each loader answers null when the database fails: that section is left out, and the hero
 // and its search form, which need no database, stay usable.
-
-// One listing per request, shared by the social proof, the stays and the location story.
-const listing = cache(() => listProperties(hotel));
 
 export function homeProperties() {
   return orNull("listProperties", listing);
@@ -31,13 +29,13 @@ export function topReviews() {
   });
 }
 
-/** Every listed property's detail without a stay: location and nearby places. */
-export function propertyDetails() {
-  return orNull("getPropertyDetail", async () => {
+/** Every listed property's detail without a stay (location, nearby places, rooms), once per request. */
+export const propertyDetails = cache(() =>
+  orNull("getPropertyDetail", async () => {
     const { properties } = await listing();
     return Promise.all(properties.map((property) => getPropertyDetail(hotel, { id: property.id })));
-  });
-}
+  }),
+);
 
 async function orNull<T>(name: string, load: () => Promise<T>): Promise<T | null> {
   try {

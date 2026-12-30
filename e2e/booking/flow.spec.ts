@@ -3,7 +3,7 @@ import type { IsoDate, Stay } from "@gahyki/thehotel";
 import { freeCancellationDeadline } from "@gahyki/thehotel/cancellation";
 import { formatHotelDate, formatHotelDateTime } from "@gahyki/thehotel/client";
 import { addDays } from "@gahyki/thehotel/dates";
-import type { APIResponse, Page } from "@playwright/test";
+import type { APIResponse, Page, TestInfo } from "@playwright/test";
 import { guests, holdAnyRoom, placeBooking } from "../support/api";
 import { bookingsOfHold, cancelBookingsOf, holdOf } from "../support/db";
 import { watchForErrors } from "../support/errors";
@@ -29,7 +29,12 @@ for (const locale of LOCALES) {
       baseURL,
     }, testInfo) => {
       const errors = await watchForErrors(page);
-      const holdId = await holdAnyRoom(page.request, lane("flow"), runIndex(locale, testInfo), locale);
+      const holdId = await holdAnyRoom(
+        page.request,
+        lane("flow", runIndex(locale, testInfo)),
+        runIndex(locale, testInfo),
+        locale,
+      );
       await page.goto(`/${locale}/book/${holdId}`);
 
       await expect(page.getByRole("navigation", { name: text(locale, "booking", "steps.label") })).toBeVisible();
@@ -120,71 +125,75 @@ for (const locale of LOCALES) {
       expect((await own.json()).data.booking.reference).toBe(booking?.reference);
       expect(errors).toEqual([]);
     });
-
-    test("same-day booking: tonight, from 15:00 JST, past the free cancellation window", async ({ page }, testInfo) => {
-      const errors = await watchForErrors(page);
-      const tonight: Stay = plan.soldOut.americanVillage;
-      expect(tonight.checkIn).toBe(plan.today);
-      const holdId = await holdAnyRoom(page.request, tonight, runIndex(locale, testInfo), locale);
-      try {
-        await page.goto(`/${locale}/book/${holdId}`);
-        await expect(page.getByTestId("review-checkIn")).toContainText(formatHotelDate(plan.today, locale));
-        // Every property's free window is 48 hours or more: tonight it has already ended.
-        await expectFreeCancellation(page, holdId, locale, "ended");
-        await expect(page.getByTestId("summary-cancellation")).toHaveText(
-          text(locale, "booking", "summary.cancellationFee"),
-        );
-        await fillGuest(page, locale);
-        await chooseMethod(page, "card");
-        await pay(page, testInfo);
-        await expectConfirmation(page, locale);
-        await expect(page.getByTestId("confirmation")).toContainText(formatHotelDate(plan.today, locale));
-        expect(errors).toEqual([]);
-      } finally {
-        await cancelBookingsOf(holdId);
-      }
-    });
-
-    test("the leap stay, 27 February to 1 March across the 29th: three nights", async ({ page }, testInfo) => {
-      const leap = plan.leapDay as IsoDate;
-      // Its free cancellation must still be open: up to 7 days before check-in, at American Village.
-      test.skip(!plan.leapDay || addDays(leap, -10) < plan.today, "needs a leap day more than ten days ahead");
-      const errors = await watchForErrors(page);
-      expect(plan.leapStay).toEqual({ checkIn: addDays(leap, -2), checkOut: addDays(leap, 1) });
-      const stay = plan.leapStay as Stay;
-      const holdId = await holdAnyRoom(page.request, stay, runIndex(locale, testInfo), locale);
-      try {
-        await page.goto(`/${locale}/book/${holdId}`);
-        await expect(page.getByTestId("review-checkIn")).toContainText(formatHotelDate(stay.checkIn, locale));
-        await expect(page.getByTestId("review-checkOut")).toContainText(formatHotelDate(stay.checkOut, locale));
-        await expectFreeCancellation(page, holdId, locale, "until");
-        await expect(page.getByTestId("summary-cancellation")).toHaveText(
-          text(locale, "booking", "summary.refundable"),
-        );
-        await fillGuest(page, locale);
-        await chooseMethod(page, "card");
-        await pay(page, testInfo);
-        await expectConfirmation(page, locale);
-        const [booking] = await bookingsOfHold(holdId);
-        expect(booking?.nights).toBe(3);
-        expect(booking?.quote.lines.filter((line) => line.kind === "room_night").map((line) => line.date)).toEqual([
-          addDays(leap, -2),
-          addDays(leap, -1),
-          leap,
-        ]);
-        expect(errors).toEqual([]);
-      } finally {
-        await cancelBookingsOf(holdId);
-      }
-    });
   });
 }
+
+// Tonight and the leap stay have only the building's units (four tonight; three across 29 February, whose top tier
+// the seed books), so each project books them once, in a language of its own, and gives the room back.
+const ownLocale = (testInfo: TestInfo, desktop: Locale, mobile: Locale) =>
+  testInfo.project.name === "mobile" ? mobile : desktop;
+
+test("same-day booking: tonight, from 15:00 JST, past the free cancellation window", async ({ page }, testInfo) => {
+  const locale = ownLocale(testInfo, "ja", "ko");
+  const errors = await watchForErrors(page);
+  const tonight: Stay = { checkIn: plan.today, checkOut: addDays(plan.today, 1) };
+  const holdId = await holdAnyRoom(page.request, tonight, runIndex(locale, testInfo), locale);
+  try {
+    await page.goto(`/${locale}/book/${holdId}`);
+    await expect(page.getByTestId("review-checkIn")).toContainText(formatHotelDate(plan.today, locale));
+    // The free window ends 14 days before check-in: tonight it has long ended.
+    await expectFreeCancellation(page, holdId, locale, "ended");
+    await expect(page.getByTestId("summary-cancellation")).toHaveText(
+      text(locale, "booking", "summary.cancellationFee"),
+    );
+    await fillGuest(page, locale);
+    await chooseMethod(page, "card");
+    await pay(page, testInfo);
+    await expectConfirmation(page, locale);
+    await expect(page.getByTestId("confirmation")).toContainText(formatHotelDate(plan.today, locale));
+    expect(errors).toEqual([]);
+  } finally {
+    await cancelBookingsOf(holdId);
+  }
+});
+
+test("the leap stay, 27 February to 1 March across the 29th: three nights", async ({ page }, testInfo) => {
+  const locale = ownLocale(testInfo, "zh-CN", "en");
+  const leap = plan.leapDay as IsoDate;
+  // Its free cancellation must still be open: until 14 days before check-in.
+  test.skip(!plan.leapDay || addDays(leap, -17) < plan.today, "needs a leap day more than 17 days ahead");
+  const errors = await watchForErrors(page);
+  expect(plan.leapStay).toEqual({ checkIn: addDays(leap, -2), checkOut: addDays(leap, 1) });
+  const stay = plan.leapStay as Stay;
+  const holdId = await holdAnyRoom(page.request, stay, runIndex(locale, testInfo), locale);
+  try {
+    await page.goto(`/${locale}/book/${holdId}`);
+    await expect(page.getByTestId("review-checkIn")).toContainText(formatHotelDate(stay.checkIn, locale));
+    await expect(page.getByTestId("review-checkOut")).toContainText(formatHotelDate(stay.checkOut, locale));
+    await expectFreeCancellation(page, holdId, locale, "until");
+    await expect(page.getByTestId("summary-cancellation")).toHaveText(text(locale, "booking", "summary.refundable"));
+    await fillGuest(page, locale);
+    await chooseMethod(page, "card");
+    await pay(page, testInfo);
+    await expectConfirmation(page, locale);
+    const [booking] = await bookingsOfHold(holdId);
+    expect(booking?.nights).toBe(3);
+    expect(booking?.quote.lines.filter((line) => line.kind === "room_night").map((line) => line.date)).toEqual([
+      addDays(leap, -2),
+      addDays(leap, -1),
+      leap,
+    ]);
+    expect(errors).toEqual([]);
+  } finally {
+    await cancelBookingsOf(holdId);
+  }
+});
 
 test("a pending booking's page and answers name no guest to a browser without its hold", async ({
   request,
   browser,
 }, testInfo) => {
-  const holdId = await holdAnyRoom(request, openStay("payments", 1, testInfo), 0, "ja");
+  const holdId = await holdAnyRoom(request, openStay("payments", 7, testInfo), 0, "ja");
   try {
     const placed = await placeBooking(request, { holdId, locale: "ja", method: "alipay" });
     expect(placed.outcome).toBe("action_required");

@@ -61,7 +61,7 @@ describe("SearchForm", () => {
     ]);
   };
 
-  it("leaves the tier field out on a property page, passing the URL's tier on", () => {
+  it("leaves the tier field out without a ladder (the home page), passing the URL's tier on", () => {
     const html = render("en", {
       action: "/stays/araha-stay",
       defaults: { ...DEFAULT_STAY_QUERY, tier: tiers[1]?.id ?? null },
@@ -70,6 +70,30 @@ describe("SearchForm", () => {
     expect(html).toContain(`<input type="hidden" name="tier" value="${tiers[1]?.id}"/>`);
     expect(html).toContain('action="/en/stays/araha-stay"');
     expect(render("en", { tiers: tiers.slice(0, 1) })).not.toContain('id="t-tier"');
+  });
+
+  it("posts to its page's part named by hash, also without JavaScript", () => {
+    expect(render("en", { action: "/stays/araha-stay", hash: "rooms" })).toContain(
+      'action="/en/stays/araha-stay#rooms"',
+    );
+    // Until a streamed target resolves (and without JavaScript), the form posts to its action.
+    const target = new Promise<never>(() => {});
+    expect(render("ja", { action: "/search", target })).toContain('action="/ja/search"');
+  });
+
+  it("gives each field shown its own column from lg up, and the button its own when inside", () => {
+    const columns = (html: string) => html.match(/--search-columns:([^;"]*)/)?.[1];
+    expect(columns(render("en", { submit: "outside" }))).toBe("minmax(0,2.8fr) minmax(0,0.7fr) minmax(0,0.7fr)");
+    expect(columns(render("en", { tiers }))).toBe(
+      "minmax(0,2.8fr) minmax(0,0.7fr) minmax(0,0.7fr) minmax(0,1.3fr) auto",
+    );
+    const regions = [
+      { code: "okinawa", name: "Okinawa Island" },
+      { code: "miyako", name: "Miyako Islands" },
+    ];
+    expect(columns(render("en", { tiers, regions }))).toBe(
+      "minmax(0,1.4fr) minmax(0,2.8fr) minmax(0,0.7fr) minmax(0,0.7fr) minmax(0,1.3fr) auto",
+    );
   });
 
   it("offers the building's tiers by their own names, top first, each with its id", () => {

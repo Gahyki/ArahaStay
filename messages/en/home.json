@@ -9,7 +9,8 @@
     "checkAvailability": "Check availability"
   },
   "socialProof": {
-    "across": "Across our {count, plural, one {# apartment} other {# apartments}}",
+    "across": "Across our {count, plural, one {# building} other {# buildings}}",
+    "single": "From guests who stayed at {name}",
     "quotesLabel": "What guests say"
   },
   "perks": {
@@ -35,7 +36,10 @@
   "stays": {
     "title": "Our apartments",
     "intro": "Whole apartments with a kitchen, a washer and a dryer, and room for everyone, a short drive from the sea.",
-    "see": "See rooms and prices"
+    "see": "See rooms and prices",
+    "roomsTitle": "Our rooms",
+    "roomsIntro": "Each one is a whole apartment with a full kitchen, a washer and a dryer, with room for the whole group.",
+    "roomsSee": "See prices and book"
   },
   "location": {
     "title": "Live like a local",

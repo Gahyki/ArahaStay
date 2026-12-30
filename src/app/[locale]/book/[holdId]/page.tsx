@@ -7,7 +7,7 @@ import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BookingFlow } from "@/components/booking/BookingFlow";
 import { freeCancellation } from "@/components/booking/cancellation";
-import { roomsHrefFor, searchHrefFor } from "@/components/booking/links";
+import { roomsHrefFor, searchHrefFor, searchPathOf } from "@/components/booking/links";
 import { readMockPayment } from "@/components/booking/mock-payment";
 import { defaultPhoneCountry, phoneCountries } from "@/components/booking/phone-countries";
 import { ReviewPanel } from "@/components/booking/ReviewPanel";
@@ -18,11 +18,13 @@ import { Container } from "@/components/ui/Container";
 import { sendsEmail } from "@/email/transport";
 import { redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
+import { searchTarget } from "@/lib/site-mode";
 import { firstParam } from "@/lib/stay-query";
 import { pendingAnswer } from "@/server/booking-answers";
 import { HOLD_COOKIE, readHoldIds } from "@/server/hold-cookie";
 import { hotel } from "@/server/hotel";
 import { findBooking, findBookingOfHold, findHold } from "@/server/load";
+import { siteMode } from "@/server/site-mode";
 import { UsedPanel } from "../_lib/panels";
 import { holdPageState } from "../_lib/state";
 
@@ -46,15 +48,17 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
   // rooms, then Book again), it goes on with the hold's booking.
   const owned = readHoldIds((await cookies()).get(HOLD_COOKIE)?.value).includes(holdId);
   const named = firstParam(query.booking);
-  const [hold, booking] = await Promise.all([
+  const [hold, booking, mode] = await Promise.all([
     findHold(hotel, holdId),
     owned ? (named ? findBooking(hotel, named) : findBookingOfHold(hotel, holdId)) : null,
+    siteMode(),
   ]);
   const now = hotel.clock.now();
   const state = holdPageState(hold, booking, now, owned);
   if (state.kind === "confirmed") redirect({ href: `/book/confirmation/${state.bookingId}`, locale });
 
-  const searchAgainHref = hold ? searchHrefFor(hold) : "/search";
+  const target = searchTarget(mode);
+  const searchAgainHref = hold ? searchHrefFor(hold, target) : searchPathOf(target);
   const roomsHref = hold ? roomsHrefFor(hold.property.slug, hold) : null;
   const header = (
     <>
@@ -118,6 +122,7 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
             <ReviewPanel hold={hold} locale={locale} policyText={renderPolicyText(hold.policy, locale)} free={free} />
           }
           searchAgainHref={searchAgainHref}
+          searchTarget={target}
           roomsHref={roomsHref}
           initialAnswer={
             state.bookingId && booking ? pendingAnswer(booking, hotel.settings.maxPaymentDeclines) : undefined

@@ -8,7 +8,7 @@ export const SLUGS = {
 } as const;
 
 export const LAST_ROOM_LANES = 10;
-export const OPEN_LANES = 64;
+export const OPEN_LANES = 192;
 const E2E_FROM_DAY = 100;
 const BUSY_FROM_DAY = 1;
 const BUSY_NIGHTS = 4;

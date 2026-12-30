@@ -1,7 +1,7 @@
 import { request as http } from "node:http";
 import { request as newRequest } from "@playwright/test";
 import { holdRoom, placeBooking } from "../support/api";
-import { openStay, SLUGS } from "../support/plan";
+import { openStay } from "../support/plan";
 import { adminBaseURL } from "../support/servers";
 import { expect, test } from "../support/test";
 
@@ -74,7 +74,7 @@ test.describe("on the local admin server", () => {
 
 test("a Server Action replayed against a server without the opt-in changes nothing", async ({ request }, testInfo) => {
   const admin = await newRequest.newContext({ baseURL: adminBaseURL });
-  const { holdId } = await holdRoom(admin, { slug: SLUGS.arahaBeach, stay: openStay("admin", 2, testInfo) });
+  const { holdId } = await holdRoom(admin, { stay: openStay("admin", 2, testInfo) });
   const { booking } = await placeBooking(admin, { holdId, locale: "en", method: "card" });
   const page = `/en/admin/bookings/${booking.id}/cancel`;
   // The cancel form's action id, from the admin server (both servers run the same build).

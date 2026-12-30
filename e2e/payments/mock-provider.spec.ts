@@ -7,20 +7,20 @@ import { providers } from "../../src/payments/router";
 import { actionLink, holdRoom, payAgain, placeBooking } from "../support/api";
 import { watchForErrors } from "../support/errors";
 import { waitForEmail } from "../support/mail";
-import { openStay, SLUGS } from "../support/plan";
+import { openStay } from "../support/plan";
 import { expect, test } from "../support/test";
 
 // The stand-in provider page in each language: Cancel, then Approve on a second attempt, and the confirmation
 // email in the booking's language. The site's return page is the booking flow's; here the test plays its part
 // (forward the provider's query to POST /bookings/:id/payment), so this spec depends only on that contract.
 
-// One open night per project; each case books its own room type, so the cases run in parallel.
-const CASES: Array<[Locale, PaymentMethod, { slug: string; offer: number }]> = [
-  ["en", "card", { slug: SLUGS.miyakojima, offer: 0 }],
-  ["zh-CN", "alipay", { slug: SLUGS.miyakojima, offer: 1 }],
-  ["zh-TW", "wechat_pay", { slug: SLUGS.miyakojima, offer: 2 }],
-  ["ja", "card", { slug: SLUGS.arahaBeach, offer: 0 }],
-  ["ko", "kakao_pay", { slug: SLUGS.arahaBeach, offer: 1 }],
+// Each case has an open night of its own per project (payments 0 to 4), so the cases run in parallel.
+const CASES: Array<[Locale, PaymentMethod]> = [
+  ["en", "card"],
+  ["zh-CN", "alipay"],
+  ["zh-TW", "wechat_pay"],
+  ["ja", "card"],
+  ["ko", "kakao_pay"],
 ];
 
 const subject = (locale: Locale) =>
@@ -48,7 +48,7 @@ async function decide(page: Page, isMobile: boolean, label: string): Promise<Rec
   return Object.fromEntries((returned as URL).searchParams);
 }
 
-for (const [locale, method, room] of CASES) {
+for (const [night, [locale, method]] of CASES.entries()) {
   test(`${locale}: the ${method} page cancels and approves; the confirmation email is in ${locale}`, async ({
     page,
     request,
@@ -60,7 +60,7 @@ for (const [locale, method, room] of CASES) {
     await page.context().addCookies([{ name: "NEXT_LOCALE", value: locale, url: baseURL ?? "" }]);
     const t = mockStrings[locale];
     const force = method === "card" ? ("action" as const) : undefined;
-    const { holdId } = await holdRoom(request, { ...room, stay: openStay("payments", 0, testInfo) });
+    const { holdId } = await holdRoom(request, { stay: openStay("payments", night, testInfo) });
     const first = await placeBooking(request, { holdId, locale, method, force });
     expect(first.outcome).toBe("action_required");
     const bookingId = first.booking.id;
@@ -100,8 +100,8 @@ for (const [locale, method, room] of CASES) {
 }
 
 test("an altered provider link is refused with the 404 page", async ({ page, request }, testInfo) => {
-  const stay = openStay("payments", 0, testInfo);
-  const { holdId } = await holdRoom(request, { slug: SLUGS.arahaBeach, offer: 2, stay });
+  const stay = openStay("payments", 5, testInfo);
+  const { holdId } = await holdRoom(request, { stay });
   const link = actionLink(await placeBooking(request, { holdId, locale: "en", method: "alipay" }));
   const altered = link.replace(/amount=\d+/, "amount=1");
   const response = await page.goto(altered);
@@ -114,8 +114,8 @@ test("a browser without the hold gets no provider page, and a return it makes up
   playwright,
   baseURL,
 }, testInfo) => {
-  const stay = openStay("payments", 0, testInfo);
-  const { holdId } = await holdRoom(request, { slug: SLUGS.americanVillage, stay });
+  const stay = openStay("payments", 6, testInfo);
+  const { holdId } = await holdRoom(request, { stay });
   const open = await placeBooking(request, { holdId, locale: "en", method: "kakao_pay" });
   const bookingId = open.booking.id;
   const session = new URL(actionLink(open), "http://site.invalid").searchParams.get("session") ?? "";

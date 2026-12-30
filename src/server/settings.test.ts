@@ -8,11 +8,12 @@ const placeholder = readFileSync(".env.example", "utf8").match(/^HOTEL_CLIENT_KE
 
 describe("hotelSettings", () => {
   it("turns the per-client hold cap off locally", () => {
-    expect(hotelSettings({})).toEqual({ clientIpHeader: null, clientKeySecret: null });
+    expect(hotelSettings({})).toEqual({ scarcityThreshold: 1, clientIpHeader: null, clientKeySecret: null });
   });
 
   it("reads the client IP from the header Vercel sets, keyed by the secret", () => {
     expect(hotelSettings({ VERCEL: "1", HOTEL_CLIENT_KEY_SECRET: secret })).toEqual({
+      scarcityThreshold: 1,
       clientIpHeader: "x-real-ip",
       clientKeySecret: secret,
     });
@@ -30,6 +31,7 @@ describe("hotelSettings", () => {
     const db = createHotelDb({ url: undefined });
     const deps = createHotelDeps({ db, settings: hotelSettings({ VERCEL: "1", HOTEL_CLIENT_KEY_SECRET: secret }) });
     expect(deps.settings.clientIpHeader).toBe("x-real-ip");
+    expect(deps.settings.scarcityThreshold).toBe(1);
   });
 
   it("shortens holds only with a whole number of minutes from 1 to 60", () => {

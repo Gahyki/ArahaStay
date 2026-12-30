@@ -3,7 +3,7 @@ import { addDays } from "@gahyki/thehotel/dates";
 import type { Page } from "@playwright/test";
 import { pickDay, showMonth } from "../search/support";
 import { text } from "../support/messages";
-import { LOCALES, plan } from "../support/plan";
+import { BUILDING, LOCALES, plan } from "../support/plan";
 import { expect, test } from "../support/test";
 import { serveTiles } from "../support/tiles";
 
@@ -18,7 +18,7 @@ for (const locale of LOCALES) {
       await expect(calendarOf(page)).toBeVisible();
     });
 
-    test("29 February is selectable, the February before has none, and the stay searches with those dates", async ({
+    test("29 February is selectable, the February before has none, and the stay opens the rooms for those dates", async ({
       page,
     }) => {
       const leap = plan.leapDay;
@@ -49,8 +49,10 @@ for (const locale of LOCALES) {
       await expect(trigger).toContainText(formatHotelDate(leap as IsoDate, locale));
       await expect(trigger).toContainText(formatHotelDate(checkOut, locale));
       await page.getByRole("button", { name: text(locale, "home", "hero.checkAvailability"), exact: true }).click();
-      await expect(page).toHaveURL(`/${locale}/search?checkIn=${leap}&checkOut=${checkOut}&guests=2&rooms=1`);
-      await expect(page.locator("[data-result]").first()).toBeVisible();
+      await expect(page).toHaveURL(
+        `/${locale}/stays/${BUILDING}?checkIn=${leap}&checkOut=${checkOut}&guests=2&rooms=1#rooms`,
+      );
+      await expect(page.locator("[data-rate-plan]").first()).toBeVisible();
     });
   });
 }

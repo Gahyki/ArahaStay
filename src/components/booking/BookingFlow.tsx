@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { MobileBottomBar } from "@/components/ui/MobileBottomBar";
 import { Price } from "@/components/ui/Price";
 import { useRouter } from "@/i18n/navigation";
+import type { SearchTarget } from "@/lib/site-mode";
 import { type ApiAnswer, type BookingRequest, sendBookingRequest, type WireBooking } from "./booking-api";
 import { ChangeRoomButton } from "./ChangeRoomButton";
 import { deviceNow, offsetFor } from "./countdown";
@@ -58,6 +59,8 @@ type Props = {
   summary?: ReactNode;
   review?: ReactNode;
   searchAgainHref: string;
+  /** Where Search again leads for a booking learned here (searchTarget). */
+  searchTarget: SearchTarget;
   /** Step 2 for this stay, or null when unknown. */
   roomsHref: string | null;
   /** Sent once on mount (the wallet return page forwards the provider's query this way). */
@@ -122,7 +125,7 @@ export function BookingFlow(props: Props) {
         setHoldId(booking.holdId);
       }
       setTotal(booking.quote.totalYen);
-      setSearchHref(searchHrefFor(booking));
+      setSearchHref(searchHrefFor(booking, props.searchTarget));
       // A reload or Back then opens this booking's payment step, not an empty form whose changes would be ignored.
       const url = new URL(window.location.href);
       if (onHoldPage && url.searchParams.get("booking") !== booking.id) {
@@ -130,7 +133,7 @@ export function BookingFlow(props: Props) {
         window.history.replaceState(window.history.state, "", url);
       }
     },
-    [onHoldPage],
+    [onHoldPage, props.searchTarget],
   );
 
   /** `focus`: move focus to the screen's heading (not for a poll that brings the same screen again). */

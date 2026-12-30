@@ -3,17 +3,20 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { pickQuotes } from "@/components/reviews/quotes";
 import { RatingBadge } from "@/components/reviews/RatingBadge";
 import { ReviewQuote } from "@/components/reviews/ReviewQuote";
+import { siteModeOf } from "@/lib/site-mode";
 import { homeProperties, topReviews } from "./data";
 
 const QUOTES = 3;
 
-// Under the hero: the rating of every property together and three guest quotes, all from stored reviews.
+// Under the hero: the rating (of every building together, when there are more) and three guest quotes, all from
+// stored reviews.
 export async function SocialProof() {
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations("home.socialProof");
   const [listing, reviews] = await Promise.all([homeProperties(), topReviews()]);
   if (!listing) return null;
   const { rating, properties } = listing;
+  const single = siteModeOf(properties).kind === "single" ? properties[0] : undefined;
   const quotes = pickQuotes(reviews ?? [], locale, QUOTES);
   if (!rating && quotes.length === 0) return null;
   return (
@@ -21,7 +24,9 @@ export async function SocialProof() {
       {rating && (
         <div className="flex shrink-0 flex-col gap-1 lg:w-56">
           <RatingBadge rating={rating} size="lg" />
-          <p className="text-sm text-ink-600">{t("across", { count: properties.length })}</p>
+          <p className="text-sm text-ink-600">
+            {single ? t("single", { name: localize(single.name, locale) }) : t("across", { count: properties.length })}
+          </p>
         </div>
       )}
       {quotes.length > 0 && (
@@ -34,7 +39,7 @@ export async function SocialProof() {
               key={review.id}
               className="w-[85%] shrink-0 snap-start rounded-2xl border border-sand-200 bg-white p-4 shadow-soft sm:w-auto"
             >
-              <ReviewQuote review={review} context={localize(review.propertyName, locale)} short />
+              <ReviewQuote review={review} context={single ? undefined : localize(review.propertyName, locale)} short />
             </li>
           ))}
         </ul>

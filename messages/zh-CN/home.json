@@ -9,7 +9,8 @@
     "checkAvailability": "查看空房"
   },
   "socialProof": {
-    "across": "{count}处公寓的综合评分",
+    "across": "{count}栋公寓楼的综合评分",
+    "single": "入住{name}的客人的评分",
     "quotesLabel": "住客评价"
   },
   "perks": {
@@ -35,7 +36,10 @@
   "stays": {
     "title": "我们的公寓",
     "intro": "整套公寓，配有厨房、洗衣机和烘干机，一大家子也住得宽敞，开车很快就到海边。",
-    "see": "查看房型和价格"
+    "see": "查看房型和价格",
+    "roomsTitle": "我们的房型",
+    "roomsIntro": "每间都是整套公寓，配有全套厨房、洗衣机和烘干机，一大家人也住得宽敞。",
+    "roomsSee": "查看价格并预订"
   },
   "location": {
     "title": "像当地人一样生活",

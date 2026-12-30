@@ -41,6 +41,8 @@
     "soldOutAllHint": "Try other dates: even a day earlier or later can open up rooms.",
     "tooSmallAll": "Not enough beds for your group",
     "tooSmallAllHint": "Add a room to split your group, or change the number of guests.",
+    "tierFilter": "Showing {tier} and better.",
+    "showAll": "Show every room",
     "topTier": "{tier} · Top tier",
     "sleeps": "Up to {count, plural, one {# guest} other {# guests}}",
     "beds": {

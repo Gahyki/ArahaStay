@@ -17,9 +17,11 @@ import { Container } from "@/components/ui/Container";
 import { Price } from "@/components/ui/Price";
 import { sendsEmail } from "@/email/transport";
 import { routing } from "@/i18n/routing";
+import { searchTarget } from "@/lib/site-mode";
 import { HOLD_COOKIE, readHoldIds } from "@/server/hold-cookie";
 import { hotel } from "@/server/hotel";
 import { findBooking, findHold } from "@/server/load";
+import { siteMode } from "@/server/site-mode";
 import { CheckEmailPanel, HomeBar } from "../../_lib/panels";
 
 export async function generateMetadata({
@@ -58,7 +60,9 @@ export default async function ConfirmationPage({ params }: PageProps<"/[locale]/
         level={1}
         title={t("confirmation.cancelledTitle")}
         testId="confirmation-cancelled"
-        actions={<ButtonLink href={searchHrefFor(view)}>{t("screens.searchAgain")}</ButtonLink>}
+        actions={
+          <ButtonLink href={searchHrefFor(view, searchTarget(await siteMode()))}>{t("screens.searchAgain")}</ButtonLink>
+        }
       >
         <p>{t(`screens.failed.reasons.${reason}`)}</p>
       </Notice>,

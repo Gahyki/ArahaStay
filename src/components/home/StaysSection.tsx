@@ -2,14 +2,19 @@ import { getTranslations } from "next-intl/server";
 import { searchHref } from "@/components/search/query";
 import { StayCard } from "@/components/search/StayCard";
 import { Container } from "@/components/ui/Container";
+import { siteModeOf } from "@/lib/site-mode";
 import { withOwnCover } from "@/lib/site-photos";
 import type { StayQuery } from "@/lib/stay-query";
+import { BuildingRooms } from "./BuildingRooms";
 import { homeProperties } from "./data";
 
+// Two or more buildings: one card each. One: its rooms, each leading to its card on the building's page.
 export async function StaysSection({ query }: { query: StayQuery }) {
   const t = await getTranslations("home.stays");
   const properties = (await homeProperties())?.properties ?? [];
   if (properties.length === 0) return null;
+  const mode = siteModeOf(properties);
+  if (mode.kind === "single") return <BuildingRooms slug={mode.slug} query={query} />;
   return (
     <section aria-labelledby="stays-title" className="border-y border-sand-200 bg-sand-100 py-12 md:py-16">
       <Container>

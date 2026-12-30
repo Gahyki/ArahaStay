@@ -207,7 +207,7 @@ The demo deployment takes no money, sends no email and gives staff no way in. A 
 - **Payments**: every request uses the mock adapters in `src/payments/` (the card step says the demo charges nothing). Connect a real provider at each `// TODO: integrate real <provider> call`, so bookings are paid before they are confirmed.
 - **Email**: connect a mail provider at the `// TODO: integrate real email provider` in `src/email/transport.ts`, and set `MAIL_TRANSPORT` to it.
 - **Staff access**: admin is closed on every deployment (`src/lib/admin-access/guard.ts`) until real sign-in sits behind `adminGuard`. Until then nobody can cancel, check in or mark a no-show for a production booking. Running local admin against the production database would need the owner's connection string on a staff machine; this guide does not support that.
-- **Content**: the real properties (the seed's tiers and beds are not the building's real units), verified reviews in place of the SAMPLE ones, the property's own photos in every slot ([README, Photos](../README.md#photos)), and a custom domain (see Mainland China below).
+- **Content**: the building's real prices and availability (the seed's are demo values from its site's starting prices), its room sizes (not published; the seed stores 1 m² and the site shows none), verified reviews in place of the SAMPLE ones, the property's own photos in every slot ([README, Photos](../README.md#photos)), and a custom domain (see Mainland China below).
 
 ## Security notes
 

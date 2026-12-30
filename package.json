@@ -21,6 +21,7 @@
     "test": "vitest run",
     "test:db": "node -e \"if (!process.env.TEST_DATABASE_URL) { console.error('Set TEST_DATABASE_URL to a migrated template database (README, Checks)'); process.exit(1); }\" && vitest run db.test",
     "test:e2e": "playwright test",
+    "seed:e2e-multi": "node --env-file-if-exists=.env e2e/multi/seed.ts",
     "check:leaks": "bash scripts/check-no-leaks.sh .",
     "test:leaks": "bash scripts/check-no-leaks.test.sh"
   },

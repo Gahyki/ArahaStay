@@ -1,28 +1,27 @@
 import { type HotelError, isHotelError, type Stay } from "@gahyki/thehotel";
 import { errorMessage, formatHotelDate, localize } from "@gahyki/thehotel/client";
 import { nightsBetween } from "@gahyki/thehotel/dates";
-import {
-  getPropertyDetail,
-  listProperties,
-  type PropertySummary,
-  type SearchResult,
-  searchProperties,
-} from "@gahyki/thehotel/search";
+import { getPropertyDetail, type PropertySummary, type SearchResult, searchProperties } from "@gahyki/thehotel/search";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 import { StepIndicator } from "@/components/booking/StepIndicator";
 import { searchBounds } from "@/components/search/bounds";
 import { readSearch, type SearchIssue, searchHref } from "@/components/search/query";
 import { ResultCard, UnavailableResult } from "@/components/search/ResultCard";
 import { resultCard, unavailableCards } from "@/components/search/results";
 import { SearchForm } from "@/components/search/SearchForm";
+import { SearchSkeleton } from "@/components/search/SearchSkeleton";
 import { StayCard } from "@/components/search/StayCard";
 import { tierChoices } from "@/components/search/tiers";
 import { Container } from "@/components/ui/Container";
+import { redirect } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
+import { buildingSearchHref } from "@/lib/site-mode";
 import { withOwnCover } from "@/lib/site-photos";
 import { occupancyOf, param, readStayQuery, type StayQuery } from "@/lib/stay-query";
 import { hotel } from "@/server/hotel";
+import { listing as propertyListing, siteMode } from "@/server/site-mode";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("search.meta");
@@ -36,9 +35,24 @@ type Outcome =
   | { kind: "results"; result: SearchResult }
   | { kind: "error"; message: string };
 
+type Params = Awaited<PageProps<"/[locale]/search">["searchParams"]>;
+
 export default async function SearchPage({ searchParams }: PageProps<"/[locale]/search">) {
   const params = await searchParams;
   const locale = (await getLocale()) as Locale;
+  // One building: its page is the search (dates and rooms in one place), so nothing here would add to it. Decided
+  // before anything is sent, so the answer is a 307: a loading.tsx here would stream first and redirect in the browser.
+  const mode = await siteMode();
+  if (mode.kind === "single") redirect({ href: buildingSearchHref(mode.slug, params), locale });
+  // Keyed by the query, so every new search shows the skeleton at once, as the button press must answer.
+  return (
+    <Suspense key={JSON.stringify(params)} fallback={<SearchSkeleton />}>
+      <SearchContent params={params} locale={locale} />
+    </Suspense>
+  );
+}
+
+async function SearchContent({ params, locale }: { params: Params; locale: Locale }) {
   const t = await getTranslations("search");
   const now = hotel.clock.now();
   const bounds = searchBounds(now, hotel.settings);
@@ -46,7 +60,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/[locale]/
   // The stay needs no database to check, so the search runs beside the listing (regions, fallback cards).
   const stay = readStayQuery(params, { now, settings: hotel.settings });
   const [{ listing, tiers }, searched] = await Promise.all([
-    listProperties(hotel).then(async (listing) => {
+    propertyListing().then(async (listing) => {
       // The tier field offers the first building's own ladder; TheHotel matches other buildings by class.
       const first = listing.properties[0];
       return { listing, tiers: first ? (await getPropertyDetail(hotel, { id: first.id })).tiers : [] };

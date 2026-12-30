@@ -1,6 +1,6 @@
 import { watchForErrors } from "./support/errors";
 import { messages } from "./support/messages";
-import { LOCALES, openStay, SLUGS } from "./support/plan";
+import { BUILDING, LOCALES, openStay } from "./support/plan";
 import { expect, test } from "./support/test";
 
 // The Noto CJK family each locale must name first, and the other regions' it must not name, so Han renders in its own regional forms.
@@ -12,12 +12,13 @@ const regionalFamily: Record<string, string | undefined> = {
 };
 
 for (const locale of LOCALES) {
-  // The home page, then search results and a property page, whose names and descriptions come from the database.
+  // The home page, then the building's page with and without dates, whose names and descriptions come from the
+  // database.
   test(`${locale} renders its own text with no broken characters`, async ({ page }, testInfo) => {
     const errors = await watchForErrors(page);
     const stay = openStay("stays", 2, testInfo);
     const dates = `checkIn=${stay.checkIn}&checkOut=${stay.checkOut}`;
-    for (const path of [`/${locale}`, `/${locale}/search?${dates}`, `/${locale}/stays/${SLUGS.arahaBeach}?${dates}`]) {
+    for (const path of [`/${locale}`, `/${locale}/stays/${BUILDING}?${dates}`, `/${locale}/stays/${BUILDING}`]) {
       await page.goto(path);
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
       await expect(page.locator("footer")).toContainText(messages(locale, "common").footer.pricesNote);

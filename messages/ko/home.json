@@ -9,7 +9,8 @@
     "checkAvailability": "빈방 확인"
   },
   "socialProof": {
-    "across": "숙소 {count}곳 종합 평점",
+    "across": "건물 {count}곳 종합 평점",
+    "single": "{name}에 머문 투숙객의 평점",
     "quotesLabel": "투숙객 후기"
   },
   "perks": {
@@ -35,7 +36,10 @@
   "stays": {
     "title": "숙소 둘러보기",
     "intro": "주방과 세탁기, 건조기를 갖춘 아파트 전체를 사용하며, 온 가족이 넉넉하게 머물 수 있습니다. 바다까지는 차로 금방입니다.",
-    "see": "객실 및 요금 보기"
+    "see": "객실 및 요금 보기",
+    "roomsTitle": "객실 안내",
+    "roomsIntro": "모든 객실은 풀 키친과 세탁기, 건조기를 갖춘 아파트 한 채로, 일행 모두가 넉넉하게 머물 수 있습니다.",
+    "roomsSee": "요금 보고 예약하기"
   },
   "location": {
     "title": "현지인처럼 머물기",

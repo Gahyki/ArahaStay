@@ -41,6 +41,8 @@
     "soldOutAllHint": "日程を1日ずらすだけで空室が見つかることもあります。別の日程をお試しください。",
     "tooSmallAll": "ご人数に合うお部屋がありません",
     "tooSmallAllHint": "お部屋の数を増やして分かれてご宿泊いただくか、ご人数を変更してください。",
+    "tierFilter": "{tier}以上の客室を表示しています。",
+    "showAll": "すべての客室を表示",
     "topTier": "{tier}・最上級",
     "sleeps": "定員{count}名",
     "beds": {

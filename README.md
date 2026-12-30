@@ -1,6 +1,8 @@
 # Araha Stay
 
-The direct-booking site for Araha Stay: spacious apartment stays in Okinawa for guests from Japan, China, Taiwan, Korea and beyond. Guests search by region, dates, guests, rooms and minimum room tier, pick a room (Double King is always the top tier), and book in three steps with a mocked card, Alipay, WeChat Pay or Kakao Pay payment, in English, Simplified Chinese, Traditional Chinese, Japanese or Korean. Prices are in yen with tax included.
+The direct-booking site for Araha Stay: spacious apartment stays in Okinawa for guests from Japan, China, Taiwan, Korea and beyond. Guests search by region, dates, guests, rooms and minimum room tier, pick a room (Double King is always the top tier), and book in three steps with a mocked card, Alipay, WeChat Pay or Kakao Pay payment, in Japanese, English, Simplified Chinese, Traditional Chinese or Korean. Prices are in yen with tax included.
+
+Japanese is the default: `/` opens in Japanese unless the browser asks for a language the site has. A browser set to Chinese, Korean or English starts in its own language (Hong Kong and Traditional Chinese browsers in Traditional Chinese), and the language switcher's choice is kept for the next visit and beats the browser's.
 
 Next.js 16 (App Router), TypeScript, Tailwind CSS 4, next-intl 4, Postgres through Prisma 8. Bookings, rooms, prices, cancellation rules and guest profiles come from the [TheHotel](https://github.com/Gahyki/TheHotel) library, pinned to a commit in `package.json`.
 
@@ -24,7 +26,7 @@ docker run --rm -d --name arahastay-pg -e POSTGRES_PASSWORD=<password> -p 127.0.
 # DATABASE_URL=postgres://postgres:<password>@127.0.0.1:5432/postgres
 ```
 
-Servers listen on 127.0.0.1 only; `PORT=4000 npm run dev` picks another port. `npm run build && npm run start` runs the production build. `ADMIN_LOCAL_ACCESS=1 npm run dev` also opens the staff pages at `/en/admin` (through `ssh -L`, forward the same port number: `ssh -L 3000:127.0.0.1:3000`).
+Servers listen on 127.0.0.1 only; `PORT=4000 npm run dev` picks another port. `npm run build && npm run start` runs the production build. `ADMIN_LOCAL_ACCESS=1 npm run dev` also opens the staff pages at `/ja/admin` (through `ssh -L`, forward the same port number: `ssh -L 3000:127.0.0.1:3000`).
 
 ## Environment
 

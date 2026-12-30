@@ -6,23 +6,57 @@ function request(path: string, headers: Record<string, string> = {}) {
   return new NextRequest(`http://127.0.0.1${path}`, { headers });
 }
 
+const target = (response: Response) => {
+  const location = new URL(response.headers.get("location") ?? "");
+  return `${location.pathname}${location.search}`;
+};
+
 describe("first visit", () => {
   it.each([
     ["zh-TW,zh;q=0.9", "/zh-TW"],
+    ["zh-TW", "/zh-TW"],
     ["zh-HK", "/zh-TW"],
+    ["zh-Hant", "/zh-TW"],
     ["zh-CN", "/zh-CN"],
     ["zh", "/zh-CN"],
     ["ja-JP", "/ja"],
+    ["ko", "/ko"],
     ["ko-KR,ko;q=0.9,en;q=0.5", "/ko"],
-    ["fr-FR", "/en"],
-  ])("Accept-Language %s goes to %s", (acceptLanguage, target) => {
-    const response = proxy(request("/", { "accept-language": acceptLanguage }));
-    expect(new URL(response.headers.get("location") ?? "").pathname).toBe(target);
+    ["en-US,en;q=0.9", "/en"],
+    ["fr-FR,en;q=0.5", "/en"],
+    ["fr", "/ja"],
+    ["fr-FR,de;q=0.8", "/ja"],
+    ["*", "/ja"],
+  ])("Accept-Language %s goes to %s", (acceptLanguage, expected) => {
+    expect(target(proxy(request("/", { "accept-language": acceptLanguage })))).toBe(expected);
   });
 
-  it("a saved choice beats Accept-Language", () => {
-    const response = proxy(request("/", { "accept-language": "ko", cookie: "NEXT_LOCALE=ja" }));
-    expect(new URL(response.headers.get("location") ?? "").pathname).toBe("/ja");
+  it("goes to Japanese without Accept-Language", () => {
+    expect(target(proxy(request("/")))).toBe("/ja");
+  });
+
+  it("sends an unprefixed path to the same page in Japanese, query kept", () => {
+    const path = "/search?checkIn=2028-02-28&checkOut=2028-03-01";
+    expect(target(proxy(request(path)))).toBe(`/ja${path}`);
+    expect(target(proxy(request(path, { "accept-language": "fr" })))).toBe(`/ja${path}`);
+    expect(target(proxy(request(path, { "accept-language": "ko" })))).toBe(`/ko${path}`);
+  });
+});
+
+describe("a saved choice", () => {
+  it.each([
+    ["ko", "NEXT_LOCALE=ja", "/ja"],
+    ["ko", "NEXT_LOCALE=en", "/en"],
+    [null, "NEXT_LOCALE=zh-TW", "/zh-TW"],
+    ["fr", "NEXT_LOCALE=ko", "/ko"],
+  ])("beats Accept-Language %s (%s goes to %s)", (acceptLanguage, cookie, expected) => {
+    const headers: Record<string, string> = acceptLanguage ? { "accept-language": acceptLanguage, cookie } : { cookie };
+    expect(target(proxy(request("/", headers)))).toBe(expected);
+  });
+
+  it("that the site does not have is ignored", () => {
+    expect(target(proxy(request("/", { cookie: "NEXT_LOCALE=fr" })))).toBe("/ja");
+    expect(target(proxy(request("/", { "accept-language": "ko", cookie: "NEXT_LOCALE=fr" })))).toBe("/ko");
   });
 });
 

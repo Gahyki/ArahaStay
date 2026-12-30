@@ -37,6 +37,14 @@ for (const locale of LOCALES) {
       // The switch applied to one payment only.
       expect(new URL(page.url()).searchParams.get("mockPayment")).toBeNull();
 
+      // A reload opens this booking's payment step where it stands: no form, whose changes the booking would ignore.
+      await page.reload();
+      expect(new URL(page.url()).searchParams.get("booking")).toBe((await bookingsOfHold(holdId))[0]?.id);
+      await expect(page.getByTestId("screen-declined")).toContainText(
+        text(locale, "screens.declineReasons.insufficient_funds"),
+      );
+      await expect(page.locator("#guest-givenName")).toHaveCount(0);
+
       await chooseMethod(page, "kakao_pay");
       await pay(page, testInfo);
       await decideAtProvider(page, "approve");
@@ -72,8 +80,13 @@ for (const locale of LOCALES) {
       const [booking] = bookings;
       expect(booking?.status).toBe("confirmed");
       expect(booking && succeeded(booking, "authorize")).toBe(1);
-      expect(booking && succeeded(booking, "capture")).toBe(1);
-      expect(booking?.payment.paidYen).toBe(booking?.quote.totalYen);
+      // The background resolver may have confirmed it and still be capturing when the page heard "confirmed".
+      await expect
+        .poll(async () => {
+          const [now] = await bookingsOfHold(holdId);
+          return now && [succeeded(now, "capture"), now.payment.paidYen];
+        })
+        .toEqual([1, booking?.quote.totalYen]);
       expect(errors).toEqual([]);
     });
 
@@ -81,6 +94,8 @@ for (const locale of LOCALES) {
       const errors = watchErrors(page, true);
       const holdId = await holdRoom(page, lane("aborted"), runIndex(locale, testInfo), locale);
       await page.goto(`/${locale}/book/${holdId}`);
+      const changeRoom = page.getByRole("button", { name: text(locale, "summary.changeRoom") });
+      await expect(changeRoom).toBeVisible();
       // The server books and charges, but the answer never reaches the browser.
       await page.route(
         isPlace,
@@ -96,6 +111,8 @@ for (const locale of LOCALES) {
 
       const network = page.getByTestId("screen-network");
       await expect(network).toContainText(text(locale, "screens.network.title"));
+      // Giving the hold back now could leave a paid booking behind.
+      await expect(changeRoom).toHaveCount(0);
       await network.getByRole("button", { name: text(locale, "screens.checkAgain") }).click();
       await expectConfirmation(page, locale);
 

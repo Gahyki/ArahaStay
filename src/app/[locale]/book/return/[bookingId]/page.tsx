@@ -5,6 +5,7 @@ import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import { BookingFlow } from "@/components/booking/BookingFlow";
+import { searchHrefFor } from "@/components/booking/links";
 import { TerminalNotice } from "@/components/booking/ScreenNotice";
 import { Container } from "@/components/ui/Container";
 import { redirect } from "@/i18n/navigation";
@@ -44,17 +45,18 @@ export default async function WalletReturnPage({
   // Opened again after the query was used (a reload): show where the booking stands, to this browser only.
   if (Object.keys(providerReturn).length === 0) {
     const holdIds = readHoldIds((await cookies()).get(HOLD_COOKIE)?.value);
-    const state = returnPageState(await findBooking(hotel, bookingId), holdIds);
+    const booking = await findBooking(hotel, bookingId);
+    const state = returnPageState(booking, holdIds);
     if (state.kind === "confirmed") redirect({ href: `/book/confirmation/${state.bookingId}`, locale });
     if (state.kind === "pay") redirect({ href: `/book/${state.holdId}?booking=${state.bookingId}`, locale });
-    if (state.kind === "failed") {
+    if (state.kind === "failed" && booking) {
       return page(
         <TerminalNotice
           level={1}
           screen={{ kind: "failed", reason: state.reason }}
           holdId={null}
           locale={locale}
-          searchAgainHref="/search"
+          searchAgainHref={searchHrefFor(booking)}
           roomsHref={null}
         />,
       );

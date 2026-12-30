@@ -58,8 +58,8 @@ export function ScreenNotice({
       return (
         <Notice
           {...common}
-          icon={spinner}
-          title={t("redirect.title", { method: methodName })}
+          icon={screen.follow ? spinner : undefined}
+          title={t(screen.follow ? "redirect.title" : "redirect.resumeTitle", { method: methodName })}
           actions={
             <a href={screen.url} className={buttonClass("secondary")}>
               {t("redirect.link", { method: methodName })}
@@ -122,8 +122,13 @@ export function ScreenNotice({
       );
     case "in_progress":
       return (
-        <Notice {...common} icon={spinner} title={t("inProgress.title")} actions={rechecked && checkAgain}>
-          <p>{t("inProgress.body")}</p>
+        <Notice
+          {...common}
+          icon={rechecked ? <Hourglass aria-hidden="true" className="size-6" /> : spinner}
+          title={t("inProgress.title")}
+          actions={rechecked && checkAgain}
+        >
+          <p>{t(rechecked ? "inProgress.bodyLater" : "inProgress.body")}</p>
         </Notice>
       );
     case "network":

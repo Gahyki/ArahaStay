@@ -5,11 +5,24 @@ const origin = "https://stay.example";
 
 describe("payment action URLs", () => {
   it.each([
-    ["/ja/mock-pay/alipay?bookingId=1&locale=ja", "/ja/mock-pay/alipay?bookingId=1&locale=ja"],
-    ["https://stay.example/ko/mock-pay/kakao_pay?tid=T1#x", "/ko/mock-pay/kakao_pay?tid=T1#x"],
-    ["mock-pay/alipay", "/mock-pay/alipay"],
-  ])("follows same-site %s", (raw, path) => {
-    expect(sameSiteUrl(raw, origin)).toBe(path);
+    ["/ja/mock-pay/alipay?bookingId=1&locale=ja", "https://stay.example/ja/mock-pay/alipay?bookingId=1&locale=ja"],
+    ["https://stay.example/ko/mock-pay/kakao_pay?tid=T1#x", "https://stay.example/ko/mock-pay/kakao_pay?tid=T1#x"],
+    ["mock-pay/alipay", "https://stay.example/mock-pay/alipay"],
+  ])("follows same-site %s", (raw, url) => {
+    expect(sameSiteUrl(raw, origin)).toBe(url);
+  });
+
+  // Same-origin URLs whose path starts with "//": that path alone would name another host.
+  it.each([
+    ["https://stay.example//evil.example/pay", "https://stay.example//evil.example/pay"],
+    ["https://stay.example/\\evil.example", "https://stay.example//evil.example"],
+    ["https://stay.example/..//evil.example/x", "https://stay.example//evil.example/x"],
+    ["/..//evil.example/x", "https://stay.example//evil.example/x"],
+    ["/pay/..//evil.example/x", "https://stay.example//evil.example/x"],
+  ])("keeps %s on this site", (raw, url) => {
+    const followed = sameSiteUrl(raw, origin);
+    expect(followed).toBe(url);
+    expect(new URL(followed ?? "", "https://other.example").origin).toBe(origin);
   });
 
   it.each([

@@ -10,8 +10,9 @@ import { Card } from "@/components/ui/Card";
 import { MobileBottomBar } from "@/components/ui/MobileBottomBar";
 import { Price } from "@/components/ui/Price";
 import { useRouter } from "@/i18n/navigation";
-import { type BookingRequest, sendBookingRequest, type WireBooking } from "./booking-api";
-import { clockOffset } from "./countdown";
+import { type ApiAnswer, type BookingRequest, sendBookingRequest, type WireBooking } from "./booking-api";
+import { ChangeRoomButton } from "./ChangeRoomButton";
+import { deviceNow, offsetFor } from "./countdown";
 import { Checkbox, FieldError, fieldId, GuestForm } from "./GuestForm";
 import {
   checkGuestFields,
@@ -29,10 +30,10 @@ import { PaymentMethodPicker } from "./PaymentMethodPicker";
 import { isWallet, methodOrder, paymentToken } from "./payment-methods";
 import type { PhoneCountry } from "./phone-countries";
 import { ScreenNotice, TerminalNotice } from "./ScreenNotice";
-import { isTerminal, type Screen, screenFor } from "./screens";
+import { atHoldEnd, checkAgainRequest, isTerminal, recheckRequest, type Screen, screenFor } from "./screens";
 
-export const RECHECK_MS = 3000;
-export const QR_POLL_MS = 3000;
+const RECHECK_MS = 3000;
+const QR_POLL_MS = 3000;
 
 type Props = {
   locale: Locale;
@@ -55,6 +56,8 @@ type Props = {
   roomsHref: string | null;
   /** Sent once on mount (the wallet return page forwards the provider's query this way). */
   initialRequest?: BookingRequest;
+  /** Where the known booking's payment stands, read on the server: shown on mount, a redirect only offered. */
+  initialAnswer?: ApiAnswer;
 };
 
 const PAYABLE = new Set<Screen["kind"]>(["declined", "error", "fields"]);
@@ -83,6 +86,8 @@ export function BookingFlow(props: Props) {
   const last = useRef<BookingRequest | null>(null);
   const mock = useRef(props.mockPayment);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const shownKind = useRef<Screen["kind"] | null>(null);
+  const onHoldPage = props.holdId !== null;
 
   const focusField = useCallback(
     (found: FieldErrors) => {
@@ -94,36 +99,61 @@ export function BookingFlow(props: Props) {
     [locale],
   );
 
-  const learn = useCallback((booking: WireBooking) => {
-    bookingRef.current = booking.id;
-    setBookingId(booking.id);
-    setHoldId(booking.holdId);
-    setTotal(booking.quote.totalYen);
-    setSearchHref(searchHrefFor(booking));
-  }, []);
+  const learn = useCallback(
+    (booking: WireBooking) => {
+      bookingRef.current = booking.id;
+      setBookingId(booking.id);
+      setHoldId(booking.holdId);
+      setTotal(booking.quote.totalYen);
+      setSearchHref(searchHrefFor(booking));
+      // A reload or Back then opens this booking's payment step, not an empty form whose changes would be ignored.
+      const url = new URL(window.location.href);
+      if (onHoldPage && url.searchParams.get("booking") !== booking.id) {
+        url.searchParams.set("booking", booking.id);
+        window.history.replaceState(window.history.state, "", url);
+      }
+    },
+    [onHoldPage],
+  );
 
+  /** `focus`: move focus to the screen's heading (not for a poll that brings the same screen again). */
   const show = useCallback(
-    (next: Screen) => {
+    (answered: Screen, focus: boolean) => {
+      const next: Screen =
+        answered.kind === "settled" && !(answered.bookingId ?? bookingRef.current)
+          ? { kind: "error", code: "BOOKING_STATE_INVALID", retry: false }
+          : answered;
+      shownKind.current = next.kind;
       if (next.kind === "fields") {
         setErrors(next.errors);
         setScreen(next);
         focusField(next.errors);
         return;
       }
-      if (next.kind === "settled" && !(next.bookingId ?? bookingRef.current)) {
-        setScreen({ kind: "error", code: "BOOKING_STATE_INVALID", retry: false });
-        return;
-      }
       setScreen(next);
       if (next.kind === "confirmed" || next.kind === "settled") {
         const id = next.bookingId ?? bookingRef.current;
         if (id) router.replace(`/book/confirmation/${id}`);
-      } else if (next.kind === "redirect") {
+      } else if (next.kind === "redirect" && next.follow) {
         window.location.assign(next.url);
       }
-      requestAnimationFrame(() => headingRef.current?.focus());
+      if (focus) requestAnimationFrame(() => headingRef.current?.focus());
     },
     [focusField, router],
+  );
+
+  /** The answer to `request`; with null, the server's reading of the booking when the page opened. */
+  const apply = useCallback(
+    (answer: ApiAnswer, request: BookingRequest | null, quiet: boolean) => {
+      const answered = screenFor(answer, window.location.origin, request !== null);
+      if (answered.booking) learn(answered.booking);
+      if (answered.holdExpiresAt) setExpiresAt(Date.parse(answered.holdExpiresAt));
+      // The force switch is spent once a payment ran; a refused form leaves it for the next try.
+      if (request?.mockPayment && answered.screen.kind !== "fields") mock.current = null;
+      // Focus goes to a new screen, not to the one a poll brings again, and not on opening.
+      show(answered.screen, request !== null && (!quiet || answered.screen.kind !== shownKind.current));
+    },
+    [learn, show],
   );
 
   const send = useCallback(
@@ -137,30 +167,20 @@ export function BookingFlow(props: Props) {
       setBusy(false);
       // A poll that got no answer just waits for the next one.
       if (quiet && answer.kind === "network") return;
-      const answered = screenFor(answer, window.location.origin);
-      if (answered.booking) learn(answered.booking);
-      if (answered.holdExpiresAt) setExpiresAt(Date.parse(answered.holdExpiresAt));
-      show(answered.screen);
+      apply(answer, request, quiet);
     },
-    [learn, locale, show],
+    [apply, locale],
   );
 
-  const recheck = useCallback(
-    (id: string | null) => {
-      const target = id ?? bookingRef.current;
-      const request: BookingRequest | null = target
-        ? { path: `/bookings/${target}/payment`, body: {}, mockPayment: null }
-        : last.current;
-      if (request) void send(request);
-    },
-    [send],
-  );
+  const checkAgain = (current: Screen) => {
+    const request = checkAgainRequest(current, last.current, bookingRef.current);
+    if (request) void send(request);
+  };
 
-  // The force switch applies to one payment: it leaves the URL so a reload does not apply it again.
+  // The force switch is for one payment: it leaves the URL so a reload does not apply it again.
   const takeMock = () => {
     const value = mock.current;
     if (value === null) return null;
-    mock.current = null;
     const url = new URL(window.location.href);
     url.searchParams.delete(MOCK_PAYMENT_PARAM);
     window.history.replaceState(window.history.state, "", url);
@@ -195,8 +215,8 @@ export function BookingFlow(props: Props) {
     void send(request);
   };
 
-  // Measured once, against the time the server rendered the page.
-  useEffect(() => setOffset(clockOffset(props.serverNow, Date.now())), [props.serverNow]);
+  // Measured once per server render, so Back to this page does not measure again against its old server time.
+  useEffect(() => setOffset(offsetFor(props.serverNow, deviceNow())), [props.serverNow]);
 
   // The wallet return page: forward the provider's query once.
   const initial = useRef(props.initialRequest);
@@ -209,30 +229,42 @@ export function BookingFlow(props: Props) {
     void send(request);
   }, [send]);
 
+  // A booking that already exists: where its payment stands, without asking the provider or following a redirect.
+  const opening = useRef(props.initialAnswer);
+  useEffect(() => {
+    const answer = opening.current;
+    if (!answer) return;
+    opening.current = undefined;
+    if (answer.kind === "result") setMethod(answer.result.booking.payment.method);
+    apply(answer, null, true);
+  }, [apply]);
+
   // Pending or still processing: one automatic re-check, then the guest's Check again.
   useEffect(() => {
     if (!screen || (screen.kind !== "pending" && screen.kind !== "in_progress") || rechecks > 0) return;
     const timer = setTimeout(() => {
       setRechecks((count) => count + 1);
-      recheck(screen.bookingId);
+      const request = checkAgainRequest(screen, last.current, bookingRef.current);
+      if (request) void send(request);
     }, RECHECK_MS);
     return () => clearTimeout(timer);
-  }, [screen, rechecks, recheck]);
+  }, [screen, rechecks, send]);
 
   // QR codes: re-check every 3 s until the payment settles.
   useEffect(() => {
     if (screen?.kind !== "qr") return;
-    const request: BookingRequest = { path: `/bookings/${screen.bookingId}/payment`, body: {}, mockPayment: null };
+    const request = recheckRequest(screen.bookingId);
     const timer = setInterval(() => void send(request, true), QR_POLL_MS);
     return () => clearInterval(timer);
   }, [screen, send]);
 
-  const onExpire = useCallback(() => {
+  const onExpire = () => {
     if (inFlight.current) return;
-    setScreen((current) =>
-      current && ["confirmed", "settled", "redirect", "failed"].includes(current.kind) ? current : { kind: "expired" },
-    );
-  }, []);
+    // Once a booking request went out, the server, not this countdown, says how it ended.
+    const action = atHoldEnd(screen, last.current !== null || bookingRef.current !== null);
+    if (action === "expire") setScreen({ kind: "expired" });
+    else if (action === "recheck" && screen) checkAgain(screen);
+  };
 
   const update = <F extends keyof GuestFields>(field: F, value: GuestFields[F]) => {
     setFields((current) => ({ ...current, [field]: value }));
@@ -255,15 +287,19 @@ export function BookingFlow(props: Props) {
   }
 
   const booked = bookingId !== null;
-  const canPay = !busy && total !== null && (screen === null || PAYABLE.has(screen.kind));
+  const payable = screen === null || PAYABLE.has(screen.kind);
+  const canPay = !busy && total !== null && payable;
   const methodName = t(`payment.methods.${method}`);
   const payLabel = busy
     ? t("payment.sending")
     : isWallet(method)
       ? t("payment.continueTo", { method: methodName })
       : t("payment.pay");
-  const returning = Boolean(props.initialRequest);
-  const payable = screen === null || PAYABLE.has(screen.kind);
+  // The phone bar has room for a short word only: "Continue" for a wallet the guest finishes in.
+  const barLabel = busy ? t("payment.sending") : isWallet(method) ? t("payment.continue") : t("payment.pay");
+  const returning = Boolean(props.initialRequest || props.initialAnswer);
+  // Change room gives the hold back, so it goes once a payment may have started: TheHotel may still confirm it.
+  const beforePay = !booked && !busy && (screen === null || screen.kind === "fields");
   // While a result is being settled (pending, QR, redirect…), the method picker gives way to it.
   const showPayment = returning ? screen !== null && PAYABLE.has(screen.kind) : payable;
   const finishing = returning && screen === null;
@@ -279,7 +315,21 @@ export function BookingFlow(props: Props) {
       <div className="grid gap-6 [grid-template-areas:'summary'_'guest'_'review'_'payment'] lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-8 lg:[grid-template-areas:'main_aside']">
         {(props.summary || props.review) && (
           <div className="contents lg:sticky lg:top-24 lg:block lg:space-y-6 lg:self-start lg:[grid-area:aside]">
-            {props.summary && <Card className="p-5 [grid-area:summary]">{props.summary}</Card>}
+            {props.summary && (
+              <Card className="p-5 [grid-area:summary]">
+                {props.summary}
+                {holdId && props.roomsHref && beforePay && (
+                  <div className="mt-3">
+                    <ChangeRoomButton
+                      holdId={holdId}
+                      href={props.roomsHref}
+                      locale={locale}
+                      label={t("summary.changeRoom")}
+                    />
+                  </div>
+                )}
+              </Card>
+            )}
             {props.review && <Card className="p-5 [grid-area:review]">{props.review}</Card>}
           </div>
         )}
@@ -313,10 +363,7 @@ export function BookingFlow(props: Props) {
                 methodName={methodName}
                 rechecked={rechecks > 0}
                 busy={busy}
-                onCheckAgain={() => {
-                  if ((screen.kind === "network" || screen.kind === "error") && last.current) void send(last.current);
-                  else recheck(bookingId);
-                }}
+                onCheckAgain={() => checkAgain(screen)}
                 searchAgainHref={searchHref}
               />
             )}
@@ -361,9 +408,7 @@ export function BookingFlow(props: Props) {
             <span className="sr-only">{t("payment.total")}</span>
             <Price amount={total} />
           </div>
-          {(showPayment || busy) && (
-            <PayButton disabled={!canPay} busy={busy} label={busy ? t("payment.sending") : t("payment.pay")} compact />
-          )}
+          {(showPayment || busy) && <PayButton disabled={!canPay} busy={busy} label={barLabel} compact />}
         </MobileBottomBar>
       )}
     </form>

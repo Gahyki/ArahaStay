@@ -79,15 +79,27 @@ export async function sendBookingRequest(
   return { kind: "network" };
 }
 
-/** Gives the rooms back before the guest picks another room. Best effort: an expired or paid hold needs nothing. */
-export async function releaseHold(holdId: string, locale: Locale, fetcher: Fetch = fetch): Promise<void> {
+/**
+ * Gives the rooms back before the guest picks another room: null once released (or when no such hold exists), else
+ * why TheHotel kept it (PAYMENT_IN_PROGRESS, HOLD_NOT_ACTIVE once booked or released) or "network".
+ */
+export async function releaseHold(
+  holdId: string,
+  locale: Locale,
+  fetcher: Fetch = fetch,
+): Promise<ErrorCode | "network" | null> {
   try {
-    await fetcher(apiUrl(`/holds/${encodeURIComponent(holdId)}`, locale), {
+    const response = await fetcher(apiUrl(`/holds/${encodeURIComponent(holdId)}`, locale), {
       method: "DELETE",
       credentials: "same-origin",
       signal: AbortSignal.timeout(10_000),
     });
+    if (response.ok) return null;
+    const json: unknown = await response.json();
+    const code = isObject(json) && isObject(json.error) ? json.error.code : undefined;
+    if (!isErrorCode(code)) return "network";
+    return code === "HOLD_NOT_FOUND" ? null : code;
   } catch {
-    // Nothing to do: the hold ends on its own.
+    return "network";
   }
 }

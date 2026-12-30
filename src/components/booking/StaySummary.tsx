@@ -2,17 +2,16 @@ import { formatHotelDate, type Locale, localize, tierKindLabel } from "@gahyki/t
 import type { HoldView } from "@gahyki/thehotel/inventory";
 import { BedDouble, CalendarDays, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/Badge";
+import type { FreeCancellation } from "./cancellation";
 
 type Props = {
   hold: Pick<HoldView, "stay" | "occupancy" | "quote" | "property" | "roomType" | "ratePlan">;
   locale: Locale;
-  /** Change room, when the guest may still go back to step 2. */
-  action?: ReactNode;
+  free: FreeCancellation;
 };
 
-export function StaySummary({ hold, locale, action }: Props) {
+export function StaySummary({ hold, locale, free }: Props) {
   const t = useTranslations("booking.summary");
   const { stay, occupancy, roomType, ratePlan } = hold;
   const guests = occupancy.adults + occupancy.children;
@@ -46,11 +45,19 @@ export function StaySummary({ hold, locale, action }: Props) {
           <BedDouble aria-hidden="true" className="mt-1 size-4 shrink-0 text-lagoon-700" strokeWidth={1.75} />
           <span>
             {localize(ratePlan.name, locale)}
-            <span className="text-ink-600"> · {ratePlan.refundable ? t("refundable") : t("nonRefundable")}</span>
+            <span className="text-ink-600">
+              {" · "}
+              <span data-testid="summary-cancellation">
+                {!ratePlan.refundable
+                  ? t("nonRefundable")
+                  : free.kind === "until"
+                    ? t("refundable")
+                    : t("cancellationFee")}
+              </span>
+            </span>
           </span>
         </li>
       </ul>
-      {action}
     </section>
   );
 }

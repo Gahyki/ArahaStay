@@ -18,6 +18,7 @@
     "rooms": "{count, plural, other {#間}}",
     "refundable": "可免費取消",
     "nonRefundable": "不可退款方案",
+    "cancellationFee": "取消需支付費用",
     "changeRoom": "重新選擇房型"
   },
   "countdown": {
@@ -76,6 +77,7 @@
     "total": "總金額",
     "policy": "取消政策",
     "freeUntil": "{deadline}前可免費取消",
+    "freeEnded": "免費取消期限已於{deadline}結束。",
     "noFree": "此方案不提供免費取消。"
   },
   "payment": {
@@ -96,6 +98,7 @@
     "mockCard": "串接金流服務後，這裡會顯示信用卡資料輸入欄。這個示範版不需卡號，也不會扣款。",
     "pay": "立即付款",
     "continueTo": "前往{method}",
+    "continue": "繼續",
     "sending": "處理中…",
     "total": "總金額"
   },
@@ -103,6 +106,7 @@
     "confirmed": "訂房成功！正在開啟確認頁面…",
     "redirect": {
       "title": "正在前往{method}…",
+      "resumeTitle": "請在{method}完成付款",
       "body": "在那裡完成付款後，會自動回到這個頁面。",
       "link": "前往{method}"
     },
@@ -111,7 +115,8 @@
       "body": "請用手機掃描這個 QR Code 完成付款。付款成功後，頁面會自動更新。",
       "alt": "{method}付款 QR Code",
       "open": "開啟付款頁面",
-      "waiting": "正在等待付款…"
+      "waiting": "正在等待付款…",
+      "loadFailed": "QR Code 無法載入。"
     },
     "actionBlocked": {
       "title": "無法開啟這個付款頁面",
@@ -140,7 +145,8 @@
     },
     "inProgress": {
       "title": "仍在處理中",
-      "body": "付款仍在處理中，我們稍後會再查詢一次。"
+      "body": "付款仍在處理中，我們稍後會再查詢一次。",
+      "bodyLater": "付款仍在處理中，請稍後再查詢一次。"
     },
     "network": {
       "title": "無法連上伺服器",

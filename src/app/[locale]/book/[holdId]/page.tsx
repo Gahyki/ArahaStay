@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BookingFlow } from "@/components/booking/BookingFlow";
-import { ChangeRoomButton } from "@/components/booking/ChangeRoomButton";
+import { freeCancellation } from "@/components/booking/cancellation";
 import { roomsHrefFor, searchHrefFor } from "@/components/booking/links";
 import { readMockPayment } from "@/components/booking/mock-payment";
 import { defaultPhoneCountry, phoneCountries } from "@/components/booking/phone-countries";
@@ -19,7 +19,7 @@ import { routing } from "@/i18n/routing";
 import { hotel } from "@/server/hotel";
 import { findBooking, findHold } from "../_lib/load";
 import { UsedPanel } from "../_lib/panels";
-import { firstParam, holdPageState } from "../_lib/state";
+import { firstParam, holdPageState, pendingAnswer } from "../_lib/state";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/book/[holdId]">): Promise<Metadata> {
   const { locale } = await params;
@@ -72,6 +72,7 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
     );
   }
 
+  const free = freeCancellation(freeCancellationDeadline(hold.policy), now);
   return (
     <Container className="py-8 md:py-12">
       {header}
@@ -88,27 +89,15 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
           guest={
             state.bookingId ? null : { countries: phoneCountries(locale), defaultCountry: defaultPhoneCountry(locale) }
           }
-          summary={
-            <StaySummary
-              hold={hold}
-              locale={locale}
-              action={
-                roomsHref && !state.bookingId ? (
-                  <ChangeRoomButton holdId={hold.id} href={roomsHref} locale={locale} label={t("summary.changeRoom")} />
-                ) : undefined
-              }
-            />
-          }
+          summary={<StaySummary hold={hold} locale={locale} free={free} />}
           review={
-            <ReviewPanel
-              hold={hold}
-              locale={locale}
-              policyText={renderPolicyText(hold.policy, locale)}
-              freeUntil={freeCancellationDeadline(hold.policy)}
-            />
+            <ReviewPanel hold={hold} locale={locale} policyText={renderPolicyText(hold.policy, locale)} free={free} />
           }
           searchAgainHref={searchAgainHref}
           roomsHref={roomsHref}
+          initialAnswer={
+            state.bookingId && booking ? pendingAnswer(booking, hotel.settings.maxPaymentDeclines) : undefined
+          }
         />
       </div>
     </Container>

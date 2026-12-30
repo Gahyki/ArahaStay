@@ -30,12 +30,15 @@ for (const locale of LOCALES) {
     const total = (await page.getByTestId("review-total").innerText()).split("\n")[0] ?? "";
     await expect(bar.getByTestId("bar-total")).toContainText(total);
     const payButton = bar.locator('button[type="submit"]');
+    // The bar's Pay goes on to the wallet, or pays by card in place.
+    await chooseMethod(page, "alipay");
+    await expect(payButton).toHaveText(text(locale, "payment.continue"));
+    await chooseMethod(page, "card");
     await expect(payButton).toHaveText(text(locale, "payment.pay"));
     // The in-page Pay button is for larger screens.
     await expect(page.locator('[data-testid="pay-step"] button[type="submit"]')).toBeHidden();
 
     await fillGuest(page, locale);
-    await chooseMethod(page, "card");
     const viewport = page.viewportSize();
     const box = await payButton.boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(44);

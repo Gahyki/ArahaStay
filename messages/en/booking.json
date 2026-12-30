@@ -18,6 +18,7 @@
     "rooms": "{count, plural, one {# room} other {# rooms}}",
     "refundable": "Free cancellation available",
     "nonRefundable": "Non-refundable rate",
+    "cancellationFee": "Cancellation fees apply",
     "changeRoom": "Change room"
   },
   "countdown": {
@@ -76,6 +77,7 @@
     "total": "Total",
     "policy": "Cancellation policy",
     "freeUntil": "Free cancellation until {deadline}",
+    "freeEnded": "Free cancellation ended on {deadline}.",
     "noFree": "No free cancellation on this rate."
   },
   "payment": {
@@ -96,6 +98,7 @@
     "mockCard": "Card details are entered here once a payment provider is connected. This demo needs no card number and charges nothing.",
     "pay": "Pay now",
     "continueTo": "Continue to {method}",
+    "continue": "Continue",
     "sending": "Processing…",
     "total": "Total"
   },
@@ -103,6 +106,7 @@
     "confirmed": "Booked! Opening your confirmation…",
     "redirect": {
       "title": "Taking you to {method}…",
+      "resumeTitle": "Finish paying with {method}",
       "body": "Finish the payment there and you'll come straight back here.",
       "link": "Continue to {method}"
     },
@@ -111,7 +115,8 @@
       "body": "Scan this code with your phone to pay. This page updates by itself once you've paid.",
       "alt": "QR code to pay with {method}",
       "open": "Open payment page",
-      "waiting": "Waiting for your payment…"
+      "waiting": "Waiting for your payment…",
+      "loadFailed": "The QR code didn't load."
     },
     "actionBlocked": {
       "title": "We can't open this payment page",
@@ -140,7 +145,8 @@
     },
     "inProgress": {
       "title": "Still processing",
-      "body": "Your payment is still being processed. We'll check again in a moment."
+      "body": "Your payment is still being processed. We'll check again in a moment.",
+      "bodyLater": "Your payment is still being processed. Please check again in a moment."
     },
     "network": {
       "title": "We couldn't reach our server",

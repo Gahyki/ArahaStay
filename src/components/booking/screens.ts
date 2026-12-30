@@ -1,7 +1,7 @@
 import type { BookingCancellationCode } from "@gahyki/thehotel";
 import type { DeclineCode, ErrorCode, HotelErrorDetails } from "@gahyki/thehotel/client";
 import { sameSiteUrl } from "./action-url";
-import type { ApiAnswer, WireBooking } from "./booking-api";
+import type { ApiAnswer, BookingRequest, WireBooking } from "./booking-api";
 import { errorsFromIssues, type FieldErrors } from "./guest-form";
 
 export const DECLINE_REASONS = [
@@ -29,8 +29,8 @@ export const FAILED_REASONS = [
 export type Screen =
   /** Booked: the confirmation page opens. */
   | { kind: "confirmed"; bookingId: string }
-  /** The guest finishes at the provider's (same-site) page. */
-  | { kind: "redirect"; bookingId: string; url: string }
+  /** The guest finishes at the provider's (same-site) page; `follow` false when the page opens on it (Back, reload). */
+  | { kind: "redirect"; bookingId: string; url: string; follow: boolean }
   /** A code to scan, re-checked every 3 s; `openUrl` when the code is a same-site page the guest may open. */
   | { kind: "qr"; bookingId: string; data: string; openUrl: string | null }
   /** The provider asked to go somewhere off-site: never followed. */
@@ -132,8 +132,11 @@ function failedReason(value: string): BookingCancellationCode {
   return (FAILED_REASONS as readonly string[]).includes(value) ? (value as BookingCancellationCode) : "provider_error";
 }
 
-/** What the page shows for an answer of POST /bookings or POST /bookings/:id/payment. */
-export function screenFor(answer: ApiAnswer, origin: string): Answered {
+/**
+ * What the page shows for an answer of POST /bookings or POST /bookings/:id/payment. `follow` false: a redirect is
+ * offered as a link, not opened, as when the page opens on an action the guest already left (Back from a wallet).
+ */
+export function screenFor(answer: ApiAnswer, origin: string, follow = true): Answered {
   if (answer.kind === "network") return { screen: { kind: "network" }, booking: null, holdExpiresAt: null };
   if (answer.kind === "error") {
     return { screen: ERROR_SCREENS[answer.code](answer.details, answer.code), booking: null, holdExpiresAt: null };
@@ -149,7 +152,7 @@ export function screenFor(answer: ApiAnswer, origin: string): Answered {
       const screen: Screen =
         action.type === "qr"
           ? { kind: "qr", bookingId, data: action.data, openUrl: sameSiteUrl(action.data, origin) }
-          : sameSiteRedirect(bookingId, action.url, origin);
+          : sameSiteRedirect(bookingId, action.url, origin, follow);
       return { screen, booking, holdExpiresAt: result.holdExpiresAt };
     }
     case "declined":
@@ -174,7 +177,53 @@ export function screenFor(answer: ApiAnswer, origin: string): Answered {
   }
 }
 
-function sameSiteRedirect(bookingId: string, url: string, origin: string): Screen {
-  const path = sameSiteUrl(url, origin);
-  return path ? { kind: "redirect", bookingId, url: path } : { kind: "action_blocked", bookingId };
+function sameSiteRedirect(bookingId: string, url: string, origin: string, follow: boolean): Screen {
+  const checked = sameSiteUrl(url, origin);
+  return checked ? { kind: "redirect", bookingId, url: checked, follow } : { kind: "action_blocked", bookingId };
+}
+
+/** Asks where a booking's payment stands; TheHotel resends an unsettled attempt with its own key. */
+export function recheckRequest(bookingId: string): BookingRequest {
+  return { path: `/bookings/${bookingId}/payment`, body: {}, mockPayment: null };
+}
+
+/**
+ * What Check again (or Try again) sends: after no answer or a retryable error, the very same request, since the
+ * server may or may not have run it; otherwise a re-check of the booking, or the last request while none is known.
+ */
+export function checkAgainRequest(
+  screen: Screen,
+  last: BookingRequest | null,
+  bookingId: string | null,
+): BookingRequest | null {
+  if ((screen.kind === "network" || screen.kind === "error") && last) return last;
+  const id = bookingId ?? ("bookingId" in screen ? screen.bookingId : null);
+  return id ? recheckRequest(id) : last;
+}
+
+/**
+ * When the hold countdown reaches zero. The countdown is the page's own estimate: once a payment was sent, TheHotel
+ * may have extended the hold and may still confirm a late success, so the page asks it (`recheck`) or keeps the
+ * screen whose Check again asks it (`keep`) rather than declare the hold over (`expire`).
+ */
+export function atHoldEnd(screen: Screen | null, sent: boolean): "expire" | "keep" | "recheck" {
+  if (!sent || screen === null) return "expire";
+  switch (screen.kind) {
+    case "pending":
+    case "in_progress":
+    case "action_blocked":
+      return "recheck";
+    case "redirect":
+      return screen.follow ? "keep" : "recheck";
+    case "network":
+    case "qr":
+      return "keep";
+    case "error":
+      return screen.retry ? "keep" : "expire";
+    case "declined":
+    case "fields":
+      return "expire";
+    default:
+      return "keep";
+  }
 }

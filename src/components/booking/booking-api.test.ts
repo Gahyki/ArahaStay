@@ -71,10 +71,27 @@ describe("sendBookingRequest", () => {
     expect(apiUrl("/holds/x", "ko")).toBe("/api/hotel/holds/x?locale=ko");
   });
 
-  it("releases a hold with DELETE and never throws", async () => {
-    const { calls, fetcher } = fake(() => Promise.reject(new TypeError("offline")));
-    await expect(releaseHold("h-1", "ja", fetcher)).resolves.toBeUndefined();
+  it("releases a hold with DELETE", async () => {
+    const { calls, fetcher } = fake(() => Response.json({ data: { holdId: "h-1", status: "released" } }));
+    await expect(releaseHold("h-1", "ja", fetcher)).resolves.toBeNull();
     expect(calls[0]?.url).toBe("/api/hotel/holds/h-1?locale=ja");
     expect(calls[0]?.init.method).toBe("DELETE");
+  });
+
+  it.each([
+    ["a payment in progress", 409, "PAYMENT_IN_PROGRESS", "PAYMENT_IN_PROGRESS"],
+    ["a hold already booked or released", 409, "HOLD_NOT_ACTIVE", "HOLD_NOT_ACTIVE"],
+    ["a hold that does not exist", 404, "HOLD_NOT_FOUND", null],
+  ])("tells when TheHotel kept the hold: %s", async (_name, status, code, kept) => {
+    const { fetcher } = fake(() => Response.json({ error: { code, message: "…" } }, { status }));
+    expect(await releaseHold("h-1", "en", fetcher)).toBe(kept);
+  });
+
+  it.each([
+    ["a dropped connection", () => Promise.reject(new TypeError("offline"))],
+    ["a proxy's HTML page", () => new Response("<html>502</html>", { status: 502 })],
+  ])("treats %s as not released, without throwing", async (_name, respond) => {
+    const { fetcher } = fake(respond as () => Promise<Response>);
+    expect(await releaseHold("h-1", "en", fetcher)).toBe("network");
   });
 });

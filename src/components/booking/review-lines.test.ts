@@ -1,10 +1,11 @@
 import type { IsoDate, LocalizedText } from "@gahyki/thehotel";
 import { quoteStay } from "@gahyki/thehotel/pricing";
 import { describe, expect, it } from "vitest";
-import { reviewLines, sumLines, taxPercent } from "./review-lines";
+import { type ReviewLine, reviewLines, taxPercent } from "./review-lines";
 
 const text = (en: string): LocalizedText => ({ en, ja: en, zhCN: en, zhTW: en, ko: en });
 const d = (date: string) => date as IsoDate;
+const sumLines = (lines: readonly ReviewLine[]) => lines.reduce((sum, line) => sum + line.amountYen, 0);
 
 // A leap stay, 27 February to 1 March 2028: three nights, two rates, two rooms.
 const quote = quoteStay({

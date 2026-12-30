@@ -1,6 +1,9 @@
 "use client";
 
+import { RefreshCw } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/Button";
 
 type Modules = { size: number; path: string };
 
@@ -19,28 +22,48 @@ async function encode(data: string): Promise<Modules> {
 }
 
 /** A QR code drawn as SVG paths (no image URL, no inline markup), with a four-module quiet zone. */
-export function QrCode({ data, label }: { data: string; label: string }) {
-  const [modules, setModules] = useState<Modules | null>(null);
+export function QrCode(props: { data: string; label: string }) {
+  // A new key mounts the code again, which loads the library again after its download failed.
+  const [tries, setTries] = useState(0);
+  return <Code key={tries} {...props} onRetry={() => setTries((count) => count + 1)} />;
+}
+
+function Code({ data, label, onRetry }: { data: string; label: string; onRetry: () => void }) {
+  const t = useTranslations("booking.screens");
+  const [modules, setModules] = useState<Modules | "failed" | null>(null);
   useEffect(() => {
     let live = true;
-    encode(data).then((encoded) => live && setModules(encoded));
+    encode(data).then(
+      (encoded) => live && setModules(encoded),
+      () => live && setModules("failed"),
+    );
     return () => {
       live = false;
     };
   }, [data]);
 
   return (
-    <div className="size-56 rounded-2xl border border-sand-200 bg-white p-2">
-      {modules && (
-        <svg
-          role="img"
-          aria-label={label}
-          viewBox={`-4 -4 ${modules.size + 8} ${modules.size + 8}`}
-          className="size-full"
-          shapeRendering="crispEdges"
-        >
-          <path d={modules.path} className="fill-ink-900" />
-        </svg>
+    <div className="flex size-56 items-center justify-center rounded-2xl border border-sand-200 bg-white p-2">
+      {modules === "failed" ? (
+        <div role="alert" className="space-y-3 p-2 text-center text-sm text-ink-600" data-testid="qr-failed">
+          <p>{t("qr.loadFailed")}</p>
+          <Button variant="secondary" onClick={onRetry}>
+            <RefreshCw aria-hidden="true" className="size-4" />
+            {t("tryAgain")}
+          </Button>
+        </div>
+      ) : (
+        modules && (
+          <svg
+            role="img"
+            aria-label={label}
+            viewBox={`-4 -4 ${modules.size + 8} ${modules.size + 8}`}
+            className="size-full"
+            shapeRendering="crispEdges"
+          >
+            <path d={modules.path} className="fill-ink-900" />
+          </svg>
+        )
       )}
     </div>
   );

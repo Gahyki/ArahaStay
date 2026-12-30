@@ -1,6 +1,25 @@
-/** The server's clock as the device sees it: add to Date.now() to get the server's now. */
+/** The server's clock as the device sees it: add to the device's now to get the server's now. */
 export function clockOffset(serverNowMs: number, deviceNowMs: number): number {
   return serverNowMs - deviceNowMs;
+}
+
+/** The device's now from a clock that only moves forward: a clock correction does not shift the countdown. */
+export function deviceNow(): number {
+  return performance.timeOrigin + performance.now();
+}
+
+const measured = new Map<number, number>();
+
+/**
+ * The offset for a page rendered at `serverNowMs`, measured the first time it mounts. Back and forward reuse the
+ * rendered page with its old server time, so measuring again would give back the time already spent elsewhere.
+ */
+export function offsetFor(serverNowMs: number, deviceNowMs: number, seen: Map<number, number> = measured): number {
+  const known = seen.get(serverNowMs);
+  if (known !== undefined) return known;
+  const offset = clockOffset(serverNowMs, deviceNowMs);
+  seen.set(serverNowMs, offset);
+  return offset;
 }
 
 /** Time left on the hold by the server's clock, never below zero. The device clock only measures elapsed time. */

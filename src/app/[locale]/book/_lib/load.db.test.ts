@@ -6,16 +6,16 @@ import { hotelLocalToInstant } from "@gahyki/thehotel/dates";
 import { renderPolicyText } from "@gahyki/thehotel/i18n";
 import { createHold, releaseHold } from "@gahyki/thehotel/inventory";
 import { getPropertyDetail } from "@gahyki/thehotel/search";
-import { createFakePaymentPort, createTestClock, expireHoldNow } from "@gahyki/thehotel/testing";
+import { createFakePaymentPort, createTestClock, expireHoldNow, type FakeOutcome } from "@gahyki/thehotel/testing";
 import { describeDb } from "@gahyki/thehotel/testing/vitest";
 import { beforeAll, expect, it } from "vitest";
 import { toGuestInput } from "@/components/booking/guest-form";
-import { reviewLines, sumLines } from "@/components/booking/review-lines";
+import { reviewLines } from "@/components/booking/review-lines";
 import { buildSeed } from "@/seed/build";
 import { SLUGS } from "@/seed/plan";
 import { writeSeed } from "@/seed/write";
 import { findBooking, findHold } from "./load";
-import { holdPageState, returnPageState } from "./state";
+import { holdPageState, pendingAnswer, returnPageState } from "./state";
 
 const TODAY = "2026-12-30" as IsoDate;
 const seed = buildSeed(TODAY);
@@ -53,7 +53,7 @@ describeDb("the booking pages' reads", (database) => {
     const hold = await findHold(deps, created.id);
     if (!hold) throw new Error("hold not found");
     expect(holdPageState(hold, null, now())).toEqual({ kind: "open", bookingId: null });
-    expect(sumLines(reviewLines(hold.quote))).toBe(hold.quote.totalYen);
+    expect(reviewLines(hold.quote).reduce((sum, line) => sum + line.amountYen, 0)).toBe(hold.quote.totalYen);
     expect(hold.quote.lines.some((line) => line.kind === "consumption_tax")).toBe(true);
 
     // Araha Beach: free until 48 hours before the 15:00 check-in, Japan time.
@@ -74,16 +74,14 @@ describeDb("the booking pages' reads", (database) => {
     expect(holdPageState(await findHold(deps, released.id), null, now())).toEqual({ kind: "expired" });
   });
 
-  it("after a booking, opens its confirmation only for the browser that holds the hold", async () => {
-    const { stay, ratePlanId } = await flexiblePlan(seed.plan.open[2]);
-    const hold = await createHold(deps, { ratePlanId, stay, occupancy: couple, clientKey: null });
-    const guest = toGuestInput(
+  const guestOf = (email: string) =>
+    toGuestInput(
       {
         givenName: "美玲",
         familyName: "陳",
         givenNameLatin: "Mei-Ling",
         familyNameLatin: "Chen",
-        email: "meiling@example.com",
+        email,
         phoneCountry: "TW",
         phone: "0912 345 678",
         specialRequests: "",
@@ -92,6 +90,59 @@ describeDb("the booking pages' reads", (database) => {
       },
       "zh-TW",
     );
+
+  it.each([
+    ["action_required", 3],
+    ["declined", 4],
+    ["timeout", 5],
+    ["retryable_error", 6],
+  ] as const)(
+    "reads a pending booking (%s) as TheHotel answers it, without a provider call",
+    async (outcome, night) => {
+      const { stay, ratePlanId } = await flexiblePlan(seed.plan.open[night]);
+      const hold = await createHold(deps, { ratePlanId, stay, occupancy: couple, clientKey: null });
+      const payments = createFakePaymentPort({ clock: deps.clock });
+      payments.queue("authorize", outcome as FakeOutcome);
+      const result = await placeBooking(
+        { ...deps, payments },
+        { holdId: hold.id, guest: guestOf(`${outcome}@example.com`), payment: { method: "alipay" }, acceptTerms: true },
+      );
+      const calls = payments.calls.length;
+      const view = await findBooking(deps, result.booking.id);
+      if (!view) throw new Error("booking not found");
+      // What POST /bookings answered (its public result, as JSON carries it) is what the page reads back.
+      const answered = JSON.parse(JSON.stringify({ ...result, booking: toPublicBookingView(result.booking) }));
+      expect(pendingAnswer(view, deps.settings.maxPaymentDeclines)).toEqual({ kind: "result", result: answered });
+      expect(payments.calls).toHaveLength(calls);
+    },
+  );
+
+  it("reads a payment still in flight as PAYMENT_IN_PROGRESS", async () => {
+    const { stay, ratePlanId } = await flexiblePlan(seed.plan.open[7]);
+    const hold = await createHold(deps, { ratePlanId, stay, occupancy: couple, clientKey: null });
+    const payments = createFakePaymentPort({ clock: deps.clock });
+    const release = payments.pause("authorize");
+    const placing = placeBooking(
+      { ...deps, payments },
+      { holdId: hold.id, guest: guestOf("inflight@example.com"), payment: { method: "card" }, acceptTerms: true },
+    );
+    await expect.poll(() => payments.calls.length).toBeGreaterThan(0);
+    const row = await database().db.orm.public.Booking.where({ holdId: hold.id }).select("id").first();
+    const view = await findBooking(deps, row?.id);
+    if (!view) throw new Error("booking not found");
+    expect(pendingAnswer(view, deps.settings.maxPaymentDeclines)).toEqual({
+      kind: "error",
+      code: "PAYMENT_IN_PROGRESS",
+      details: { bookingId: view.id },
+    });
+    release();
+    expect((await placing).outcome).toBe("confirmed");
+  });
+
+  it("after a booking, opens its confirmation only for the browser that holds the hold", async () => {
+    const { stay, ratePlanId } = await flexiblePlan(seed.plan.open[2]);
+    const hold = await createHold(deps, { ratePlanId, stay, occupancy: couple, clientKey: null });
+    const guest = guestOf("meiling@example.com");
     const result = await placeBooking(
       { ...deps, payments: createFakePaymentPort({ clock: deps.clock }) },
       { holdId: hold.id, guest, payment: { method: "card", token: "tok_mock_test" }, acceptTerms: true },

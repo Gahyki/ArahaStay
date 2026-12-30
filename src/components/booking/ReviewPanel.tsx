@@ -1,9 +1,10 @@
 import { formatHotelDate, formatHotelDateTime, formatHotelTime, type Locale, localize } from "@gahyki/thehotel/client";
 import type { HoldView } from "@gahyki/thehotel/inventory";
-import { CalendarDays, ShieldCheck } from "lucide-react";
+import { CalendarDays, CircleAlert, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Price } from "@/components/ui/Price";
 import { formatYen } from "@/lib/price";
+import type { FreeCancellation } from "./cancellation";
 import { type ReviewLine, reviewLines, taxPercent } from "./review-lines";
 
 type Props = {
@@ -11,8 +12,8 @@ type Props = {
   locale: Locale;
   /** renderPolicyText(hold.policy, locale): the words TheHotel stores with the booking. */
   policyText: string;
-  /** freeCancellationDeadline(hold.policy), or null when the rate has no free window. */
-  freeUntil: Date | null;
+  /** freeCancellation(freeCancellationDeadline(hold.policy), the server's now). */
+  free: FreeCancellation;
 };
 
 function lineKey(line: ReviewLine): string {
@@ -21,7 +22,7 @@ function lineKey(line: ReviewLine): string {
 }
 
 /** The review: check-in and check-out in JST, the quote's lines and total, and the cancellation policy. */
-export function ReviewPanel({ hold, locale, policyText, freeUntil }: Props) {
+export function ReviewPanel({ hold, locale, policyText, free }: Props) {
   const t = useTranslations("booking.review");
   const label = (line: ReviewLine): string => {
     if (line.kind === "rooms") {
@@ -89,10 +90,20 @@ export function ReviewPanel({ hold, locale, policyText, freeUntil }: Props) {
 
       <div>
         <h3 className="font-semibold">{t("policy")}</h3>
-        <p className="mt-2 flex items-start gap-2 font-semibold text-lagoon-800">
-          <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} />
+        <p
+          className={`mt-2 flex items-start gap-2 font-semibold ${free.kind === "until" ? "text-lagoon-800" : "text-ink-900"}`}
+        >
+          {free.kind === "until" ? (
+            <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} />
+          ) : (
+            <CircleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} />
+          )}
           <span data-testid="free-until">
-            {freeUntil ? t("freeUntil", { deadline: formatHotelDateTime(freeUntil, locale) }) : t("noFree")}
+            {free.kind === "none"
+              ? t("noFree")
+              : t(free.kind === "until" ? "freeUntil" : "freeEnded", {
+                  deadline: formatHotelDateTime(free.deadline, locale),
+                })}
           </span>
         </p>
         <p className="mt-2 text-sm text-ink-600" data-testid="policy-text">

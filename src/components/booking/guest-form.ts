@@ -4,6 +4,7 @@ import {
   type FieldIssue,
   type GuestInput,
   type Locale,
+  normalizeEmail,
 } from "@gahyki/thehotel/client";
 
 export interface GuestFields {
@@ -98,7 +99,8 @@ export function checkGuestFields(fields: GuestFields): FieldErrors {
       errors[latinField] = "NAME_ROMANIZATION_REQUIRED";
     }
   }
-  if (!EMAIL_SHAPE.test(fields.email.trim())) errors.email = "EMAIL_INVALID";
+  // Full-width forms folded first, as TheHotel does (a Japanese IME may be on).
+  if (!EMAIL_SHAPE.test(normalizeEmail(fields.email))) errors.email = "EMAIL_INVALID";
   const phone = fields.phone.normalize("NFKC").trim();
   if (!/\d/.test(phone)) errors.phone = "PHONE_INVALID";
   else if (fields.phoneCountry === "" && !phone.startsWith("+")) errors.phoneCountry = "PHONE_INVALID";

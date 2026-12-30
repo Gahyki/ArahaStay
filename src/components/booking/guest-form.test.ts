@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { type GuestInput, LOCALES, validateGuestInput } from "@gahyki/thehotel/client";
 import { describe, expect, it } from "vitest";
 import {
@@ -12,7 +13,7 @@ import {
   nameOrder,
   toGuestInput,
 } from "./guest-form";
-import { defaultPhoneCountry, isPhoneCountry, PRIORITY_COUNTRIES, phoneCountries } from "./phone-countries";
+import { defaultPhoneCountry, PRIORITY_COUNTRIES, phoneCountries } from "./phone-countries";
 
 const filled = (overrides: Partial<GuestFields>): GuestFields => ({
   ...emptyGuestFields("JP"),
@@ -168,6 +169,14 @@ describe("local checks", () => {
     expect(checkGuestFields(filled({ phoneCountry: "", phone: "+81 90 1234 5678" })).phoneCountry).toBeUndefined();
     expect(checkGuestFields(filled({ specialRequests: "x".repeat(1000) })).specialRequests).toBeUndefined();
   });
+
+  it("accepts a full-width email and phone, as TheHotel does", () => {
+    const fields = filled({ email: "ｈａｎａｋｏ＠ｅｘａｍｐｌｅ．ｃｏｍ", phone: "０９０-１２３４-５６７８" });
+    expect(checkGuestFields(fields)).toEqual({});
+    const valid = validateGuestInput(toGuestInput(fields, "ja"));
+    expect([valid.email, valid.phoneE164]).toEqual(["hanako@example.com", "+819012345678"]);
+    expect(checkGuestFields(filled({ email: "ｈａｎａｋｏ＠example" })).email).toBe("EMAIL_INVALID");
+  });
 });
 
 describe("server issues", () => {
@@ -243,7 +252,22 @@ describe("phone countries", () => {
     expect(defaultPhoneCountry("zh-CN")).toBe("CN");
     expect(defaultPhoneCountry("zh-TW")).toBe("TW");
     expect(defaultPhoneCountry("en")).toBe("");
-    expect(isPhoneCountry("TW")).toBe(true);
-    expect(isPhoneCountry("ZZ")).toBe(false);
+  });
+
+  it("match the countries and calling codes of the libphonenumber-js TheHotel reads phones with", () => {
+    // Resolved from TheHotel's own package, so moving the TheHotel pin checks its version.
+    const load = createRequire(createRequire(import.meta.url).resolve("@gahyki/thehotel/package.json"));
+    const phones = load("libphonenumber-js/max") as {
+      getCountries(): string[];
+      getCountryCallingCode(country: string): string;
+    };
+    const { priority, others } = phoneCountries("en");
+    const listed = [...priority, ...others].map(({ code, dial }) => `${code}+${dial}`).sort();
+    expect(listed).toEqual(
+      phones
+        .getCountries()
+        .map((code) => `${code}+${phones.getCountryCallingCode(code)}`)
+        .sort(),
+    );
   });
 });

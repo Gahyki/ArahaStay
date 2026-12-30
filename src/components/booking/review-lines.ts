@@ -44,10 +44,6 @@ export function reviewLines(quote: PriceQuote): ReviewLine[] {
   return [...rooms, ...rest.filter((line) => line.kind === "fee"), ...rest.filter((line) => line.kind === "tax")];
 }
 
-export function sumLines(lines: readonly ReviewLine[]): number {
-  return lines.reduce((sum, line) => sum + line.amountYen, 0);
-}
-
 /** "10" for 1000 basis points, "8" for 800. */
 export function taxPercent(basisPoints: number): string {
   return String(basisPoints / 100);

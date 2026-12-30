@@ -1,8 +1,17 @@
 import { BOOKING_CANCELLATION_CODES, ERROR_CODES, type ErrorCode } from "@gahyki/thehotel";
 import { DECLINE_CODES } from "@gahyki/thehotel/payments";
 import { describe, expect, it } from "vitest";
-import type { ApiAnswer, WireResult } from "./booking-api";
-import { DECLINE_REASONS, ERROR_SCREENS, FAILED_REASONS, isTerminal, type Screen, screenFor } from "./screens";
+import type { ApiAnswer, BookingRequest, WireResult } from "./booking-api";
+import {
+  atHoldEnd,
+  checkAgainRequest,
+  DECLINE_REASONS,
+  ERROR_SCREENS,
+  FAILED_REASONS,
+  isTerminal,
+  type Screen,
+  screenFor,
+} from "./screens";
 
 const origin = "https://stay.example";
 const booking = { id: "b-1", holdId: "h-1", quote: { totalYen: 45_600 } } as unknown as WireResult["booking"];
@@ -33,7 +42,7 @@ describe("results of POST /bookings and POST /bookings/:id/payment", () => {
       origin,
     );
     expect(answered).toEqual({
-      screen: { kind: "redirect", bookingId: "b-1", url: "/ja/mock-pay/alipay?b=1" },
+      screen: { kind: "redirect", bookingId: "b-1", url: `${origin}/ja/mock-pay/alipay?b=1`, follow: true },
       booking,
       holdExpiresAt: expires,
     });
@@ -45,7 +54,21 @@ describe("results of POST /bookings and POST /bookings/:id/payment", () => {
           holdExpiresAt: expires,
         }),
       ),
-    ).toEqual({ kind: "redirect", bookingId: "b-1", url: "/ko/mock-pay/kakao_pay" });
+    ).toEqual({ kind: "redirect", bookingId: "b-1", url: `${origin}/ko/mock-pay/kakao_pay`, follow: true });
+  });
+
+  it("action_required read when the page opens offers the redirect without following it", () => {
+    const answer = result({
+      outcome: "action_required",
+      action: { type: "redirect", url: "/ja/mock-pay/alipay?b=1" },
+      holdExpiresAt: expires,
+    });
+    expect(screenFor(answer, origin, false).screen).toEqual({
+      kind: "redirect",
+      bookingId: "b-1",
+      url: `${origin}/ja/mock-pay/alipay?b=1`,
+      follow: false,
+    });
   });
 
   it.each(["https://evil.example/pay", "//evil.example/pay", "javascript:alert(1)", "/\\evil.example"])(
@@ -73,7 +96,7 @@ describe("results of POST /bookings and POST /bookings/:id/payment", () => {
       kind: "qr",
       bookingId: "b-1",
       data: "/zh-CN/mock-pay/wechat_pay?b=1",
-      openUrl: "/zh-CN/mock-pay/wechat_pay?b=1",
+      openUrl: `${origin}/zh-CN/mock-pay/wechat_pay?b=1`,
     });
     expect(
       screen(
@@ -230,5 +253,61 @@ describe("API errors", () => {
     ] as const) {
       expect(isTerminal({ kind } as Screen)).toBe(false);
     }
+  });
+});
+
+describe("Check again", () => {
+  const place: BookingRequest = {
+    path: "/bookings",
+    body: { holdId: "h-1", payment: { method: "card", token: "tok_mock_1" } },
+    mockPayment: null,
+  };
+  const retry: BookingRequest = {
+    path: "/bookings/b-1/payment",
+    body: { payment: { method: "kakao_pay", token: null } },
+    mockPayment: null,
+  };
+  const recheck: BookingRequest = { path: "/bookings/b-1/payment", body: {}, mockPayment: null };
+
+  it("after no answer resends the very request, also a retry after a decline (a re-check would start a new attempt)", () => {
+    expect(checkAgainRequest({ kind: "network" }, place, null)).toBe(place);
+    expect(checkAgainRequest({ kind: "network" }, retry, "b-1")).toBe(retry);
+    expect(checkAgainRequest({ kind: "error", code: "INTERNAL", retry: true }, retry, "b-1")).toBe(retry);
+  });
+
+  it("re-checks the booking on the other screens", () => {
+    expect(checkAgainRequest({ kind: "pending", bookingId: "b-1", reason: "timeout" }, retry, "b-1")).toEqual(recheck);
+    expect(checkAgainRequest({ kind: "in_progress", bookingId: "b-1" }, place, null)).toEqual(recheck);
+    expect(checkAgainRequest({ kind: "action_blocked", bookingId: "b-1" }, null, null)).toEqual(recheck);
+    expect(checkAgainRequest({ kind: "in_progress", bookingId: null }, place, null)).toBe(place);
+    expect(checkAgainRequest({ kind: "network" }, null, null)).toBeNull();
+  });
+});
+
+describe("the hold countdown reaching zero", () => {
+  const ends = (screen: Screen | null, sent = true) => atHoldEnd(screen, sent);
+
+  it("ends the hold on the page when nothing was sent, or the server's answer already carried the hold's end", () => {
+    expect(ends(null, false)).toBe("expire");
+    expect(ends({ kind: "fields", errors: { email: "EMAIL_INVALID" } }, false)).toBe("expire");
+    expect(ends({ kind: "declined", bookingId: "b-1", declineCode: "card_declined", attemptsLeft: 2 })).toBe("expire");
+    expect(ends({ kind: "error", code: "BOOKING_NOT_FOUND", retry: false })).toBe("expire");
+  });
+
+  it("asks the server about a payment it may still confirm", () => {
+    expect(ends({ kind: "pending", bookingId: "b-1", reason: "timeout" })).toBe("recheck");
+    expect(ends({ kind: "in_progress", bookingId: "b-1" })).toBe("recheck");
+    expect(ends({ kind: "action_blocked", bookingId: "b-1" })).toBe("recheck");
+    expect(ends({ kind: "redirect", bookingId: "b-1", url: `${origin}/x`, follow: false })).toBe("recheck");
+  });
+
+  it("keeps a screen whose answer may still be a booking: no answer, a retryable error, a QR code being polled", () => {
+    expect(ends({ kind: "network" })).toBe("keep");
+    expect(ends({ kind: "error", code: "INTERNAL", retry: true })).toBe("keep");
+    expect(ends({ kind: "qr", bookingId: "b-1", data: "x", openUrl: null })).toBe("keep");
+    expect(ends({ kind: "redirect", bookingId: "b-1", url: `${origin}/x`, follow: true })).toBe("keep");
+    expect(ends({ kind: "confirmed", bookingId: "b-1" })).toBe("keep");
+    expect(ends({ kind: "failed", reason: "hold_expired" })).toBe("keep");
+    expect(ends({ kind: "price_changed", totalYen: 1 })).toBe("keep");
   });
 });

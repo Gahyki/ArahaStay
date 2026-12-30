@@ -18,6 +18,7 @@
     "rooms": "{count, plural, other {#间}}",
     "refundable": "可免费取消",
     "nonRefundable": "不可退款价格",
+    "cancellationFee": "取消需支付费用",
     "changeRoom": "重新选择房型"
   },
   "countdown": {
@@ -76,6 +77,7 @@
     "total": "总价",
     "policy": "取消政策",
     "freeUntil": "{deadline}前可免费取消",
+    "freeEnded": "免费取消期限已于{deadline}结束。",
     "noFree": "此价格不提供免费取消。"
   },
   "payment": {
@@ -96,6 +98,7 @@
     "mockCard": "接入支付服务后，这里会显示银行卡信息输入框。本演示无需卡号，也不会扣款。",
     "pay": "立即付款",
     "continueTo": "前往{method}",
+    "continue": "继续",
     "sending": "处理中…",
     "total": "总价"
   },
@@ -103,6 +106,7 @@
     "confirmed": "预订成功！正在打开确认页面…",
     "redirect": {
       "title": "正在前往{method}…",
+      "resumeTitle": "请在{method}完成付款",
       "body": "在那里完成付款后，会自动返回本页面。",
       "link": "前往{method}"
     },
@@ -111,7 +115,8 @@
       "body": "请用手机扫描此二维码完成付款。付款成功后，本页面会自动更新。",
       "alt": "{method}付款二维码",
       "open": "打开付款页面",
-      "waiting": "正在等待付款…"
+      "waiting": "正在等待付款…",
+      "loadFailed": "二维码未能加载。"
     },
     "actionBlocked": {
       "title": "无法打开此付款页面",
@@ -140,7 +145,8 @@
     },
     "inProgress": {
       "title": "仍在处理中",
-      "body": "付款仍在处理中，我们稍后会再查询一次。"
+      "body": "付款仍在处理中，我们稍后会再查询一次。",
+      "bodyLater": "付款仍在处理中，请稍后再查询一次。"
     },
     "network": {
       "title": "无法连接服务器",

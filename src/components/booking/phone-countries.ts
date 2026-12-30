@@ -276,7 +276,3 @@ export function phoneCountries(locale: Locale): { priority: PhoneCountry[]; othe
 export function defaultPhoneCountry(locale: Locale): string {
   return LOCALE_COUNTRY[locale] ?? "";
 }
-
-export function isPhoneCountry(code: string): boolean {
-  return CALLING_CODES.some(([known]) => known === code);
-}

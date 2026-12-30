@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
-import { createHotelDb, createHotelDeps, type HotelDb, type Stay } from "@gahyki/thehotel";
-import { type BookingView, getBooking } from "@gahyki/thehotel/booking";
+import { createHotelDb, createHotelDeps, type HotelDb, isHotelError, type Stay } from "@gahyki/thehotel";
+import { type BookingView, cancelBooking, getBooking } from "@gahyki/thehotel/booking";
+import { getHold, type HoldView } from "@gahyki/thehotel/inventory";
+import { createFakePaymentPort, createTestAdmin } from "@gahyki/thehotel/testing";
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { SLUGS, seedPlan, seedToday } from "../../src/seed/plan.ts";
 
@@ -136,10 +138,10 @@ export async function expectConfirmation(page: Page, locale: Locale): Promise<st
   return page.url().split("/").at(-1) as string;
 }
 
-/** The stand-in provider page (payments section) offers Approve and Cancel. */
+/** The stand-in provider page (payments section) offers Approve and Cancel, in the page or in the phone's bar. */
 export async function decideAtProvider(page: Page, decision: "approve" | "cancel"): Promise<void> {
   await page.waitForURL(/\/mock-pay\//);
-  await page.getByTestId(`mock-pay-${decision}`).click();
+  await page.locator(`button[data-decision="${decision}"]:visible`).click();
 }
 
 /** Fails the test on any CSP violation, console error or page error (network failures a test caused are allowed). */
@@ -175,6 +177,38 @@ export async function bookingsOfHold(holdId: string): Promise<BookingView[]> {
   const deps = createHotelDeps({ db: hotelDb() });
   const rows = await hotelDb().orm.public.Booking.where({ holdId }).select("id").all();
   return Promise.all(rows.map((row) => getBooking(deps, row.id)));
+}
+
+/** The hold as the server has it now. */
+export async function holdOf(holdId: string): Promise<HoldView> {
+  return getHold(createHotelDeps({ db: hotelDb() }), holdId);
+}
+
+/**
+ * Gives a test's booked room back afterwards (a staff cancellation, refunds through a stand-in port), so retries
+ * and other sections' tests find the same night as the seed left it.
+ */
+export async function cancelBookingsOf(holdId: string): Promise<void> {
+  const deps = { ...createHotelDeps({ db: hotelDb() }), payments: createFakePaymentPort() };
+  const admin = await createTestAdmin();
+  for (const booking of await bookingsOfHold(holdId)) {
+    if (booking.status !== "confirmed") continue;
+    // A capture may still be settling right after the confirmation.
+    await expect
+      .poll(
+        async () => {
+          try {
+            await cancelBooking(deps, { bookingId: booking.id, admin, reason: "E2E clean-up" });
+            return "cancelled";
+          } catch (error) {
+            if (isHotelError(error) && error.code === "PAYMENT_IN_PROGRESS") return error.code;
+            throw error;
+          }
+        },
+        { timeout: 15_000 },
+      )
+      .toBe("cancelled");
+  }
 }
 
 export function succeeded(booking: BookingView, operation: "authorize" | "capture"): number {

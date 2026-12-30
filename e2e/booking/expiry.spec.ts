@@ -2,7 +2,7 @@ import { holdAnyRoom } from "../support/api";
 import { bookingsOfHold, cancelBookingsOf, succeeded } from "../support/db";
 import { watchForErrors } from "../support/errors";
 import { text } from "../support/messages";
-import { LOCALES } from "../support/plan";
+import { BUILDING, LOCALES } from "../support/plan";
 import { expect, test } from "../support/test";
 import { chooseMethod, expectConfirmation, fillGuest, lane, pay, runIndex } from "./helpers";
 
@@ -13,7 +13,12 @@ for (const locale of LOCALES) {
   }, testInfo) => {
     test.setTimeout(150_000);
     const errors = await watchForErrors(page);
-    const holdId = await holdAnyRoom(page.request, lane("expiry"), runIndex(locale, testInfo), locale);
+    const holdId = await holdAnyRoom(
+      page.request,
+      lane("expiry", runIndex(locale, testInfo)),
+      runIndex(locale, testInfo),
+      locale,
+    );
     await page.goto(`/${locale}/book/${holdId}`);
     await expect(page.getByTestId("hold-countdown")).toHaveText(/\b[01]:\d\d\b/);
     await fillGuest(page, locale);
@@ -23,7 +28,7 @@ for (const locale of LOCALES) {
     await expect(expired).toContainText(text(locale, "booking", "screens.expired.title"));
     await expect(expired.getByRole("link", { name: text(locale, "booking", "screens.searchAgain") })).toHaveAttribute(
       "href",
-      new RegExp(`/${locale}/search\\?checkIn=\\d{4}-\\d{2}-\\d{2}&checkOut=`),
+      new RegExp(`/${locale}/stays/${BUILDING}\\?checkIn=\\d{4}-\\d{2}-\\d{2}&checkOut=.*#rooms$`),
     );
 
     await page.reload();
@@ -38,7 +43,12 @@ test("en: a payment whose answer was lost is not called expired when the countdo
 }, testInfo) => {
   test.setTimeout(150_000);
   const errors = await watchForErrors(page, { allowNetworkErrors: true });
-  const holdId = await holdAnyRoom(page.request, lane("expiry"), runIndex("en", testInfo), "en");
+  const holdId = await holdAnyRoom(
+    page.request,
+    lane("expiry", runIndex("en", testInfo)),
+    runIndex("en", testInfo),
+    "en",
+  );
   try {
     await page.goto(`/en/book/${holdId}`);
     // The server books and charges (and extends the hold for the payment), but the answer never arrives.

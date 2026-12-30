@@ -1,6 +1,8 @@
 # Araha Stay
 
-The direct-booking site for Araha Stay: spacious apartment stays in Okinawa for guests from Japan, China, Taiwan, Korea and beyond. Guests search by region, dates, guests, rooms and minimum room tier, pick a room (Double King is always the top tier), and book in three steps with a mocked card, Alipay, WeChat Pay or Kakao Pay payment, in Japanese, English, Simplified Chinese, Traditional Chinese or Korean. Prices are in yen with tax included.
+The direct-booking site for Araha Stay: spacious apartment stays in Okinawa for guests from Japan, China, Taiwan, Korea and beyond. Guests pick dates and guests on the home page, choose one of the building's suites on its page, and book in three steps with a mocked card, Alipay, WeChat Pay or Kakao Pay payment, in Japanese, English, Simplified Chinese, Traditional Chinese or Korean. Prices are in yen with tax included.
+
+The site has one building today, and its pages are that building's: "Check availability" goes straight to its rooms, with no results list and no region filter. Everything for more buildings (search results, the region filter, a rating across buildings) is still there and switches on by itself when TheHotel lists a second one ([One building today, more later](#one-building-today-more-later)).
 
 Japanese is the default: `/` opens in Japanese unless the browser asks for a language the site has. A browser set to Chinese, Korean or English starts in its own language (Hong Kong and Traditional Chinese browsers in Traditional Chinese), and the language of the last page opened, picked with the switcher or reached by a link, is kept for the next visit and beats the browser's.
 
@@ -48,21 +50,43 @@ The four local-only switches do nothing on a Vercel deployment.
 
 ## Demo data
 
-`npm run seed` fills an empty database (it refuses otherwise): three properties with different tier ladders, inventory from today through the booking horizon (which takes in the next 29 February, 2028-02-29), a fully booked night, a one-room night, fixture bookings with `example.com` guests, and 15 reviews. The reviews are SAMPLE content (`source: 'sample'`) and the site says so; replace them with real, verified guest reviews before going live, and never hard-code reviews or ratings. The photos in `public/photos/` are openly licensed placeholders ([ATTRIBUTION.md](public/photos/ATTRIBUTION.md)); the property's own replace them where a clone has them ([Photos](#photos)). A seed that stopped partway leaves a database it then refuses: drop and create the database again (or see `docs/deploy.md` step 4), migrate and seed.
+`npm run seed` fills an empty database (it refuses otherwise): the one real building, Araha Stay in Chatan, with its own units (Royal Family Suite, Large Family Suite ×2, Family Suite), beds, guests, seasonal prices and 14-day cancellation policy (facts from its own site; prices assumed to include tax, [docs/architecture.md](docs/architecture.md#demo-data-srcseed)), inventory from today through the booking horizon (which takes in the next 29 February, 2028-02-29), a fully booked night, a one-unit-left night, fixture bookings with `example.com` guests, and 15 reviews. The made-up second building of the multi-building tests lives in `e2e/multi/`, never in the seed. The reviews are SAMPLE content (`source: 'sample'`) and the site says so; replace them with real, verified guest reviews before going live, and never hard-code reviews or ratings. The photos in `public/photos/` are openly licensed placeholders ([ATTRIBUTION.md](public/photos/ATTRIBUTION.md)); the property's own replace them where a clone has them ([Photos](#photos)). A seed that stopped partway leaves a database it then refuses: drop and create the database again (or see `docs/deploy.md` step 4), migrate and seed.
 
 ## Checks
 
-| Command               | What it runs                                                                                                                                      |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run typecheck`   | `next typegen`, then `tsc`                                                                                                                        |
-| `npm run lint`        | Biome (lint and format; `npm run format` fixes)                                                                                                   |
-| `npm test`            | Vitest; database tests (`*.db.test.ts`) clone the migrated template database in `TEST_DATABASE_URL`, skip locally when it is unset and fail in CI |
-| `npm run test:db`     | Only the database tests; fails without `TEST_DATABASE_URL` (migrate the template first: `DATABASE_URL=<template> npm run db:migrate`)             |
-| `npm run test:e2e`    | Playwright on desktop and phone Chromium against `npm run start`: run `npm run build` first, on a freshly migrated and seeded `DATABASE_URL`      |
-| `npm run check:leaks` | Fails on anything in tracked files or history that names a real machine, a secret or a real address, or holds one of the property's own photos    |
-| `npm run test:leaks`  | The leak guard's own tests                                                                                                                        |
+| Command                  | What it runs                                                                                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run typecheck`      | `next typegen`, then `tsc`                                                                                                                                 |
+| `npm run lint`           | Biome (lint and format; `npm run format` fixes)                                                                                                            |
+| `npm test`               | Vitest; database tests (`*.db.test.ts`) clone the migrated template database in `TEST_DATABASE_URL`, skip locally when it is unset and fail in CI          |
+| `npm run test:db`        | Only the database tests; fails without `TEST_DATABASE_URL` (migrate the template first: `DATABASE_URL=<template> npm run db:migrate`)                      |
+| `npm run test:e2e`       | Playwright on desktop and phone Chromium against `npm run start`: run `npm run build` first, on a freshly migrated and seeded `DATABASE_URL`               |
+| `npm run seed:e2e-multi` | Seeds `E2E_MULTI_DATABASE_URL` (migrated, empty) for the multi-building E2E project: the demo seed and a made-up second building                           |
+| `npm run check:leaks`    | Fails on anything in tracked files or history that names a real machine, a secret or a network or email address, or holds one of the property's own photos |
+| `npm run test:leaks`     | The leak guard's own tests                                                                                                                                 |
 
-Playwright starts three production servers (ports 3100, 3101 and 3102, or `E2E_PORT`, `E2E_ADMIN_PORT`, `E2E_VERCEL_PORT`): the main one with the force switch and one-minute holds, one with the admin opt-in, and one that runs as on Vercel. A run books rooms, so re-seed a fresh database before the next full run. The seed's dates are relative to its day in Tokyo: once that day has passed (midnight JST, 15:00 UTC), every test fails with a re-seed message. `npx playwright install chromium` gets the browser; the smoke test fails on characters drawn as empty boxes, so Linux needs Noto CJK fonts (CI gets them from `playwright install --with-deps`). Every binary file is pinned in `scripts/binary-files.sha256`; patterns only this machine should know go in `.git/leak-patterns`, never in the work tree.
+Playwright starts four production servers (ports 3100 to 3103, or `E2E_PORT`, `E2E_ADMIN_PORT`, `E2E_VERCEL_PORT`, `E2E_MULTI_PORT`): the main one with the force switch and one-minute holds, one with the admin opt-in, one that runs as on Vercel, and one on `E2E_MULTI_DATABASE_URL`, a database of its own with a second building, for the `multi` project (`e2e/multi`). Create that database, migrate it (`DATABASE_URL=<that url> npm run db:migrate`) and run `npm run seed:e2e-multi`; without `E2E_MULTI_DATABASE_URL` the project is left out with a note, and CI fails. A run books rooms, so re-seed a fresh database before the next full run. The seed's dates are relative to its day in Tokyo: once that day has passed (midnight JST, 15:00 UTC), every test fails with a re-seed message. `npx playwright install chromium` gets the browser; the smoke test fails on characters drawn as empty boxes, so Linux needs Noto CJK fonts (CI gets them from `playwright install --with-deps`). Every binary file is pinned in `scripts/binary-files.sha256`; patterns only this machine should know go in `.git/leak-patterns`, never in the work tree.
+
+## One building today, more later
+
+The site decides its shape from the buildings TheHotel lists, on the server, for each request (`src/lib/site-mode.ts`; no flag, nothing to configure):
+
+| TheHotel lists | Home page                                                                                                     | `/search`                                                               | "Book direct", Search again |
+| -------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------- |
+| one building   | "Check availability" opens its rooms; its rooms as cards; its own rating ("from guests who stayed at …")      | a 307 to its rooms, with the stay; no results list and no region filter | its rooms, with the stay    |
+| two or more    | "Check availability" opens the search; a card per building; one rating across them; a place list per building | results per building, the region filter, unavailable buildings apart    | the search, with the stay   |
+
+The room class field (the spec's minimum tier) is on the building's page and offers its own tiers by name; with more buildings `/search` offers the first building's, and TheHotel matches the others by class. Adding a building later:
+
+1. Add it to TheHotel's database (property, region and area, its own tier ladder, room types, rate plans, cancellation policy, inventory, content). There is no staff screen for that yet; `src/seed/properties.ts` and `e2e/multi/building.ts` show the fixture builders that write one.
+2. Give it photos: placeholders in TheHotel, and its own in `scripts/photos/plan.ts` under its slug ([Photos](#photos)).
+3. Nothing else: with two listed, the search, the region filter and the cross-building rating appear, and the home page lists both. The `multi` E2E project shows it working.
+
+Where the site differs from the original spec, by the owner's decisions:
+
+- **One building**, not several properties: the multi-building paths are kept but stay off until a second building exists.
+- **Each building names its own tiers.** The top one is the real top unit, the Royal Family Suite, not a "Double King" (no bed in the building is king-size). TheHotel ranks every building's ladder and compares buildings by class.
+- **The building's own cancellation policy**: free until 14 days before check-in, then 100%, no-shows included, instead of the spec's 48-hour example. Its two-night minimum and free stays for young children are not adopted.
 
 ## Photos
 
@@ -74,18 +98,18 @@ npm run build                                                 # or restart npm r
 ```
 
 - `scripts/photos/plan.ts` names the original for each slot, with its alt text in all five languages; edit it to use other photos. Its property slugs and room type codes must be the seed's (`scripts/photos/build.test.ts`), or the slots would quietly keep their placeholders. The import resizes (at most 2048 px wide, never enlarged), re-encodes as JPEG without metadata, names each file by its content (a changed photo gets a new URL) and writes `manifest.json` with sizes, blur placeholders, alt text and captions.
-- Slots: the home hero, and for the seed's real building (`araha-beach`) its gallery (the first photo is its cover on the home page and in search), each room card by room type code (photos without beds until the seed has the real units, whose beds differ from the seed's) and three neighborhood photos above its map. A slot the manifest leaves out keeps its placeholder, and the two fictional properties keep all of theirs. The credits page then says the property's own photos are its own or used with permission, and lists the placeholders. TheHotel's JSON API still returns the stored placeholders.
+- Slots: the home hero, and for the seed's building (`araha-stay`) its gallery (the whole building; the first photo is its cover on the home page and in search once there are more buildings), each room card by room type code (also the home page's room cards) (a photo of that listing's own unit) and three neighborhood photos above its map. A slot the manifest leaves out keeps its placeholder. The credits page then says the property's own photos are its own or used with permission, and lists the placeholders. TheHotel's JSON API still returns the stored placeholders.
 - `next.config.ts` points the `site-photos-manifest` import at the manifest when the folder is there (else `src/lib/site-photos/none.json`), so the pages get it at build time and `next/image` serves the files from `public/`. Unit tests always see none.
-- CI's `own-photos` job imports a flat-colored stand-in for every photo the plan names (`node scripts/photos/fixture.ts <folder>`), builds, checks that no file in `.next/static` names `/photos/site/`, and runs `e2e/photos` on that build, so the slots and the hero's scrim are tested without the real photos.
+- CI's `own-photos` job imports a flat-colored stand-in for every photo the plan names (`node scripts/photos/fixture.ts <folder>`), builds, checks that no file in `.next/static` names `/photos/site/`, and runs `e2e/photos` and `e2e/multi` on that build, so the slots, the hero's scrim and the covers in search results are tested without the real photos.
 - Local preview: import (or copy the folder in) in the clone the preview builds from, then build.
 - Vercel: `vercel deploy` from that clone uploads the folder, since the CLI skips only its own defaults and `.vercelignore`'s entries, never `.gitignore`'s ([docs/deploy.md](docs/deploy.md#the-propertys-own-photos)). Keep the folder out of `.vercelignore`. A deployment built from Git has only the placeholders.
 
 ## How it converts
 
-- **Above the fold**: a full-bleed photo, the date picker and "Check availability", then the rating and three guest quotes from stored reviews, labelled "sample" while they are.
-- **Real prices first**: every price is the tax-inclusive yen total for the whole stay, shown on search results, room cards, the review and the confirmation. "Only N left" appears only where TheHotel's inventory says so.
-- **Rooms**: tier ladder with Double King on top, large lifestyle photos, amenities with icons and names, each rate plan's free-cancellation deadline in Japan time.
-- **Three steps**: dates, room, details and payment, with a step indicator on each page. On phones a bottom bar keeps the dates, the total and Book (then Pay) under the thumb, next to the language switcher.
+- **Above the fold**: a full-bleed photo, the three steps, the date picker and "Check availability", which opens the building's rooms, then the rating and three guest quotes from stored reviews, labelled "sample" while they are.
+- **Real prices first**: every price is the tax-inclusive yen total for the whole stay, shown on room cards (and search results with more buildings), the review and the confirmation. "Only 1 left" appears only where TheHotel's inventory says so.
+- **Rooms**: the building's own tier ladder, its top suite first, large photos of each unit, amenities with icons and names, each rate plan's free-cancellation deadline in Japan time.
+- **Three steps**: dates (home), room (the building's page), details and payment, with a step indicator on each. On phones a bottom bar keeps the dates, the total and Book (then Pay) under the thumb, next to the language switcher.
 - **Trust**: "Book direct – best rate" in the header and bar, direct-booking perks, names in any script with their Latin form, phone numbers for +81, +82, +86, +886 and the rest, and the cancellation policy in the guest's language at review, confirmation and in the email.
 - **Location**: a plain list of nearby places with minutes on foot or by car, which always renders, and a map that loads only when it comes into view.
 - **Speed**: no web fonts or third-party scripts, AVIF/WebP images sized per device, the hero image fetched first. Lighthouse (mobile) scores about 1.00 on the home and property pages.

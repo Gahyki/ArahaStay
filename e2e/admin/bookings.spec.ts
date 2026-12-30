@@ -7,7 +7,7 @@ import { holdRoom, placeBooking } from "../support/api";
 import { bookingOf, cancelBookingsOf, setPaidYen } from "../support/db";
 import { watchForErrors } from "../support/errors";
 import { waitForEmail } from "../support/mail";
-import { openStay, SLUGS } from "../support/plan";
+import { openStay, topTierName } from "../support/plan";
 import { adminBaseURL } from "../support/servers";
 import { expect, test } from "../support/test";
 
@@ -27,27 +27,30 @@ async function seeded(request: APIRequestContext, reference: string): Promise<Se
 
 test("lists the seeded bookings and filters them", async ({ page, request, isMobile }) => {
   const errors = await watchForErrors(page);
-  // The seed's first five bookings: American Village guests arriving on the seed day, which no test changes.
+  // The seed's first four bookings, arriving on its first two busy days (they fill every unit on the second), which
+  // no test changes.
   const first = await seeded(request, "SEED000001");
   const query = new URLSearchParams({
     property: first.propertyId,
     from: first.checkIn,
-    to: addDays(first.checkIn as IsoDate, 1),
+    to: addDays(first.checkIn as IsoDate, 2),
   });
   await page.goto(`/en/admin?${query}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bookings");
-  for (const n of [1, 2, 3, 4, 5]) {
+  for (const n of [1, 2, 3, 4]) {
     await expect(page.getByRole("link", { name: new RegExp(`SEED00000${n}`) }).filter({ visible: true })).toBeVisible();
   }
   // A phone card is one link; its text (reference, status, guest, room, stay, total) is what screen readers read.
   if (isMobile) {
     const card = page.getByRole("link", { name: /SEED000001/ }).filter({ visible: true });
-    await expect(card).toHaveAccessibleName(/SEED000001.*Confirmed.*Double King/);
+    await expect(card).toHaveAccessibleName(new RegExp(`SEED000001.*Confirmed.*${topTierName("en")}`));
   }
   await page.goto("/ja/admin");
   await page.getByLabel("予約番号またはメールアドレス").fill("seed000003");
   await page.getByRole("button", { name: "表示する" }).click();
   await expect(page).toHaveURL(/q=seed000003/);
+  // A plain GET form: until the new page's stylesheet has loaded, its phone cards and its table both show.
+  await page.waitForLoadState("load");
   await expect(page.getByRole("link", { name: /SEED000003/ }).filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("link", { name: /SEED000004/ })).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -63,7 +66,7 @@ test("names a Han, kana or Hangul guest family name first, as the booking list d
 });
 
 test("promises no cancellation email for a booking that was never confirmed", async ({ page, request }, testInfo) => {
-  const { holdId } = await holdRoom(request, { slug: SLUGS.miyakojima, stay: openStay("admin", 0, testInfo) });
+  const { holdId } = await holdRoom(request, { stay: openStay("admin", 0, testInfo) });
   const open = await placeBooking(request, { holdId, locale: "ja", method: "kakao_pay" });
   expect(open.outcome).toBe("action_required");
   await page.goto(`/en/admin/bookings/${open.booking.id}/cancel`);
@@ -77,10 +80,7 @@ test("promises no cancellation email for a booking that was never confirmed", as
 });
 
 test("flags a booking whose money is out of step with Check payment", async ({ page, request, isMobile }, testInfo) => {
-  const { holdId, totalYen } = await holdRoom(request, {
-    slug: SLUGS.americanVillage,
-    stay: openStay("admin", 0, testInfo),
-  });
+  const { holdId, totalYen } = await holdRoom(request, { stay: openStay("admin", 4, testInfo) });
   const booked = await placeBooking(request, { holdId, locale: "en", method: "card" });
   expect(booked.outcome).toBe("confirmed");
   const { id, reference } = booked.booking;
@@ -107,8 +107,8 @@ test("cancels a booking with the fee and refund preview; the guest gets the emai
   request,
 }, testInfo) => {
   const errors = await watchForErrors(page);
-  const stay = openStay("admin", 0, testInfo);
-  const { holdId, totalYen } = await holdRoom(request, { slug: SLUGS.arahaBeach, stay });
+  const stay = openStay("admin", 5, testInfo);
+  const { holdId, totalYen } = await holdRoom(request, { stay });
   const booked = await placeBooking(request, { holdId, locale: "ko", method: "card" });
   expect(booked.outcome).toBe("confirmed");
   const { id, reference } = booked.booking;
@@ -168,7 +168,7 @@ test("checks a same-day guest in and out", async ({ page, request }, testInfo) =
   // Today in Asia/Tokyo as the server sees it, whichever day the database was seeded.
   const today = todayInHotelZone(new Date());
   const tonight = { checkIn: today, checkOut: addDays(today, 1) };
-  const { holdId } = await holdRoom(request, { slug: SLUGS.miyakojima, stay: tonight, offer: 2 });
+  const { holdId } = await holdRoom(request, { stay: tonight, code: "family-suite" });
   const booked = await placeBooking(request, { holdId, locale: "zh-CN", method: "alipay", force: "success" });
   expect(booked.outcome).toBe("confirmed");
 

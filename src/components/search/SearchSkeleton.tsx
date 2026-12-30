@@ -1,7 +1,7 @@
 import { Container } from "@/components/ui/Container";
 
 // Shown at once while a new search runs, so the button press always answers.
-export default function SearchLoading() {
+export function SearchSkeleton() {
   return (
     <div aria-busy="true">
       <div className="border-b border-sand-200 bg-sand-100">

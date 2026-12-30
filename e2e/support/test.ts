@@ -6,11 +6,15 @@ import { stubTiles } from "./tiles";
 export { expect } from "@playwright/test";
 
 // Playwright's test with blank map tiles in every context; a spec's own page.route for tiles takes precedence.
-// Every test also checks that the seed's dates still hold: they are relative to the day it ran, in Tokyo.
+// Every test also checks that the seed's dates still hold: they are relative to the day it ran, in Tokyo. A project
+// with a database of its own (metadata.databaseURL, the multi-building one) checks that one.
 export const test = base.extend<{ tiles: undefined; seedDay: undefined }, { seeded: string | null }>({
   seeded: [
     // biome-ignore lint/correctness/noEmptyPattern: Playwright reads a fixture's dependencies from this pattern
-    async ({}, use) => use(process.env.DATABASE_URL ? await seededToday() : null),
+    async ({}, use, workerInfo) => {
+      const url = (workerInfo.project.metadata as { databaseURL?: string }).databaseURL ?? process.env.DATABASE_URL;
+      await use(url ? await seededToday(url) : null);
+    },
     { scope: "worker" },
   ],
   seedDay: [

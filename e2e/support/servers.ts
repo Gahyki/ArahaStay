@@ -5,3 +5,7 @@ export const adminBaseURL = process.env.E2E_ADMIN_BASE_URL ?? `http://127.0.0.1:
 // Runs as on Vercel (VERCEL=1), with the local opt-ins set.
 export const vercelPort = process.env.E2E_VERCEL_PORT ?? "3102";
 export const vercelBaseURL = process.env.E2E_VERCEL_BASE_URL ?? `http://127.0.0.1:${vercelPort}`;
+// On E2E_MULTI_DATABASE_URL: the demo seed and a made-up second building (e2e/multi/seed.ts), for e2e/multi.
+export const multiPort = process.env.E2E_MULTI_PORT ?? "3103";
+export const multiBaseURL = process.env.E2E_MULTI_BASE_URL ?? `http://127.0.0.1:${multiPort}`;
+export const multiDatabaseURL = process.env.E2E_MULTI_DATABASE_URL || null;

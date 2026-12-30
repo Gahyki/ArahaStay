@@ -16,7 +16,7 @@ export async function loadStayPage(deps: HotelDeps, slug: string, search: string
   const now = deps.clock.now();
   const read = readStayQuery(new URLSearchParams(search), { now, settings: deps.settings });
   let query = read.query;
-  // This page has no tier filter, so a bad tier in the link is not the guest's to fix here.
+  // A malformed tier in a link shows every room: nothing for the guest to fix.
   const issues = read.issues.filter((issue) => issue.path !== "tier").map((issue) => issue.code);
   try {
     try {

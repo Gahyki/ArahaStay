@@ -16,27 +16,30 @@ export const text = (en: string, ja = en): LocalizedText => ({ en, ja, zhCN: en,
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
-const TIERS: Record<TierKind, { rank: number; name: string; ja: string }> = {
-  double_king: { rank: 0, name: "Double King", ja: "ダブルキング" },
-  suite: { rank: 1, name: "Family Suite", ja: "ファミリースイート" },
-  deluxe: { rank: 2, name: "Deluxe Twin", ja: "デラックスツイン" },
-  superior: { rank: 3, name: "Superior Double", ja: "スーペリアダブル" },
-  standard: { rank: 4, name: "Standard Twin", ja: "スタンダードツイン" },
-};
+// A ladder like the real building's (three suites) over two lower classes, top first.
+const TIERS = {
+  royal: { rank: 0, kind: "suite", name: "Royal Family Suite", ja: "ロイヤルファミリースイート" },
+  suite: { rank: 1, kind: "suite", name: "Family Suite", ja: "ファミリースイート" },
+  deluxe: { rank: 2, kind: "deluxe", name: "Deluxe Twin", ja: "デラックスツイン" },
+  superior: { rank: 3, kind: "superior", name: "Superior Double", ja: "スーペリアダブル" },
+  standard: { rank: 4, kind: "standard", name: "Standard Twin", ja: "スタンダードツイン" },
+} as const satisfies Record<string, { rank: number; kind: TierKind; name: string; ja: string }>;
 
-export function tier(kind: TierKind): TierView {
-  const { rank, name, ja } = TIERS[kind];
-  return { id: uuid(100 + rank), kind, rank, code: kind, name: text(name, ja) };
+export type TierCode = keyof typeof TIERS;
+
+export function tier(code: TierCode): TierView {
+  const { rank, kind, name, ja } = TIERS[code];
+  return { id: uuid(100 + rank), kind, rank, code, name: text(name, ja) };
 }
 
 let next = 1;
 
-export function roomType(kind: TierKind, overrides: Partial<RoomTypeView> = {}): RoomTypeView {
+export function roomType(code: TierCode, overrides: Partial<RoomTypeView> = {}): RoomTypeView {
   const n = next++;
-  const view = tier(kind);
+  const view = tier(code);
   return {
     id: uuid(n),
-    code: `${kind}_room`,
+    code: `${code}_room`,
     name: view.name,
     description: text(`A ${view.name.en} room`),
     tier: view,

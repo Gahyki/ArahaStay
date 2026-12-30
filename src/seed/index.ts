@@ -16,10 +16,10 @@ try {
   const reviews = seed.content.reduce((sum, content) => sum + (content.reviews?.length ?? 0), 0);
   console.log(
     [
-      `Seeded ${seed.properties.length} properties and ${nights} room nights from ${plan.today} to ${addDays(plan.inventoryEnd, -1)}.`,
-      `${seed.bookings.length} confirmed bookings; American Village is sold out tonight.`,
+      `Seeded ${seed.properties.length} building and ${nights} inventory nights (one per room type a night) from ${plan.today} to ${addDays(plan.inventoryEnd, -1)}.`,
+      `${seed.bookings.length} confirmed bookings; every unit is booked on ${plan.soldOut.building.checkIn}.`,
       plan.leapDay
-        ? `Araha Beach's Double King is sold out on ${plan.leapDay}; ${plan.leapStay?.checkIn} to ${plan.leapStay?.checkOut} is open in its other tiers.`
+        ? `The Royal Family Suite is booked on ${plan.leapDay}; ${plan.leapStay?.checkIn} to ${plan.leapStay?.checkOut} is open in the other suites.`
         : "The next 29 February is beyond the booking horizon.",
       `${reviews} SAMPLE reviews: replace them with real, verified reviews before launch.`,
     ].join("\n"),

@@ -1,19 +1,13 @@
 "use client";
 
-import {
-  formatHotelDate,
-  type IsoDate,
-  type Locale,
-  TIER_KINDS,
-  type TierKind,
-  tierKindLabel,
-} from "@gahyki/thehotel/client";
+import { formatHotelDate, type IsoDate, type Locale } from "@gahyki/thehotel/client";
 import { addDays } from "@gahyki/thehotel/dates";
 import { CircleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { type FormEvent, type ReactNode, useId, useMemo, useState } from "react";
+import { type CSSProperties, type FormEvent, type ReactNode, useId, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useRouter } from "@/i18n/navigation";
+import type { SearchTarget } from "@/lib/site-mode";
 import type { StayQuery } from "@/lib/stay-query";
 import { type DateRange, type PickerLimits, validRange } from "./calendar";
 import { DateRangePicker, panelIdOf } from "./DateRangePicker";
@@ -22,6 +16,13 @@ import { issueMessage, issuesByField, type SearchField, type SearchIssue, search
 export type SearchFormProps = {
   /** The page that receives the search, without the locale: "/search", or a property page to change its dates. */
   action: string;
+  /** Where that page opens, e.g. "rooms" for a property's rooms (searchTarget). */
+  hash?: string | null;
+  /**
+   * Where the search goes once the server knows (searchTarget of the site's mode), streamed after the form: until it
+   * resolves, and without JavaScript, `action` and `hash`.
+   */
+  target?: Promise<SearchTarget>;
   /** What the form starts with, e.g. the stay from the URL (readStayQuery). */
   defaults: StayQuery & { region?: string | null };
   /** Today in Asia/Tokyo, from the server's clock (searchBounds). */
@@ -41,14 +42,21 @@ export type SearchFormProps = {
   /** The form's id. With `submit="outside"` a button elsewhere submits it: `<button type="submit" form={id}>`. */
   id?: string;
   submit?: "inside" | "outside";
-  /** The minimum tier field; a property page leaves it out and passes the URL's tier on unchanged. */
-  withTier?: boolean;
+  /**
+   * A building's ladder for the minimum tier field, top first, by its own names (PropertyDetail.tiers). The field
+   * shows with two or more; otherwise (a property page) the URL's tier passes on unchanged.
+   */
+  tiers?: readonly TierChoice[];
 };
+
+export type TierChoice = { id: string; name: string };
 
 const MAX_GUESTS = 16;
 
 export function SearchForm({
   action,
+  hash = null,
+  target,
   defaults,
   today,
   horizonDays,
@@ -59,7 +67,7 @@ export function SearchForm({
   issues = [],
   id,
   submit = "inside",
-  withTier = true,
+  tiers = [],
 }: SearchFormProps) {
   const locale = useLocale() as Locale;
   const t = useTranslations("search");
@@ -75,7 +83,7 @@ export function SearchForm({
   );
   const [guests, setGuests] = useState(defaults.guests);
   const [rooms, setRooms] = useState(defaults.rooms);
-  const [tier, setTier] = useState<TierKind | null>(defaults.tier);
+  const [tier, setTier] = useState<string | null>(defaults.tier);
   const [region, setRegion] = useState<string | null>(defaults.region ?? null);
   const [shown, setShown] = useState<readonly SearchIssue[]>(issues);
   const errors = issuesByField(shown);
@@ -90,6 +98,7 @@ export function SearchForm({
     return t(`errors.${key}`);
   };
   const errorId = (field: SearchField) => (errors[field] ? `${formId}-${field}-error` : undefined);
+  const fragment = hash ? `#${hash}` : "";
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -98,23 +107,40 @@ export function SearchForm({
       document.getElementById(panelIdOf(`${formId}-dates`))?.showPopover();
       return;
     }
-    const stay = { checkIn: range.checkIn, checkOut: range.checkOut };
-    router.push(searchHref(action, { stay, guests, rooms, tier, region }));
+    const query = { stay: { checkIn: range.checkIn, checkOut: range.checkOut }, guests, rooms, tier, region };
+    const go = (to: SearchTarget) => router.push(`${searchHref(to.path, query)}${to.hash ? `#${to.hash}` : ""}`);
+    const fallback = { path: action, hash };
+    if (target) target.then(go, () => go(fallback));
+    else go(fallback);
   };
 
   const guestOptions = range1(Math.max(MAX_GUESTS, guests));
-  const tierOptions = TIER_KINDS.filter((kind) => kind !== "standard" || tier === "standard");
+  // The bottom tier "or better" is every room, so it is offered only when the URL already chose it.
+  const tierOptions = tiers.filter((option, index) => index < tiers.length - 1 || option.id === tier);
+  const withTier = tiers.length > 1;
   const withRegion = regions.length > 1;
+  // Phones: guests and rooms share the second row with the tier field, or take half of it each.
+  const countClass = withTier ? "col-span-1" : "col-span-2 lg:col-span-1";
+  // From lg up, one row: a column per field shown, and the button's own when it is inside.
+  const columns = [
+    withRegion && "minmax(0,1.4fr)",
+    "minmax(0,2.8fr) minmax(0,0.7fr) minmax(0,0.7fr)",
+    withTier && "minmax(0,1.3fr)",
+    submit === "inside" && (withTier || withRegion ? "auto" : "minmax(0,1.3fr)"),
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <form
       id={formId}
-      action={`/${locale}${action}`}
+      action={`/${locale}${action}${fragment}`}
       method="get"
       noValidate
       onSubmit={onSubmit}
       aria-label={t("form.label")}
-      className={`grid grid-cols-4 gap-2 ${withRegion ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,2.8fr)_minmax(0,0.7fr)_minmax(0,0.7fr)_minmax(0,1.3fr)_auto]" : "lg:grid-cols-[minmax(0,2.8fr)_minmax(0,0.7fr)_minmax(0,0.7fr)_minmax(0,1.3fr)]"}`}
+      className="grid grid-cols-4 gap-2 lg:grid-cols-(--search-columns)"
+      style={{ "--search-columns": columns } as CSSProperties}
     >
       {range.checkIn && range.checkOut && (
         <>
@@ -168,7 +194,7 @@ export function SearchForm({
           clear("guests");
         }}
         errorId={errorId("guests")}
-        className="col-span-1"
+        className={countClass}
       >
         {guestOptions.map((count) => (
           <option key={count} value={count}>
@@ -186,7 +212,7 @@ export function SearchForm({
           clear("rooms");
         }}
         errorId={errorId("rooms")}
-        className="col-span-1"
+        className={countClass}
       >
         {range1(maxRooms).map((count) => (
           <option key={count} value={count} disabled={count > guests}>
@@ -201,18 +227,16 @@ export function SearchForm({
           label={t("form.tier")}
           value={tier ?? ""}
           onChange={(value) => {
-            setTier((TIER_KINDS as readonly string[]).includes(value) ? (value as TierKind) : null);
+            setTier(tiers.some((option) => option.id === value) ? value : null);
             clear("tier");
           }}
           errorId={errorId("tier")}
           className="col-span-2 lg:col-span-1"
         >
           <option value="">{t("form.anyTier")}</option>
-          {tierOptions.map((kind) => (
-            <option key={kind} value={kind}>
-              {kind === "double_king"
-                ? tierKindLabel(kind, locale)
-                : t("form.tierAtLeast", { tier: tierKindLabel(kind, locale) })}
+          {tierOptions.map((option, index) => (
+            <option key={option.id} value={option.id}>
+              {index === 0 ? option.name : t("form.tierAtLeast", { tier: option.name })}
             </option>
           ))}
         </SelectField>

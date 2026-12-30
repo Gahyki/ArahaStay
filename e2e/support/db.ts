@@ -6,17 +6,18 @@ import { expect } from "@playwright/test";
 
 // Reads the E2E server's database (DATABASE_URL) through TheHotel, as staff tools would.
 
-let db: HotelDb | undefined;
-function hotelDb(): HotelDb {
-  const url = process.env.DATABASE_URL;
+const dbs = new Map<string, HotelDb>();
+/** The main E2E server's database (DATABASE_URL), or another server's. */
+function hotelDb(url = process.env.DATABASE_URL): HotelDb {
   if (!url) throw new Error("Set DATABASE_URL to the E2E server's database");
-  db ??= createHotelDb({ url, poolMax: 1 });
+  const db = dbs.get(url) ?? createHotelDb({ url, poolMax: 1 });
+  dbs.set(url, db);
   return db;
 }
 
 /** The first night on sale: the day the seed ran for (it puts rooms on sale from its today). */
-export async function seededToday(): Promise<string | null> {
-  const first = await hotelDb()
+export async function seededToday(url?: string): Promise<string | null> {
+  const first = await hotelDb(url)
     .orm.public.InventoryDay.orderBy((day) => day.date.asc())
     .select("date")
     .first();
@@ -34,11 +35,20 @@ export function bookingOf(bookingId: string): Promise<BookingView> {
   return getBooking(createHotelDeps({ db: hotelDb() }), bookingId);
 }
 
-/** One night's rate of a plan (a RateDay), as staff tools would set it; null puts the plan's own rate back. */
-export async function setNightRate(ratePlanId: string, date: string, nightlyRateYen: number | null): Promise<void> {
+/**
+ * One night's rate of a plan (a RateDay), as staff tools would set it; null leaves the plan's own rate. Answers the
+ * night's rate day before (null for none, e.g. a shoulder-season night), so a test can put the seed's back.
+ */
+export async function setNightRate(
+  ratePlanId: string,
+  date: string,
+  nightlyRateYen: number | null,
+): Promise<number | null> {
   const days = hotelDb().orm.public.RateDay;
+  const before = await days.where({ ratePlanId, date }).select("nightlyRateYen").first();
   await days.where({ ratePlanId, date }).deleteAndCount();
   if (nightlyRateYen !== null) await days.createAndCount([{ ratePlanId, date, nightlyRateYen }]);
+  return before ? Number(before.nightlyRateYen) : null;
 }
 
 /** What TheHotel records as paid, for a state the mock provider never leaves: money out of step with its attempts. */

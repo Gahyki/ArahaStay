@@ -1,6 +1,7 @@
-import { CalendarDays, CalendarX, TriangleAlert, Users } from "lucide-react";
+import { CalendarDays, CalendarX, ListFilter, TriangleAlert, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { Link } from "@/i18n/navigation";
 import { BookingNotice } from "./BookingNotice";
 import { RoomCard } from "./RoomCard";
 import type { NoRoomReason, RoomCardView } from "./room-view";
@@ -17,12 +18,23 @@ type Props = {
    */
   issues: string[];
   holdMinutes: number;
+  /** The building's own minimum tier, when one is chosen: its name, and the same stay with every room. */
+  filter?: { tier: string; allHref: string } | null;
   /** Filled when the parts are joined: StepIndicator, and SearchForm to change dates. */
   stepIndicator: ReactNode;
   searchForm: ReactNode;
 };
 
-export function RoomsSection({ rooms, stay, unavailable, issues, holdMinutes, stepIndicator, searchForm }: Props) {
+export function RoomsSection({
+  rooms,
+  stay,
+  unavailable,
+  issues,
+  holdMinutes,
+  filter = null,
+  stepIndicator,
+  searchForm,
+}: Props) {
   const t = useTranslations("stays.rooms");
   return (
     <section id="rooms" aria-labelledby="rooms-title" className="scroll-mt-20 space-y-6">
@@ -73,6 +85,18 @@ export function RoomsSection({ rooms, stay, unavailable, issues, holdMinutes, st
         </div>
       )}
       <BookingNotice holdMinutes={holdMinutes} />
+      {filter && (
+        <p data-tier-filter="" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-900">
+          <ListFilter aria-hidden="true" className="size-5 shrink-0 text-lagoon-700" strokeWidth={1.75} />
+          <span>{t("tierFilter", { tier: filter.tier })}</span>
+          <Link
+            href={filter.allHref}
+            className="inline-flex min-h-11 items-center font-semibold text-lagoon-800 underline-offset-2 hover:underline"
+          >
+            {t("showAll")}
+          </Link>
+        </p>
+      )}
 
       <div className="space-y-6">
         {rooms.map((room) => (

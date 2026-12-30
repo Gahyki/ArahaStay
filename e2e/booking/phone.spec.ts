@@ -12,7 +12,12 @@ for (const locale of LOCALES) {
   }, testInfo) => {
     test.skip(!isMobile, "phones only");
     const errors = await watchForErrors(page);
-    const holdId = await holdAnyRoom(page.request, lane("phoneBar"), runIndex(locale, testInfo), locale);
+    const holdId = await holdAnyRoom(
+      page.request,
+      lane("phoneBar", runIndex(locale, testInfo)),
+      runIndex(locale, testInfo),
+      locale,
+    );
     await page.goto(`/${locale}/book/${holdId}`);
 
     const bar = page.locator('[data-bottom-bar="page"]');

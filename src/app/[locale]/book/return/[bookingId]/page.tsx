@@ -5,16 +5,18 @@ import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import { BookingFlow } from "@/components/booking/BookingFlow";
-import { searchHrefFor } from "@/components/booking/links";
+import { searchHrefFor, searchPathOf } from "@/components/booking/links";
 import { TerminalNotice } from "@/components/booking/ScreenNotice";
 import { Container } from "@/components/ui/Container";
 import { sendsEmail } from "@/email/transport";
 import { redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { isId } from "@/lib/ids";
+import { searchTarget } from "@/lib/site-mode";
 import { HOLD_COOKIE, readHoldIds } from "@/server/hold-cookie";
 import { hotel } from "@/server/hotel";
 import { findBooking } from "@/server/load";
+import { siteMode } from "@/server/site-mode";
 import { CheckEmailPanel } from "../../_lib/panels";
 import { providerReturnOf, returnPageState } from "../../_lib/state";
 
@@ -58,7 +60,7 @@ export default async function WalletReturnPage({
           screen={{ kind: "failed", reason: state.reason }}
           holdId={null}
           locale={locale}
-          searchAgainHref={searchHrefFor(booking)}
+          searchAgainHref={searchHrefFor(booking, searchTarget(await siteMode()))}
           roomsHref={null}
         />,
       );
@@ -66,6 +68,7 @@ export default async function WalletReturnPage({
     return page(<CheckEmailPanel emails={sendsEmail()} />);
   }
 
+  const target = searchTarget(await siteMode());
   return (
     <Container className="py-8 md:py-12">
       <div className="mx-auto max-w-3xl">
@@ -78,7 +81,8 @@ export default async function WalletReturnPage({
           serverNow={hotel.clock.now().getTime()}
           mockPayment={null}
           guest={null}
-          searchAgainHref="/search"
+          searchAgainHref={searchPathOf(target)}
+          searchTarget={target}
           roomsHref={null}
           initialRequest={{ path: `/bookings/${bookingId}/payment`, body: { providerReturn }, mockPayment: null }}
         />

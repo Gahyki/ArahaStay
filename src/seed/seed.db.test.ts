@@ -1,24 +1,28 @@
 import { createHotelDeps, type HotelDeps, type IsoDate, type Stay } from "@gahyki/thehotel";
-import { hotelLocalToInstant } from "@gahyki/thehotel/dates";
+import { addDays, hotelLocalToInstant } from "@gahyki/thehotel/dates";
+import { renderPolicyText } from "@gahyki/thehotel/i18n";
 import { getPropertyDetail, listProperties, searchProperties } from "@gahyki/thehotel/search";
 import { createTestClock, findInventoryDrift } from "@gahyki/thehotel/testing";
 import { describeDb } from "@gahyki/thehotel/testing/vitest";
 import { beforeAll, expect, it } from "vitest";
 import { buildSeed } from "./build.ts";
 import { SLUGS } from "./plan.ts";
+import { roomOf } from "./properties.ts";
 import { writeSeed } from "./write.ts";
 
 const TODAY = "2026-12-30" as IsoDate;
 const seed = buildSeed(TODAY);
 const { plan } = seed;
 const couple = { adults: 2, children: 0, rooms: 1 };
+const slug = SLUGS.arahaStay;
+const nightOf = (date: string): Stay => ({ checkIn: date as IsoDate, checkOut: addDays(date as IsoDate, 1) });
 
-describeDb("the demo seed", (database) => {
+describeDb("the seed", (database) => {
   let deps: HotelDeps;
-  const offers = async (slug: string, stay: Stay) =>
-    (await getPropertyDetail(deps, { slug }, { stay, occupancy: couple })).offers ?? [];
-  const doubleKing = async (slug: string, stay: Stay) =>
-    (await offers(slug, stay)).find((offer) => offer.tier.kind === "double_king");
+  const offers = async (stay: Stay, occupancy = couple) =>
+    (await getPropertyDetail(deps, { slug }, { stay, occupancy })).offers ?? [];
+  const left = async (stay: Stay) =>
+    Object.fromEntries((await offers(stay)).map((offer) => [offer.tier.code, offer.availableRooms]));
 
   beforeAll(async () => {
     await writeSeed(database().db, seed);
@@ -30,46 +34,90 @@ describeDb("the demo seed", (database) => {
     expect(await findInventoryDrift(database().db)).toEqual([]);
   });
 
-  it("sells out American Village tonight and keeps rooms tonight elsewhere", async () => {
-    const { hits } = await searchProperties(deps, { stay: plan.soldOut.americanVillage, occupancy: couple });
-    expect(hits.map((hit) => hit.slug).sort()).toEqual([SLUGS.arahaBeach, SLUGS.miyakojima]);
-  });
-
-  it("sells out Araha Beach's Double King on 29 February 2028 and keeps its other tiers open across it", async () => {
-    expect(plan.leapStay).toEqual({ checkIn: "2028-02-27", checkOut: "2028-03-01" });
-    const stay = plan.leapStay as Stay;
-    expect((await offers(SLUGS.arahaBeach, stay)).map((offer) => offer.tier.code)).toEqual([
-      "family_suite",
-      "deluxe_twin",
-      "standard_twin",
+  it("lists the one building with its tiers by their own names, top first", async () => {
+    const { properties } = await listProperties(deps);
+    expect(properties.map((property) => property.slug)).toEqual([slug]);
+    const detail = await getPropertyDetail(deps, { slug });
+    expect(detail.tiers.map((tier) => [tier.rank, tier.name.ja])).toEqual([
+      [0, "ロイヤルファミリースイート"],
+      [1, "ラージファミリースイート"],
+      [2, "ファミリースイート"],
     ]);
-    expect(await doubleKing(SLUGS.arahaBeach, plan.soldOut.arahaBeachDoubleKing as Stay)).toBeUndefined();
-    const { hits } = await searchProperties(deps, { stay, occupancy: couple });
-    expect(hits).toHaveLength(3);
+    expect(detail.address).toMatchObject({ postalCode: "904-0117", streetAddress: "北前1丁目12-1" });
+    expect(detail.nearby.map((place) => [place.code, place.minutes, place.mode])).toEqual([
+      ["convenience-store", 3, "on_foot"],
+      ["kitamae-bus-stop", 3, "on_foot"],
+      ["hamby-town", 3, "drive"],
+      ["araha-beach", 5, "drive"],
+      ["american-village", 8, "drive"],
+      ["naha-airport", 45, "drive"],
+    ]);
   });
 
-  it("leaves one Araha Beach Double King on the one-left night and on each last-room night", async () => {
-    for (const stay of [plan.oneLeft, ...plan.lastRoom]) {
-      expect(await doubleKing(SLUGS.arahaBeach, stay)).toMatchObject({ availableRooms: 1, scarce: true });
+  it("sells every unit tonight, for same-day bookings", async () => {
+    expect(await left(nightOf(TODAY))).toEqual({
+      "royal-family-suite": 1,
+      "large-family-suite": 2,
+      "family-suite": 1,
+    });
+  });
+
+  it("is fully booked on one night, and search finds nothing there", async () => {
+    expect(await offers(plan.soldOut.building)).toEqual([]);
+    const { hits } = await searchProperties(deps, { stay: plan.soldOut.building, occupancy: couple });
+    expect(hits).toEqual([]);
+  });
+
+  it("books the top tier on 29 February 2028 and keeps the other suites open across it", async () => {
+    expect(plan.leapStay).toEqual({ checkIn: "2028-02-27", checkOut: "2028-03-01" });
+    expect(await left(plan.leapStay as Stay)).toEqual({ "large-family-suite": 2, "family-suite": 1 });
+    expect(await left(plan.soldOut.topTier as Stay)).toEqual({ "large-family-suite": 2, "family-suite": 1 });
+  });
+
+  it("has one Large Family Suite left on the one-left night, marked scarce", async () => {
+    const large = (await offers(plan.oneLeft)).find((offer) => offer.tier.code === "large-family-suite");
+    expect(large).toMatchObject({ availableRooms: 1, scarce: true });
+  });
+
+  it("has every unit free on the E2E nights", async () => {
+    for (const stay of [plan.lastRoom[0], plan.open[0], plan.open.at(-1)] as Stay[]) {
+      expect(await left(stay)).toEqual({ "royal-family-suite": 1, "large-family-suite": 2, "family-suite": 1 });
     }
   });
 
-  it("has every room free at every property on the open nights", async () => {
-    for (const stay of [plan.open[0], plan.open.at(-1)] as Stay[]) {
-      const { hits } = await searchProperties(deps, { stay, occupancy: couple });
-      const offered = hits.flatMap((hit) => hit.offers);
-      expect(offered).toHaveLength(10);
-      for (const offer of offered) expect(offer.availableRooms).toBe(offer.tier.kind === "double_king" ? 2 : 3);
-    }
+  it("charges the site's tax-inclusive price for one night in each season", async () => {
+    const total = async (code: Parameters<typeof roomOf>[0], date: string) => {
+      const offer = (await offers(nightOf(date))).find((entry) => entry.tier.code === code);
+      return offer?.ratePlans[0]?.quote.totalYen;
+    };
+    // 2027-06-08 off, 2027-03-09 shoulder, 2027-05-03 top (Golden Week).
+    expect(await total("large-family-suite", "2027-06-08")).toBe(39_000);
+    expect(await total("large-family-suite", "2027-03-09")).toBe(44_000);
+    expect(await total("large-family-suite", "2027-05-03")).toBe(55_000);
+    expect(await total("royal-family-suite", "2027-05-03")).toBe(110_000);
+    expect(await total("family-suite", "2027-11-10")).toBe(33_000);
+    // Two nights across a season change, off then top (Golden Week), with tax once on the sum.
+    const offer = (await offers({ checkIn: "2027-04-28" as IsoDate, checkOut: "2027-04-30" as IsoDate })).find(
+      (entry) => entry.tier.code === "family-suite",
+    );
+    expect(offer?.ratePlans[0]?.quote).toMatchObject({ roomSubtotalYen: 69_091, taxYen: 6_909, totalYen: 76_000 });
   });
 
-  it("rates the properties from sample reviews", async () => {
+  it("states the 14-day policy in the guest's language, with a free deadline 336 hours before check-in", async () => {
+    const [plan14] = (await offers(plan.open[0] as Stay))[0]?.ratePlans ?? [];
+    expect(plan14).toMatchObject({
+      refundable: true,
+      policy: { rules: [{ hoursBeforeCheckIn: 336, chargeBasisPoints: 0 }] },
+    });
+    const text = renderPolicyText(plan14?.policy ?? (null as never), "en");
+    expect(text).toMatch(/336 hours before check-in/);
+    expect(text).toMatch(/costs 100% of the total price/);
+    expect(roomOf("family-suite").ratePlan.refundable).toBe(true);
+  });
+
+  it("rates the building from sample reviews", async () => {
     const { rating, properties } = await listProperties(deps);
     expect(rating).toEqual({ average: 9.5, count: 15, includesSamples: true });
-    expect(Object.fromEntries(properties.map((property) => [property.slug, property.rating?.count]))).toEqual({
-      [SLUGS.arahaBeach]: 6,
-      [SLUGS.americanVillage]: 5,
-      [SLUGS.miyakojima]: 4,
-    });
+    expect(properties[0]?.rating?.count).toBe(15);
   });
 });

@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { apiDetail, apiProperties, apiReviews } from "../search/support";
 import { watchForErrors } from "../support/errors";
 import { text } from "../support/messages";
-import { LOCALES } from "../support/plan";
+import { BUILDING, LOCALES, topTierName } from "../support/plan";
 import { expect, test } from "../support/test";
 import { blockTiles, isTileError, serveTiles } from "../support/tiles";
 
@@ -27,7 +27,10 @@ async function expectUncovered(control: Locator) {
 
 for (const locale of LOCALES) {
   test.describe(locale, () => {
-    test("the hero date picker and the CTA are above the fold, with no CSP violation", async ({ page, isMobile }) => {
+    test("the hero's steps, date picker and CTA are above the fold, with no CSP violation", async ({
+      page,
+      isMobile,
+    }) => {
       const errors = await watchForErrors(page);
       await serveTiles(page);
       await page.goto(`/${locale}`);
@@ -43,6 +46,11 @@ for (const locale of LOCALES) {
         await expectUncovered(control);
       }
       await expect(dates).toContainText(text(locale, "search", "form.checkIn"));
+      // Step 1 of 3, and no region field: there is one building.
+      const steps = page.locator("#search").getByRole("navigation", { name: text(locale, "booking", "steps.label") });
+      await expect(steps.locator('[aria-current="step"]')).toContainText(text(locale, "booking", "steps.dates"));
+      await expect(steps.locator("li")).toHaveCount(3);
+      await expect(page.locator("#hero-search-region, #hero-search-tier")).toHaveCount(0);
       await page.waitForLoadState("networkidle");
       expect(errors).toEqual([]);
     });
@@ -63,6 +71,14 @@ for (const locale of LOCALES) {
       await expect(badge).toContainText(rating?.average.toFixed(1) ?? "missing");
       await expect(badge).toContainText(text(locale, "search", "rating.sample", { count: rating?.count ?? 0 }));
       await expect(badge).not.toContainText(text(locale, "search", "rating.verified", { count: rating?.count ?? 0 }));
+      // The building's own rating, said as such: never "across 1 building".
+      const [building] = properties;
+      expect(properties).toHaveLength(1);
+      await expect(proof).toContainText(
+        text(locale, "home", "socialProof.single", {
+          name: localize(building?.name ?? { en: "", ja: "", zhCN: "", zhTW: "", ko: "" }, locale),
+        }),
+      );
 
       const quotes = proof.locator("blockquote");
       await expect(quotes).toHaveCount(3);
@@ -81,7 +97,9 @@ for (const locale of LOCALES) {
       const errors = await watchForErrors(page);
       await blockTiles(page);
       await page.goto(`/${locale}`);
-      const panel = page.locator('[role="tabpanel"]:not([hidden])');
+      // One building: its places, with no tabs to choose between.
+      const panel = page.locator("section[aria-labelledby='location-title']");
+      await expect(panel.getByRole("tab")).toHaveCount(0);
       const places = panel.locator("[data-places]");
       await places.scrollIntoViewIfNeeded();
       await expect(places).toBeVisible();
@@ -107,7 +125,7 @@ test("Leaflet loads only when the map comes into view, then shows tiles and numb
   const tiles = await serveTiles(page);
   await page.goto("/en");
   await page.waitForLoadState("networkidle");
-  const map = page.locator('[role="tabpanel"]:not([hidden]) [data-map-state]');
+  const map = page.locator("section[aria-labelledby='location-title'] [data-map-state]");
   await expect(map).toHaveAttribute("data-map-state", "waiting");
   expect(tiles()).toBe(0);
   expect(await page.evaluate(() => document.querySelector(".leaflet-container"))).toBeNull();
@@ -133,7 +151,7 @@ test("one tile that fails to load does not mark the map as failed", async ({ pag
   });
   const tiles = await serveTiles(page, 1);
   await page.goto("/en");
-  const map = page.locator('[role="tabpanel"]:not([hidden]) [data-map-state]');
+  const map = page.locator("section[aria-labelledby='location-title'] [data-map-state]");
   await map.scrollIntoViewIfNeeded();
   await expect.poll(tiles).toBeGreaterThan(1);
   await expect.poll(() => page.evaluate(() => (window as unknown as { tileErrors: number }).tileErrors)).toBe(1);
@@ -149,18 +167,24 @@ test("one tile that fails to load does not mark the map as failed", async ({ pag
   await expect(page.getByText(text("en", "search", "location.tilesFailed"))).toHaveCount(0);
 });
 
-test("the location tabs switch apartments, each with its own place list", async ({ page }) => {
-  await serveTiles(page);
-  await page.goto("/en");
-  const tabs = page.getByRole("tablist", { name: text("en", "home", "location.tabsLabel") }).getByRole("tab");
-  await expect(tabs).toHaveCount(3);
-  const before = await page.locator('[role="tabpanel"]:not([hidden]) [data-places]').innerText();
-  await tabs.nth(2).click();
-  await expect(tabs.nth(2)).toHaveAttribute("aria-selected", "true");
-  const after = page.locator('[role="tabpanel"]:not([hidden]) [data-places]');
-  await expect(after).toBeVisible();
-  expect(await after.innerText()).not.toBe(before);
-  await tabs.nth(2).press("ArrowLeft");
-  await expect(tabs.nth(1)).toBeFocused();
-  await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+test("the building's rooms, top tier first, each lead to its card on the building's page with the stay", async ({
+  page,
+  request,
+}) => {
+  const detail = await apiDetail(request, BUILDING);
+  await page.goto("/en?checkIn=2027-01-01&guests=3");
+  const section = page.locator("section[aria-labelledby='stays-title']");
+  await expect(section.getByRole("heading", { level: 2 })).toHaveText(text("en", "home", "stays.roomsTitle"));
+  const rooms = section.locator("[data-room-teaser]");
+  await expect(rooms).toHaveCount(detail.roomTypes.length);
+  await expect(rooms.first().getByRole("heading", { level: 3 })).toHaveText(topTierName("en"));
+  await expect(rooms.first()).toContainText(text("en", "stays", "tiers.top"));
+  // A bad date in the URL is left out; the guests go on.
+  await expect(rooms.first().getByRole("link")).toHaveAttribute(
+    "href",
+    `/en/stays/${BUILDING}?guests=3&rooms=1#room-royal-family-suite`,
+  );
+  await rooms.nth(1).getByRole("link").click();
+  await expect(page).toHaveURL(`/en/stays/${BUILDING}?guests=3&rooms=1#room-large-family-suite`);
+  await expect(page.locator("#room-large-family-suite")).toBeInViewport();
 });

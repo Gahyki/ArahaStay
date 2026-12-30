@@ -41,8 +41,9 @@
     "soldOutAllHint": "換個日期試試看，提前或延後一天也許就有空房。",
     "tooSmallAll": "床位不足，無法容納您的同行人數",
     "tooSmallAllHint": "可增加房間數分開入住，或調整入住人數。",
+    "tierFilter": "正在顯示{tier}以上的房型。",
+    "showAll": "顯示全部房型",
     "topTier": "{tier} · 最高等級",
-    "size": "{size}平方公尺",
     "sleeps": "最多可住{count}人",
     "beds": {
       "king": "{count}張特大雙人床",

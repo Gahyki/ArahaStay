@@ -15,7 +15,7 @@ const alt = t("A photo", "写真", "照片", "照片", "사진");
 const plan: PhotoPlan = {
   photos: { wide: { file: "wide.jpg", alt }, small: { file: "small.jpg", alt } },
   hero: { photo: "wide" },
-  properties: { "araha-beach": { gallery: ["small", "wide"], rooms: { double_king_room: "small" }, places: [] } },
+  properties: { "araha-stay": { gallery: ["small", "wide"], rooms: { "royal-family-suite": "small" }, places: [] } },
 };
 
 let dir: string;

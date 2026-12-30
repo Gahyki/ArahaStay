@@ -1,7 +1,7 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
-import { adminPort, vercelPort } from "./e2e/support/servers";
+import { adminPort, multiBaseURL, multiDatabaseURL, multiPort, vercelPort } from "./e2e/support/servers";
 
 // Runs against a production server: `npm run build` first. E2E_BASE_URL points at a server you started yourself.
 const port = process.env.E2E_PORT ?? "3100";
@@ -23,6 +23,35 @@ const vercelEnv = {
   MAIL_DIR: e2eMailDir,
 };
 
+// The multi-building project (e2e/multi) has a database of its own with a second building. CI must run it; locally it
+// is left out, with a note, when E2E_MULTI_DATABASE_URL is unset.
+if (!multiDatabaseURL) {
+  if (process.env.CI)
+    throw new Error("Set E2E_MULTI_DATABASE_URL: CI runs the multi-building project (README, Checks)");
+  console.warn("E2E_MULTI_DATABASE_URL is unset: the multi-building project (e2e/multi) is left out (README, Checks)");
+}
+const multi = multiDatabaseURL
+  ? [
+      {
+        name: "multi",
+        testMatch: "multi/**/*.spec.ts",
+        use: { ...devices["Desktop Chrome"], baseURL: multiBaseURL },
+        metadata: { databaseURL: multiDatabaseURL },
+      },
+    ]
+  : [];
+const multiServer =
+  multiDatabaseURL && !process.env.E2E_MULTI_BASE_URL
+    ? [
+        {
+          command: "npm run start",
+          env: { ...serverEnv, PORT: multiPort, DATABASE_URL: multiDatabaseURL },
+          url: `${multiBaseURL}/en`,
+          reuseExistingServer: !process.env.CI,
+        },
+      ]
+    : [];
+
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
@@ -31,8 +60,9 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL, trace: "retain-on-failure" },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    { name: "desktop", testIgnore: "multi/**", use: { ...devices["Desktop Chrome"] } },
+    { name: "mobile", testIgnore: "multi/**", use: { ...devices["Pixel 7"] } },
+    ...multi,
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined
@@ -55,5 +85,6 @@ export default defineConfig({
           url: `http://127.0.0.1:${vercelPort}/en`,
           reuseExistingServer: !process.env.CI,
         },
+        ...multiServer,
       ],
 });

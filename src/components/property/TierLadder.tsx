@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/Badge";
 import type { TierStep } from "./property-view";
 
-// Best first: Double King on top, labelled, then down the ladder. Each step jumps to its rooms.
+// Best first: the top tier on top, labelled, then down the ladder. Each step jumps to its rooms.
 export function TierLadder({ tiers }: { tiers: TierStep[] }) {
   const t = useTranslations("stays.tiers");
   return (

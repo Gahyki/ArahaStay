@@ -21,14 +21,16 @@ import { RoomsSection } from "@/components/rooms/RoomsSection";
 import { defaultPlanId, noRoomReason, roomCards, selectablePlans } from "@/components/rooms/room-view";
 import { StayBar } from "@/components/rooms/StayBar";
 import { stayShortText, stayText } from "@/components/rooms/stay-view";
+import { ownMinTier, roomTypesFrom } from "@/components/rooms/tier-filter";
 import { searchBounds } from "@/components/search/bounds";
 import { searchHref } from "@/components/search/query";
 import { SearchForm } from "@/components/search/SearchForm";
+import { tierChoices } from "@/components/search/tiers";
 import { Container } from "@/components/ui/Container";
 import { MobileBottomBar } from "@/components/ui/MobileBottomBar";
 import type { Locale } from "@/i18n/routing";
 import { placePhotos, withOwnPhotos } from "@/lib/site-photos";
-import { occupancyOf } from "@/lib/stay-query";
+import { occupancyOf, stayHref } from "@/lib/stay-query";
 import { hotel } from "@/server/hotel";
 import { loadStayPage } from "./load";
 
@@ -64,7 +66,10 @@ export default async function StayPage({ params, searchParams }: Props) {
   const { now, query, issues, detail } = await load(slug, queryString(await searchParams));
   const t = await getTranslations("stays");
 
-  const rooms = roomCards(detail, { locale, t, now, occupancy: query.stay ? occupancyOf(query) : null });
+  // The building's own minimum tier, from its form or the URL: that tier and better (tier-filter.ts).
+  const minTier = ownMinTier(detail.tiers, query.tier);
+  const shown = roomTypesFrom(detail, minTier);
+  const rooms = roomCards(shown, { locale, t, now, occupancy: query.stay ? occupancyOf(query) : null });
   const unavailable = noRoomReason(rooms);
   const chosen = query.stay ? { ...query, stay: query.stay } : null;
   const name = localize(detail.name, locale);
@@ -128,7 +133,7 @@ export default async function StayPage({ params, searchParams }: Props) {
                 </h2>
                 <p className="text-ink-600">{t("tiers.intro")}</p>
               </div>
-              <TierLadder tiers={tierLadder(detail, locale)} />
+              <TierLadder tiers={tierLadder(shown, locale)} />
             </section>
           </div>
         </div>
@@ -139,6 +144,12 @@ export default async function StayPage({ params, searchParams }: Props) {
           unavailable={unavailable}
           issues={[...new Set(issues)].map((code) => errorMessage(code, locale))}
           holdMinutes={hotel.settings.holdMinutes}
+          filter={
+            minTier && {
+              tier: localize(minTier.name, locale),
+              allHref: `${stayHref(action, { ...query, tier: null })}#rooms`,
+            }
+          }
           stepIndicator={<StepIndicator current={2} />}
           searchForm={
             <SearchForm
@@ -149,7 +160,7 @@ export default async function StayPage({ params, searchParams }: Props) {
               horizonDays={bounds.horizonDays}
               maxNights={bounds.maxNights}
               maxRooms={bounds.maxRooms}
-              withTier={false}
+              tiers={tierChoices(detail.tiers, locale)}
             />
           }
         />

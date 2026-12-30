@@ -1,4 +1,4 @@
-import { BedDouble, CalendarX, CircleCheck, Crown, Info, Ruler, Users } from "lucide-react";
+import { BedDouble, CalendarX, CircleCheck, Crown, Info, Users } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -50,7 +50,6 @@ export function RoomCard({ room }: { room: RoomCardView }) {
 
           <div className="flex min-w-0 flex-col gap-4 p-4 md:p-6">
             <header>
-              {room.tier.name && <p className="text-sm font-semibold text-lagoon-800">{room.tier.name}</p>}
               <h3 id={`${room.anchor}-name`} className="text-2xl font-bold text-balance">
                 {room.name}
               </h3>
@@ -60,9 +59,6 @@ export function RoomCard({ room }: { room: RoomCardView }) {
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-ink-900">
               <Fact icon={<BedDouble aria-hidden="true" className="size-5 text-lagoon-700" strokeWidth={1.75} />}>
                 {room.beds}
-              </Fact>
-              <Fact icon={<Ruler aria-hidden="true" className="size-5 text-lagoon-700" strokeWidth={1.75} />}>
-                {room.size}
               </Fact>
               <Fact icon={<Users aria-hidden="true" className="size-5 text-lagoon-700" strokeWidth={1.75} />}>
                 {room.sleeps}

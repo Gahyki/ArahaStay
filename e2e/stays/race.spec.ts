@@ -1,28 +1,29 @@
 import type { APIRequestContext } from "@playwright/test";
 import { guests, holdAnyRoom } from "../support/api";
 import { bookingsOfHold, cancelBookingsOf, succeeded } from "../support/db";
-import { openStay, SLUGS } from "../support/plan";
+import { BUILDING, openStay } from "../support/plan";
 import { expect, test } from "../support/test";
 
 // Many guests at once, each with their own connection, as separate browsers would be.
 const RACERS = 8;
 
-type Offer = { tier: { kind: string }; availableRooms: number; ratePlans: { ratePlanId: string }[] };
+type Offer = { code: string; availableRooms: number; ratePlans: { ratePlanId: string }[] };
 
-async function doubleKing(request: APIRequestContext, stay: { checkIn: string; checkOut: string }) {
+/** The building's two Large Family Suites (402 and 602), one listing. */
+async function largeSuite(request: APIRequestContext, stay: { checkIn: string; checkOut: string }) {
   const query = new URLSearchParams({ ...stay, adults: "2", children: "0", rooms: "1" });
-  const response = await request.get(`/api/hotel/properties/${SLUGS.arahaBeach}?${query}`);
+  const response = await request.get(`/api/hotel/properties/${BUILDING}?${query}`);
   const offers = (await response.json()).data.offers as Offer[];
-  return offers.find((offer) => offer.tier.kind === "double_king") ?? null;
+  return offers.find((offer) => offer.code === "large-family-suite") ?? null;
 }
 
 test("the last room: of many holds sent at once, exactly one wins", async ({ playwright, request }, testInfo) => {
   const stay = openStay("race", 0, testInfo);
-  const offer = await doubleKing(request, stay);
+  const offer = await largeSuite(request, stay);
   expect(offer?.availableRooms).toBe(2);
   const ratePlanId = offer?.ratePlans[0]?.ratePlanId;
   const body = { ratePlanId, ...stay, adults: 2, children: 0, rooms: 1 };
-  // One of the two Double King rooms goes first, so one is left.
+  // One of the two goes first, so one is left.
   expect((await request.post("/api/hotel/holds", { data: body })).status()).toBe(201);
 
   const racers = await Promise.all(
@@ -42,8 +43,8 @@ test("the last room: of many holds sent at once, exactly one wins", async ({ pla
       expect(answer.status).toBe(409);
       expect(answer.body.error.code).toBe("INVENTORY_UNAVAILABLE");
     }
-    // Nothing is left to sell: Double King is gone from the offers.
-    expect(await doubleKing(request, stay)).toBeNull();
+    // Nothing is left to sell: the Large Family Suite is gone from the offers.
+    expect(await largeSuite(request, stay)).toBeNull();
   } finally {
     await Promise.all(racers.map((racer) => racer.dispose()));
   }

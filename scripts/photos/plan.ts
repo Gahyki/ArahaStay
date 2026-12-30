@@ -2,8 +2,8 @@ import type { LocalizedText } from "@gahyki/thehotel";
 import { t } from "../../src/seed/text.ts";
 
 // Which of the owner's photos fill which slot, and their alt text. `npm run photos:import -- <folder>` reads the
-// files named here from that folder. Only the seed's real building (araha-beach) gets photos; the other two
-// properties are fictional and keep their placeholders.
+// files named here from that folder. The gallery is the whole building; each room card shows one of its own
+// units (502 for the Royal Family Suite, 402 for the Large Family Suite, 601 for the Family Suite).
 
 export interface PhotoPlan {
   /** By id; the id names the output file. */
@@ -109,26 +109,6 @@ export const plan: PhotoPlan = {
         "크림색 가죽 소파, 빨간 윙백 체어, 4인용 식탁, 아일랜드 주방이 하나로 이어진 거실 겸 식당",
       ),
     },
-    "lounge-pink-chair": {
-      file: "royal-501-slide08.jpg",
-      alt: t(
-        "Sitting area with a pink shell-back armchair, a grey sofa, a coffee table with yellow flowers and a TV",
-        "ピンクの貝殻形アームチェア、グレーのソファ、黄色い花を飾ったローテーブル、テレビがあるくつろぎスペース",
-        "休息区，有粉色贝壳形扶手椅、灰色沙发、摆着黄色花束的茶几和电视",
-        "休息區，有粉色貝殼形扶手椅、灰色沙發、擺著黃色花束的茶几和電視",
-        "분홍색 조개 모양 안락의자, 회색 소파, 노란 꽃을 올린 커피 테이블, TV가 있는 휴식 공간",
-      ),
-    },
-    "kitchen-window": {
-      file: "royal-501-slide07.jpg",
-      alt: t(
-        "Kitchen with a long white counter, a sink, a gas hob, a fridge, a microwave, a rice cooker and a kettle, by a window onto the balcony",
-        "長い白のカウンター、シンク、ガスコンロ、冷蔵庫、電子レンジ、炊飯器、電気ケトルがあるキッチン。横にバルコニーに面した窓",
-        "厨房，有白色长台面、水槽、燃气灶、冰箱、微波炉、电饭煲和电热水壶，旁边是朝向阳台的窗户",
-        "廚房，有白色長檯面、水槽、瓦斯爐、冰箱、微波爐、電子鍋和電熱水壺，旁邊是朝向陽台的窗戶",
-        "긴 흰색 조리대, 싱크대, 가스레인지, 냉장고, 전자레인지, 전기밥솥, 전기 주전자가 있는 주방, 옆에 발코니 쪽 창",
-      ),
-    },
     "bedroom-blue-headboards": {
       file: "room402-slide04.jpg",
       alt: t(
@@ -139,14 +119,25 @@ export const plan: PhotoPlan = {
         "분홍색 블라인드가 내려진 창 아래, 파란 버튼 장식 헤드보드의 침대 2개",
       ),
     },
+    // Named 601 by the site, but shown in 602's gallery: 602's beds are all doubles.
     "bedroom-wood-beds": {
       file: "2026-601-02.jpg",
       alt: t(
-        "Two beds with wooden frames and beige runners in front of a navy blind",
-        "紺色のブラインドの前に、ベージュのベッドスローを掛けた木製フレームのベッドが2台",
-        "藏青色卷帘前的两张木框床，铺着米色床旗",
-        "深藍色捲簾前的兩張木框床，鋪著米色床旗",
-        "남색 블라인드 앞, 베이지색 베드 러너를 깐 원목 프레임 침대 2개",
+        "Two double beds with wooden frames and beige runners in front of a navy blind",
+        "紺色のブラインドの前に、ベージュのベッドスローを掛けた木製フレームのダブルベッドが2台",
+        "藏青色卷帘前的两张木框双人床，铺着米色床旗",
+        "深藍色捲簾前的兩張木框雙人床，鋪著米色床旗",
+        "남색 블라인드 앞, 베이지색 베드 러너를 깐 원목 프레임 더블 침대 2개",
+      ),
+    },
+    "bedroom-three-doubles-601": {
+      file: "top-family-room.jpg",
+      alt: t(
+        "Bedroom with three double beds and teal and navy cushions, one bed beyond a folding partition",
+        "ティールと紺のクッションを置いたダブルベッドが3台ある寝室。1台は折れ戸の間仕切りの向こう側",
+        "有三张双人床的卧室，摆着青绿色和藏青色靠垫，其中一张床在折叠隔断的另一侧",
+        "有三張雙人床的臥室，擺著青綠色和深藍色靠墊，其中一張床在摺疊隔間的另一側",
+        "청록색과 남색 쿠션이 놓인 더블 침대 3개가 있는 침실, 침대 1개는 접이식 칸막이 너머",
       ),
     },
     "araha-beach": {
@@ -183,7 +174,7 @@ export const plan: PhotoPlan = {
   // Phones show a narrow slice: keep the set dining table in it, not the fridge at the photo's center.
   hero: { photo: "living-dining-teal", position: "90% 50%" },
   properties: {
-    "araha-beach": {
+    "araha-stay": {
       // The cover differs from the hero, so the home page never shows one photo twice.
       gallery: [
         "living-blue-sofa",
@@ -196,13 +187,11 @@ export const plan: PhotoPlan = {
         "bathtub",
         "parking",
       ],
-      // No bedroom on a room card: the seed's beds are not the real units' (all real beds are doubles or
-      // semi-doubles), so a real bedroom would contradict its card. Map bedrooms with the real-units seed.
+      // By room type code: a photo of that listing's own unit.
       rooms: {
-        double_king_room: "living-yellow",
-        family_suite_room: "living-cream-sofa",
-        deluxe_twin_room: "lounge-pink-chair",
-        standard_twin_room: "kitchen-window",
+        "royal-family-suite": "living-yellow",
+        "large-family-suite": "living-cream-sofa",
+        "family-suite": "bedroom-three-doubles-601",
       },
       places: [
         { photo: "araha-beach", caption: t("Araha Beach", "アラハビーチ", "安良波海滩", "安良波海灘", "아라하 비치") },

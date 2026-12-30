@@ -4,12 +4,13 @@ import { isId } from "../../src/lib/ids.ts";
 import { formatYen } from "../../src/lib/price.ts";
 import { watchForErrors } from "../support/errors";
 import { text } from "../support/messages";
-import { openStay, plan, SLUGS } from "../support/plan";
+import { BUILDING, openStay, plan, roomCard, topTierName } from "../support/plan";
 import { expect, test } from "../support/test";
 import { stayUrl } from "./support";
 
-const doubleKing = (page: Page) => page.locator("#room-double_king_room");
-const cardBook = (page: Page) => doubleKing(page).locator("[data-rate-plan]").first().getByRole("button");
+// The top tier, the Royal Family Suite, is one unit (501 and 502 together): every open night it is the last one.
+const topRoom = (page: Page) => page.locator(roomCard("royal-family-suite"));
+const cardBook = (page: Page) => topRoom(page).locator("[data-rate-plan]").first().getByRole("button");
 const barBook = (page: Page) => page.locator('[data-bottom-bar="page"]').getByRole("button", { name: /予約する|Book/ });
 
 test("last room: two guests book at once; one goes on to step 3, the other is told it was just booked", async ({
@@ -28,12 +29,12 @@ test("last room: two guests book at once; one goes on to step 3, the other is to
     const pages = await Promise.all(contexts.map((context) => context.newPage()));
     const errors = await Promise.all(pages.map((page) => watchForErrors(page)));
     for (const page of pages) {
-      await page.goto(stayUrl("en", SLUGS.arahaBeach, stay));
-      await expect(doubleKing(page)).toContainText("Only 1 left");
+      await page.goto(stayUrl("en", BUILDING, stay));
+      await expect(topRoom(page)).toContainText("Only 1 left");
       // The notice's live region is in the accessibility tree before anything lands in it.
       await expect(page.locator("#rooms").getByRole("status")).toHaveCount(1);
     }
-    // On phones one guest books from the bottom bar (its default is Double King) and the other from the card.
+    // On phones one guest books from the bottom bar (its default is the top tier) and the other from the card.
     const buttons: Locator[] = isMobile ? [barBook(pages[0] as Page), cardBook(pages[1] as Page)] : pages.map(cardBook);
     const plans = isMobile
       ? [await chosenPlan(pages[0] as Page), await cardPlan(pages[1] as Page)]
@@ -65,13 +66,13 @@ test("last room: two guests book at once; one goes on to step 3, the other is to
       quote: { totalYen: totals[winner] },
     });
 
-    // The other guest reads why, and the offers have reloaded: Double King is gone, the other rooms are still on sale.
+    // The other guest reads why, and the offers have reloaded: the top tier is gone, the other rooms are still on sale.
     const notice = refused.locator('[data-notice="just_booked"]');
     await expect(notice).toContainText(text("en", "stays", "notices.justBooked.title"));
-    await expect(notice).toContainText(text("en", "stays", "notices.justBooked.room", { room: "Double King" }));
-    await expect(doubleKing(refused).locator("[data-unavailable]")).toHaveText(text("en", "stays", "rooms.soldOut"));
-    await expect(doubleKing(refused).locator("[data-rate-plan]")).toHaveCount(0);
-    await expect(refused.locator("#room-family_suite_room [data-rate-plan]")).not.toHaveCount(0);
+    await expect(notice).toContainText(text("en", "stays", "notices.justBooked.room", { room: topTierName("en") }));
+    await expect(topRoom(refused).locator("[data-unavailable]")).toHaveText(text("en", "stays", "rooms.soldOut"));
+    await expect(topRoom(refused).locator("[data-rate-plan]")).toHaveCount(0);
+    await expect(refused.locator(`${roomCard("family-suite")} [data-rate-plan]`)).not.toHaveCount(0);
     if (isMobile) {
       const bar = refused.locator('[data-bottom-bar="page"]');
       await expect(bar).toContainText(formatYen(await selectedTotal(refused), "en"));
@@ -91,11 +92,9 @@ test("Back from step 3, then Book again: the guest goes on with their own hold, 
   // The last two last-room nights, one per project; the holds are released at the end, so a retry can use them again.
   const stay = plan.lastRoom[8 + (isMobile ? 1 : 0)];
   if (!stay) throw new Error("no last-room night");
-  await page.goto(stayUrl("en", SLUGS.arahaBeach, stay));
-  await expect(doubleKing(page)).toContainText("Only 1 left");
-  const plans = doubleKing(page).locator("[data-rate-plan]");
-  await expect(plans).toHaveCount(2);
-  const [first, other] = [await cardPlan(page), await plans.nth(1).getAttribute("data-rate-plan")];
+  await page.goto(stayUrl("en", BUILDING, stay));
+  await expect(topRoom(page)).toContainText("Only 1 left");
+  const first = await cardPlan(page);
   await cardBook(page).click();
   await page.waitForURL(/\/en\/book\/[0-9a-f-]{36}$/);
   const holdId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
@@ -106,16 +105,23 @@ test("Back from step 3, then Book again: the guest goes on with their own hold, 
     await expect(page).toHaveURL(`/en/book/${holdId}`);
     await expect(page.getByTestId("hold-countdown")).toBeVisible();
 
-    // Back again for the room's other plan: the new hold replaces the guest's own, which goes back on sale.
-    await page.goBack();
-    await plans.nth(1).getByRole("button").click();
-    await page.waitForURL((url) => /^\/en\/book\/[0-9a-f-]{36}$/.test(url.pathname) && !url.pathname.endsWith(holdId));
-    const replacing = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+    // Another party for the same unit, as the page sends it after Back: TheHotel has no unit left but the guest's own,
+    // so the new hold replaces it and gives it back. (The top tier has one plan, so the page offers nothing else to
+    // click; src/server/hold-replace.ts.)
+    const again = await page.request.post("/api/hotel/holds?locale=en", {
+      data: { ratePlanId: first, ...stay, adults: 3, children: 0, rooms: 1 },
+    });
+    expect(again.status()).toBe(201);
+    const replacing = (await again.json()).data.id as string;
     holdIds.push(replacing);
-    await expect(page.getByTestId("hold-countdown")).toBeVisible();
     const holdOf = async (id: string) => (await (await page.request.get(`/api/hotel/holds/${id}`)).json()).data;
     expect(await holdOf(holdId)).toMatchObject({ status: "released", ratePlanId: first });
-    expect(await holdOf(replacing)).toMatchObject({ status: "active", ratePlanId: other, stay });
+    expect(await holdOf(replacing)).toMatchObject({
+      status: "active",
+      ratePlanId: first,
+      stay,
+      occupancy: { adults: 3 },
+    });
     expect(errors).toEqual([]);
   } finally {
     for (const id of holdIds) await page.request.delete(`/api/hotel/holds/${id}`);
@@ -129,7 +135,7 @@ test("the phone's bottom bar keeps the dates, the selected total and Book within
   test.skip(!isMobile, "phones only");
   const errors = await watchForErrors(page);
   const stay = openStay("stays", 1, testInfo);
-  await page.goto(stayUrl("ja", SLUGS.arahaBeach, stay));
+  await page.goto(stayUrl("ja", BUILDING, stay));
   const bar = page.locator('[data-bottom-bar="page"]');
   await expect(bar).toBeVisible();
   await expect(page.locator('[data-bottom-bar="default"]')).toBeHidden();
@@ -142,13 +148,13 @@ test("the phone's bottom bar keeps the dates, the selected total and Book within
   await expect(bar).toContainText(formatYen(await selectedTotal(page), "ja"));
 
   // Choosing another plan moves the bar's total with it.
-  const other = page.locator("#room-standard_twin_room [data-rate-plan]").first();
+  const other = page.locator(`${roomCard("family-suite")} [data-rate-plan]`).first();
   await other.locator("label").click();
   await expect(other.locator('input[type="radio"]')).toBeChecked();
   const total = Number(await other.locator("[data-total]").getAttribute("data-total"));
   await expect(bar).toContainText(formatYen(total, "ja"));
   // It also names the room Book holds.
-  const room = await page.locator("#room-standard_twin_room-name").innerText();
+  const room = await page.locator(`${roomCard("family-suite")}-name`).innerText();
   await expect(bar.getByTestId("bar-selection")).toContainText(room.trim());
 
   const viewport = page.viewportSize();
@@ -169,7 +175,7 @@ test("the phone's bottom bar keeps the dates, the selected total and Book within
 });
 
 async function cardPlan(page: Page): Promise<string | null> {
-  return doubleKing(page).locator("[data-rate-plan]").first().getAttribute("data-rate-plan");
+  return topRoom(page).locator("[data-rate-plan]").first().getAttribute("data-rate-plan");
 }
 
 async function chosenPlan(page: Page): Promise<string | null> {
@@ -190,7 +196,7 @@ test("a hold request that gets no answer says so, and Book works once the networ
 }, testInfo) => {
   const errors = await watchForErrors(page, { allowNetworkErrors: true });
   const stay = openStay("stays", 3, testInfo);
-  await page.goto(stayUrl("en", SLUGS.miyakojima, stay));
+  await page.goto(stayUrl("en", BUILDING, stay));
   const book = page.locator("article[data-room]").first().locator("[data-rate-plan]").first().getByRole("button");
   await page.route("**/api/hotel/holds**", (route) => route.abort("internetdisconnected"), { times: 1 });
   await book.click();

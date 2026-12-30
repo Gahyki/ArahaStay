@@ -1,56 +1,10 @@
-import { existsSync, readFileSync } from "node:fs";
-import { localize } from "@gahyki/thehotel/client";
-import type { PhotoView, PropertyDetail } from "@gahyki/thehotel/search";
-import type { APIRequestContext, Locator, Page } from "@playwright/test";
+import type { PropertyDetail } from "@gahyki/thehotel/search";
 import { photos } from "../../src/lib/photos";
-import { parseSitePhotos, SITE_PHOTOS_DIR, type SitePhotos } from "../../src/lib/site-photos/manifest";
-import { apiDetail, apiProperties, query } from "../search/support";
+import { apiDetail, apiProperties } from "../search/support";
 import { text } from "../support/messages";
-import { openStay, SLUGS } from "../support/plan";
+import { BUILDING } from "../support/plan";
 import { expect, test } from "../support/test";
-
-// Either build: with the property's own photos in public/photos/site (git-ignored, so never in CI) or without
-// them, as a fresh clone builds. The folder must be as it was when the server was built.
-const manifest = `${SITE_PHOTOS_DIR}/manifest.json`;
-const own: SitePhotos | null = existsSync(manifest)
-  ? parseSitePhotos(JSON.parse(readFileSync(manifest, "utf8")))
-  : null;
-const ownSlots = own?.properties[SLUGS.arahaBeach];
-
-/** The photo an <img> from next/image shows: its src's url parameter. */
-async function shown(img: Locator): Promise<string | null> {
-  const src = await img.getAttribute("src");
-  return src && new URL(src, "http://site").searchParams.get("url");
-}
-
-async function shownAll(images: Locator): Promise<(string | null)[]> {
-  return Promise.all((await images.all()).map(shown));
-}
-
-/** Every photo the site's optimizer was asked for while `visit` ran, in request order. */
-async function optimized(page: Page, visit: () => Promise<unknown>): Promise<string[]> {
-  const asked: string[] = [];
-  page.on("request", (request) => {
-    const url = new URL(request.url());
-    if (url.pathname === "/_next/image") asked.push(url.searchParams.get("url") ?? "");
-  });
-  await visit();
-  await page.waitForLoadState("networkidle");
-  return asked;
-}
-
-const dedupe = (list: PhotoView[]) => [...new Set(list.map((photo) => photo.src))];
-
-/** What TheHotel stores: the seed's placeholders. */
-function storedGallery(detail: PropertyDetail): string[] {
-  return dedupe([...detail.photos, ...detail.roomTypes.flatMap((room) => room.photos)]);
-}
-
-async function galleryOf(page: Page, request: APIRequestContext, slug: string) {
-  const detail = await apiDetail(request, slug);
-  const label = text("en", "stays", "gallery.label", { name: localize(detail.name, "en") });
-  return { detail, images: page.getByRole("region", { name: label, exact: true }).locator("img") };
-}
+import { galleryOf, optimized, own, ownSlots, shown, shownAll, storedGallery } from "./support";
 
 test.describe(own ? "with the property's own photos" : "with the placeholders only", () => {
   test("the home hero, fetched before any other photo, behind its scrim", async ({ page }) => {
@@ -75,39 +29,28 @@ test.describe(own ? "with the property's own photos" : "with the placeholders on
     );
   });
 
-  test("the home stay cards: the real building's cover, the fictional ones' placeholders", async ({
+  test("the home room cards: each unit's own photo where the manifest has one, else its placeholder", async ({
     page,
     request,
   }) => {
     const { properties } = await apiProperties(request);
     // A manifest slot for a property the site does not have would quietly leave that property its placeholders.
     if (own) {
-      expect(ownSlots, `the manifest's slots for ${SLUGS.arahaBeach}`).toBeDefined();
+      expect(ownSlots, `the manifest's slots for ${BUILDING}`).toBeDefined();
       const slugs = properties.map((property) => property.slug);
       expect(Object.keys(own.properties).filter((slug) => !slugs.includes(slug))).toEqual([]);
     }
+    const detail = await apiDetail(request, BUILDING);
     await page.goto("/en");
-    for (const property of properties) {
-      const card = page.locator(`[data-stay="${property.slug}"] img`);
-      const expected = property.slug === SLUGS.arahaBeach && ownSlots ? ownSlots.gallery[0]?.src : property.photo?.src;
-      expect(await shown(card), property.slug).toBe(expected);
+    for (const room of detail.roomTypes) {
+      const card = page.locator(`[data-room-teaser="room-${room.code}"] img`);
+      expect(await shown(card), room.code).toBe(ownSlots?.rooms[room.code]?.src ?? room.photos[0]?.src);
     }
   });
 
-  test("search results and listings use the same covers", async ({ page, request }, testInfo) => {
-    const cover = ownSlots?.gallery[0]?.src ?? photos.arahaBeach.src;
-    await page.goto(`/en/search?${query(openStay("search", 0, testInfo))}`);
-    expect(await shown(page.locator(`[data-result="${SLUGS.arahaBeach}"] img`))).toBe(cover);
-    await page.goto("/en/search");
-    expect(await shown(page.locator(`[data-stay="${SLUGS.arahaBeach}"] img`))).toBe(cover);
-    const { properties } = await apiProperties(request);
-    const village = properties.find((property) => property.slug === SLUGS.americanVillage);
-    expect(await shown(page.locator(`[data-stay="${SLUGS.americanVillage}"] img`))).toBe(village?.photo?.src);
-  });
-
   test("the real building's gallery, room cards and neighborhood", async ({ page, request }) => {
-    await page.goto(`/en/stays/${SLUGS.arahaBeach}`);
-    const { detail, images } = await galleryOf(page, request, SLUGS.arahaBeach);
+    await page.goto(`/en/stays/${BUILDING}`);
+    const { detail, images } = await galleryOf(page, request, BUILDING);
     const rooms = ownSlots?.rooms ?? {};
     const codes = detail.roomTypes.map((room) => room.code);
     expect(Object.keys(rooms).filter((code) => !codes.includes(code))).toEqual([]);
@@ -127,15 +70,8 @@ test.describe(own ? "with the property's own photos" : "with the placeholders on
     }
   });
 
-  test("a fictional property keeps its placeholders", async ({ page, request }) => {
-    await page.goto(`/en/stays/${SLUGS.miyakojima}`);
-    const { detail, images } = await galleryOf(page, request, SLUGS.miyakojima);
-    expect(await shownAll(images)).toEqual(storedGallery(detail));
-    await expect(page.locator("[data-place-photos]")).toHaveCount(0);
-  });
-
   test("every photo is served as is and through the image optimizer", async ({ page, request }) => {
-    const asked = await optimized(page, () => page.goto(`/en/stays/${SLUGS.arahaBeach}`));
+    const asked = await optimized(page, () => page.goto(`/en/stays/${BUILDING}`));
     const all = [...new Set([...asked, ...(own?.all.map((photo) => photo.src) ?? [])])];
     expect(asked.length).toBeGreaterThan(0);
     for (const src of all) {

@@ -2,9 +2,9 @@ import { holdAnyRoom } from "../support/api";
 import { bookingsOfHold, cancelBookingsOf, holdOf } from "../support/db";
 import { watchForErrors } from "../support/errors";
 import { text } from "../support/messages";
-import { openStay } from "../support/plan";
+import { BUILDING, openStay } from "../support/plan";
 import { expect, test } from "../support/test";
-import { chooseMethod, decideAtProvider, expectConfirmation, fillGuest, lane, pay, runIndex } from "./helpers";
+import { chooseMethod, decideAtProvider, expectConfirmation, fillGuest, pay } from "./helpers";
 
 // How the page gets back on track: page logic, so English is enough here (the flow specs cover every language).
 const isPlace = (url: URL) => url.pathname === "/api/hotel/bookings";
@@ -13,7 +13,7 @@ const changeRoom = text("en", "booking", "summary.changeRoom");
 
 test("Change room gives the hold back, then opens step 2", async ({ page }, testInfo) => {
   const errors = await watchForErrors(page);
-  const holdId = await holdAnyRoom(page.request, lane("expiry"), runIndex("en", testInfo), "en");
+  const holdId = await holdAnyRoom(page.request, openStay("recovery", 0, testInfo), 0, "en");
   await page.goto(`/en/book/${holdId}`);
   await page.getByRole("button", { name: changeRoom }).click();
   await page.waitForURL(/\/en\/stays\/[a-z-]+\?checkIn=\d{4}-\d{2}-\d{2}&checkOut=/);
@@ -26,7 +26,7 @@ test("Change room in a second tab opens the confirmation once the first tab has 
   context,
 }, testInfo) => {
   const errors = await watchForErrors(page);
-  const holdId = await holdAnyRoom(page.request, lane("expiry"), runIndex("en", testInfo), "en");
+  const holdId = await holdAnyRoom(page.request, openStay("recovery", 1, testInfo), 0, "en");
   try {
     const second = await context.newPage();
     const secondErrors = await watchForErrors(second, { allowNetworkErrors: true });
@@ -52,7 +52,7 @@ test("Change room in a second tab opens the confirmation once the first tab has 
 
 test("a lost answer to a retry after a decline: Check again resends that retry", async ({ page }, testInfo) => {
   const errors = await watchForErrors(page, { allowNetworkErrors: true });
-  const holdId = await holdAnyRoom(page.request, lane("decline"), runIndex("en", testInfo), "en");
+  const holdId = await holdAnyRoom(page.request, openStay("recovery", 2, testInfo), 0, "en");
   try {
     await page.goto(`/en/book/${holdId}?mockPayment=decline:card_declined`);
     await fillGuest(page, "en");
@@ -88,7 +88,7 @@ test("WeChat Pay: the QR code loads again after a failed download, and the page 
   browser,
 }, testInfo) => {
   const errors = await watchForErrors(page, { allowNetworkErrors: true });
-  const holdId = await holdAnyRoom(page.request, lane("walletApprove"), runIndex("en", testInfo), "en");
+  const holdId = await holdAnyRoom(page.request, openStay("recovery", 3, testInfo), 0, "en");
   try {
     await page.goto(`/en/book/${holdId}`);
     await fillGuest(page, "en");
@@ -168,7 +168,7 @@ test("WeChat Pay: a payment cancelled on the phone shows here as declined, and a
   isMobile,
 }, testInfo) => {
   const errors = await watchForErrors(page);
-  const holdId = await holdAnyRoom(page.request, openStay("payments", 2, testInfo), 0, "en");
+  const holdId = await holdAnyRoom(page.request, openStay("recovery", 7, testInfo), 0, "en");
   try {
     await page.goto(`/en/book/${holdId}`);
     await fillGuest(page, "en");
@@ -222,7 +222,7 @@ test("WeChat Pay: a payment cancelled on the phone shows here as declined, and a
 test("switching language keeps what the guest typed, in this tab only", async ({ page, isMobile }, testInfo) => {
   const errors = await watchForErrors(page);
   // A night no other test holds rooms on.
-  const holdId = await holdAnyRoom(page.request, openStay("payments", 3, testInfo), 0, "en");
+  const holdId = await holdAnyRoom(page.request, openStay("recovery", 8, testInfo), 0, "en");
   try {
     await page.goto(`/en/book/${holdId}`);
     await fillGuest(page, "ko");
@@ -249,7 +249,7 @@ test("switching language keeps what the guest typed, in this tab only", async ({
 });
 
 test("a payment-method issue from the server takes focus to the payment step", async ({ page }, testInfo) => {
-  const holdId = await holdAnyRoom(page.request, lane("expiry"), runIndex("en", testInfo), "en");
+  const holdId = await holdAnyRoom(page.request, openStay("recovery", 4, testInfo), 0, "en");
   try {
     await page.goto(`/en/book/${holdId}`);
     await page.route(isPlace, (route) =>
@@ -275,7 +275,7 @@ test("a payment-method issue from the server takes focus to the payment step", a
 });
 
 test("the force switch outlasts a form the server refused, and applies to the payment", async ({ page }, testInfo) => {
-  const holdId = await holdAnyRoom(page.request, lane("decline"), runIndex("en", testInfo), "en");
+  const holdId = await holdAnyRoom(page.request, openStay("recovery", 5, testInfo), 0, "en");
   await page.goto(`/en/book/${holdId}?mockPayment=decline:expired_card`);
   await page.route(
     isPlace,
@@ -304,7 +304,7 @@ test("the force switch outlasts a form the server refused, and applies to the pa
 
 test("the wallet return page opened again keeps the stay in Search again", async ({ page }, testInfo) => {
   const errors = await watchForErrors(page);
-  const holdId = await holdAnyRoom(page.request, lane("walletCancel"), runIndex("en", testInfo), "en");
+  const holdId = await holdAnyRoom(page.request, openStay("recovery", 6, testInfo), 0, "en");
   await page.goto(`/en/book/${holdId}?mockPayment=fatal`);
   await fillGuest(page, "en");
   await chooseMethod(page, "card");
@@ -317,7 +317,7 @@ test("the wallet return page opened again keeps the stay in Search again", async
   const failed = page.getByTestId("screen-failed");
   await expect(failed.getByRole("link", { name: text("en", "booking", "screens.searchAgain") })).toHaveAttribute(
     "href",
-    `/en/search?checkIn=${booking?.stay.checkIn}&checkOut=${booking?.stay.checkOut}&guests=2&rooms=1`,
+    `/en/stays/${BUILDING}?checkIn=${booking?.stay.checkIn}&checkOut=${booking?.stay.checkOut}&guests=2&rooms=1#rooms`,
   );
   expect(errors).toEqual([]);
 });

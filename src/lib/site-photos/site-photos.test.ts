@@ -23,9 +23,9 @@ const file: ManifestFile = {
   photos: shot,
   hero: { photo: "living", position: "80% 40%" },
   properties: {
-    "araha-beach": {
+    "araha-stay": {
       gallery: ["living", "kitchen"],
-      rooms: { double_king_room: "bedroom" },
+      rooms: { royal_room: "bedroom" },
       places: [{ photo: "beach", caption: text("Araha Beach", "アラハビーチ") }],
     },
   },
@@ -38,7 +38,7 @@ const detail = (slug: string) => ({
   slug,
   photos: [placeholder(photos.arahaBeach.src), placeholder(photos.familyCooking.src)],
   roomTypes: [
-    roomType("double_king", { photos: [placeholder(photos.livingRoomWhite.src)] }),
+    roomType("royal", { photos: [placeholder(photos.livingRoomWhite.src)] }),
     roomType("standard", { photos: [placeholder(photos.livingRoomTeal.src)] }),
   ],
 });
@@ -52,9 +52,9 @@ describe("the own-photo manifest", () => {
   it("resolves each slot to its photo", () => {
     expect(withPhotos.hero).toEqual({ photo: shot.living, position: "80% 40%" });
     expect(parseSitePhotos({ ...file, hero: { photo: "living" } }).hero?.position).toBe("50% 50%");
-    expect(withPhotos.properties["araha-beach"]).toEqual({
+    expect(withPhotos.properties["araha-stay"]).toEqual({
       gallery: [shot.living, shot.kitchen],
-      rooms: { double_king_room: shot.bedroom },
+      rooms: { royal_room: shot.bedroom },
       places: [{ photo: shot.beach, caption: text("Araha Beach", "アラハビーチ") }],
     });
     expect(withPhotos.all).toHaveLength(4);
@@ -84,11 +84,11 @@ describe("the own-photo manifest", () => {
 
 describe("slots without the property's own photos", () => {
   it("keep every placeholder", () => {
-    const araha = detail("araha-beach");
+    const araha = detail("araha-stay");
     expect(withOwnPhotos(araha, none)).toBe(araha);
-    const summary = { slug: "araha-beach", photo: placeholder(photos.arahaBeach.src) };
+    const summary = { slug: "araha-stay", photo: placeholder(photos.arahaBeach.src) };
     expect(withOwnCover(summary, none)).toBe(summary);
-    expect(placePhotos("araha-beach", "en", none)).toEqual([]);
+    expect(placePhotos("araha-stay", "en", none)).toEqual([]);
   });
 
   it("find only the placeholders' blurs", () => {
@@ -99,7 +99,7 @@ describe("slots without the property's own photos", () => {
 
 describe("slots with the property's own photos", () => {
   it("replace its gallery and the rooms the manifest names; other rooms keep theirs", () => {
-    const araha = detail("araha-beach");
+    const araha = detail("araha-stay");
     const shown = withOwnPhotos(araha, withPhotos);
     expect(shown.photos.map((photo) => photo.src)).toEqual([shot.living.src, shot.kitchen.src]);
     expect(shown.photos[0]).toEqual({ src: own("living").src, width: 1400, height: 850, alt: own("living").alt });
@@ -110,22 +110,22 @@ describe("slots with the property's own photos", () => {
   });
 
   it("leave a property the manifest does not name as it is", () => {
-    const village = detail("american-village");
+    const village = detail("second-building");
     expect(withOwnPhotos(village, withPhotos)).toBe(village);
-    const summary = { slug: "american-village", photo: placeholder(photos.chatanSeawall.src) };
+    const summary = { slug: "second-building", photo: placeholder(photos.chatanSeawall.src) };
     expect(withOwnCover(summary, withPhotos)).toBe(summary);
-    expect(placePhotos("american-village", "en", withPhotos)).toEqual([]);
+    expect(placePhotos("second-building", "en", withPhotos)).toEqual([]);
   });
 
   it("make the gallery's first photo the cover on cards", () => {
-    const summary = { slug: "araha-beach", photo: placeholder(photos.arahaBeach.src) };
+    const summary = { slug: "araha-stay", photo: placeholder(photos.arahaBeach.src) };
     expect(withOwnCover(summary, withPhotos).photo?.src).toBe(shot.living.src);
-    const bare: { slug: string; photo: PhotoView | null } = { slug: "araha-beach", photo: null };
+    const bare: { slug: string; photo: PhotoView | null } = { slug: "araha-stay", photo: null };
     expect(withOwnCover(bare, withPhotos).photo?.src).toBe(shot.living.src);
   });
 
   it("show the neighborhood with the alt text and caption in the page's language", () => {
-    expect(placePhotos("araha-beach", "ja", withPhotos)).toEqual([
+    expect(placePhotos("araha-stay", "ja", withPhotos)).toEqual([
       {
         src: shot.beach.src,
         width: 1400,

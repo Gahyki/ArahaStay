@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Container } from "@/components/ui/Container";
 import { Link } from "@/i18n/navigation";
-import { BookDirectLink } from "./BookDirectLink";
+import { BookDirect } from "./BookDirect";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { Logo } from "./Logo";
 
@@ -16,7 +16,7 @@ export function SiteHeader() {
         {/* Phones get both in the bottom bar, within thumb reach. */}
         <div className="hidden items-center gap-3 md:flex">
           <LocaleSwitcher placement="header" />
-          <BookDirectLink />
+          <BookDirect />
         </div>
       </Container>
     </header>

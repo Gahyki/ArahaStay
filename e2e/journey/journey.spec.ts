@@ -1,4 +1,4 @@
-import { formatHotelDate, tierKindLabel } from "@gahyki/thehotel/client";
+import { formatHotelDate } from "@gahyki/thehotel/client";
 import type { Page, TestInfo } from "@playwright/test";
 import { formatYen } from "../../src/lib/price.ts";
 import { chooseMethod, expectConfirmation, fillGuest, pay } from "../booking/helpers";
@@ -7,13 +7,12 @@ import { bookingOf, cancelBookingsOf } from "../support/db";
 import { watchForErrors } from "../support/errors";
 import { waitForEmail } from "../support/mail";
 import { text } from "../support/messages";
-import { LOCALES, type Locale, openStay, SLUGS } from "../support/plan";
+import { BUILDING, LOCALES, type Locale, openStay, topTierName } from "../support/plan";
 import { expect, test } from "../support/test";
 
 // The whole booking as a guest makes it, from the home page's date picker to the confirmation email, in every
-// language: dates (step 1), room (step 2), details and payment (step 3). Each run books Double King at its own
-// property and night.
-const PROPERTIES = [SLUGS.arahaBeach, SLUGS.americanVillage, SLUGS.miyakojima];
+// language: dates on the home page (step 1), the building's rooms (step 2), details and payment (step 3). Each run
+// books the top tier on a night of its own.
 
 const flat = (value: string) => value.replace(/\s+/g, " ").trim();
 /** A same-site path without its locale, so the language switcher's links count as the page itself. */
@@ -29,33 +28,36 @@ function bookDirect(page: Page, testInfo: TestInfo) {
 }
 
 for (const [index, locale] of LOCALES.entries()) {
-  test(`${locale}: home, search, room and payment end on a confirmation, an email and a stored booking`, async ({
+  test(`${locale}: home, rooms and payment end on a confirmation, an email and a stored booking`, async ({
     page,
   }, testInfo) => {
     const errors = await watchForErrors(page);
-    const stay = openStay("journey", Math.floor(index / PROPERTIES.length), testInfo);
-    const slug = PROPERTIES[index % PROPERTIES.length] as string;
+    const stay = openStay("journey", index, testInfo);
 
-    // Step 1: dates in the hero, then Check availability.
+    // Step 1: dates in the hero, then Check availability, straight to the building's rooms: never by the search.
+    const searched: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname.endsWith("/search")) searched.push(request.url());
+    });
     await page.goto(`/${locale}`);
+    await expectStep(page, locale, "dates");
     await page.locator("#hero-search-dates").click();
     const calendar = page.locator("#hero-search-dates-calendar");
     await pickDay(calendar, locale, stay.checkIn);
     await pickDay(calendar, locale, stay.checkOut);
     await page.getByRole("button", { name: text(locale, "home", "hero.checkAvailability"), exact: true }).click();
     await expect(page).toHaveURL(
-      `/${locale}/search?checkIn=${stay.checkIn}&checkOut=${stay.checkOut}&guests=2&rooms=1`,
+      `/${locale}/stays/${BUILDING}?checkIn=${stay.checkIn}&checkOut=${stay.checkOut}&guests=2&rooms=1#rooms`,
     );
-    await expectStep(page, locale, "dates");
-    const result = page.locator(`[data-result="${slug}"]`);
-    await result.getByRole("link", { name: text(locale, "search", "results.seeRooms") }).click();
 
-    // Step 2: Double King on top; book its first rate plan (from the phone's bottom bar on phones).
-    await expect(page).toHaveURL(new RegExp(`/${locale}/stays/${slug}\\?checkIn=${stay.checkIn}&`));
+    expect(searched).toEqual([]);
+
+    // Step 2: the top tier first; book its rate plan (from the phone's bottom bar on phones).
     await expectStep(page, locale, "room");
-    const doubleKing = page.locator("article[data-room]").first();
-    await expect(doubleKing.getByRole("heading", { level: 3 })).toHaveText(tierKindLabel("double_king", locale));
-    const ratePlan = doubleKing.locator("[data-rate-plan]").first();
+    await expect(page.locator("#rooms")).toBeInViewport();
+    const top = page.locator("article[data-room]").first();
+    await expect(top.getByRole("heading", { level: 3 })).toHaveText(topTierName(locale));
+    const ratePlan = top.locator("[data-rate-plan]").first();
     const totalYen = Number(await ratePlan.locator("[data-total]").getAttribute("data-total"));
     if (testInfo.project.name === "mobile") {
       await ratePlan.locator("label").click();
@@ -105,34 +107,30 @@ for (const [index, locale] of LOCALES.entries()) {
   });
 }
 
-test("Book direct opens the search with the stay the page has, or a property's rooms", async ({ page }, testInfo) => {
-  const stay = openStay("journey", 0, testInfo);
+test("Book direct opens the building's rooms with the stay the page has", async ({ page }, testInfo) => {
+  const stay = openStay("journey", 5, testInfo);
   await page.goto("/en");
-  await expect(bookDirect(page, testInfo)).toHaveAttribute("href", "/en/search");
-  const query = `checkIn=${stay.checkIn}&checkOut=${stay.checkOut}&guests=3&rooms=1&region=okinawa`;
-  // Not on the search itself, where it would lead to the page already open.
-  await page.goto(`/en/search?${query}`);
-  await expect(page.locator("[data-result]").first()).toBeVisible();
-  await expect(bookDirect(page, testInfo)).toHaveCount(0);
+  await expect(bookDirect(page, testInfo)).toHaveAttribute("href", `/en/stays/${BUILDING}#rooms`);
   if (testInfo.project.name !== "mobile") {
-    await page.goto(`/en/stays/${SLUGS.arahaBeach}?${query}`);
+    const query = `checkIn=${stay.checkIn}&checkOut=${stay.checkOut}&guests=3&rooms=1`;
+    await page.goto(`/en/stays/${BUILDING}?${query}`);
     await expect(bookDirect(page, testInfo)).toHaveAttribute("href", "#rooms");
   }
-  await page.goto(`/en/credits?checkIn=${stay.checkIn}&checkOut=${stay.checkOut}&utm_source=x`);
+  // The stay goes with it; anything else in the URL (a region, a campaign tag) stays behind.
+  await page.goto(`/en/credits?checkIn=${stay.checkIn}&checkOut=${stay.checkOut}&region=okinawa&utm_source=x`);
   await bookDirect(page, testInfo).click();
-  await expect(page).toHaveURL(`/en/search?checkIn=${stay.checkIn}&checkOut=${stay.checkOut}`);
-  await expect(page.locator("[data-result]").first()).toBeVisible();
+  await expect(page).toHaveURL(`/en/stays/${BUILDING}?checkIn=${stay.checkIn}&checkOut=${stay.checkOut}#rooms`);
+  await expect(page.locator("[data-rate-plan]").first()).toBeVisible();
 });
 
 test("every link on the guest pages leads to a page", async ({ page, request }, testInfo) => {
-  const stay = openStay("journey", 1, testInfo);
+  const stay = openStay("journey", 6, testInfo);
   const dates = `checkIn=${stay.checkIn}&checkOut=${stay.checkOut}`;
   const sources = [
     "/en",
-    "/zh-TW/search",
-    `/ko/search?${dates}`,
-    `/ja/stays/${SLUGS.arahaBeach}?${dates}`,
-    `/en/stays/${SLUGS.miyakojima}`,
+    `/ko?${dates}`,
+    `/ja/stays/${BUILDING}?${dates}`,
+    `/en/stays/${BUILDING}`,
     "/zh-CN/credits",
     "/en/no-such-page",
   ];

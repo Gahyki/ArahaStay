@@ -5,6 +5,7 @@ import { firstParam, occupancyOf, param, readStayQuery, stayHref, writeStayQuery
 // 00:30 on 30 December 2026 in Tokyo, still the 29th in UTC and the Americas.
 const context = { now: new Date("2026-12-29T15:30:00Z"), settings: DEFAULT_SETTINGS };
 const read = (query: string) => readStayQuery(new URLSearchParams(query), context);
+const TIER = "019a0000-0000-7000-8000-000000001001";
 
 describe("dates", () => {
   it("accepts 29 February in a leap year and a stay across it", () => {
@@ -57,8 +58,8 @@ describe("guests, rooms and tier", () => {
     expect(read("").query).toEqual({ stay: null, guests: 2, rooms: 1, tier: null });
   });
 
-  it("reads whole numbers and tier classes", () => {
-    expect(read("guests=5&rooms=2&tier=suite").query).toMatchObject({ guests: 5, rooms: 2, tier: "suite" });
+  it("reads whole numbers and a tier id", () => {
+    expect(read(`guests=5&rooms=2&tier=${TIER}`).query).toMatchObject({ guests: 5, rooms: 2, tier: TIER });
   });
 
   it.each([
@@ -74,8 +75,8 @@ describe("guests, rooms and tier", () => {
     expect(result.query.rooms).toBeLessThanOrEqual(result.query.guests);
   });
 
-  it("rejects an unknown tier class", () => {
-    expect(read("tier=penthouse")).toMatchObject({ query: { tier: null }, issues: [{ path: "tier" }] });
+  it.each(["penthouse", "suite", TIER.toUpperCase(), `${TIER}x`])("rejects tier=%s, which is no tier id", (tier) => {
+    expect(read(`tier=${tier}`)).toMatchObject({ query: { tier: null }, issues: [{ path: "tier" }] });
   });
 
   it("maps guests to adults", () => {
@@ -85,9 +86,9 @@ describe("guests, rooms and tier", () => {
 
 describe("round trip", () => {
   it("writes what it reads", () => {
-    const query = read("checkIn=2028-02-28&checkOut=2028-03-01&guests=4&rooms=2&tier=double_king").query;
+    const query = read(`checkIn=2028-02-28&checkOut=2028-03-01&guests=4&rooms=2&tier=${TIER}`).query;
     expect(writeStayQuery(query).toString()).toBe(
-      "checkIn=2028-02-28&checkOut=2028-03-01&guests=4&rooms=2&tier=double_king",
+      `checkIn=2028-02-28&checkOut=2028-03-01&guests=4&rooms=2&tier=${TIER}`,
     );
     expect(readStayQuery(writeStayQuery(query), context).query).toEqual(query);
   });

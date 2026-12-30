@@ -1,9 +1,10 @@
 import type { HotelSettings, Occupancy, Stay } from "@gahyki/thehotel";
-import { type FieldIssue, isHotelError, TIER_KINDS, type TierKind } from "@gahyki/thehotel/client";
+import { type FieldIssue, isHotelError } from "@gahyki/thehotel/client";
 import { assertBookableStay, parseStay } from "@gahyki/thehotel/dates";
+import { isId } from "./ids";
 
 // The stay in a URL, shared by search, the property page and booking:
-// ?checkIn=YYYY-MM-DD&checkOut=YYYY-MM-DD&guests=N&rooms=N&tier=<tier class>
+// ?checkIn=YYYY-MM-DD&checkOut=YYYY-MM-DD&guests=N&rooms=N&tier=<tier id>
 export const STAY_PARAMS = ["checkIn", "checkOut", "guests", "rooms", "tier"] as const;
 export type StayParam = (typeof STAY_PARAMS)[number];
 
@@ -12,8 +13,8 @@ export interface StayQuery {
   stay: Stay | null;
   guests: number;
   rooms: number;
-  /** The lowest tier class to show; null for every tier. */
-  tier: TierKind | null;
+  /** A tier id (TierView.id), TheHotel's minTier: that tier and the ones above it; null for every tier. */
+  tier: string | null;
 }
 
 export const DEFAULT_STAY_QUERY: StayQuery = { stay: null, guests: 2, rooms: 1, tier: null };
@@ -75,7 +76,7 @@ export function readStayQuery(source: ParamSource, context: StayQueryContext): R
 
   const tier = read("tier");
   if (tier !== null) {
-    if (isTierKind(tier)) query.tier = tier;
+    if (isId(tier)) query.tier = tier;
     else issues.push({ path: "tier", code: "VALIDATION_FAILED" });
   }
 
@@ -108,8 +109,4 @@ export function occupancyOf(query: Pick<StayQuery, "guests" | "rooms">): Occupan
 function count(value: string | null): number | null | undefined {
   if (value === null) return null;
   return /^[1-9]\d{0,2}$/.test(value) ? Number(value) : undefined;
-}
-
-function isTierKind(value: string): value is TierKind {
-  return (TIER_KINDS as readonly string[]).includes(value);
 }

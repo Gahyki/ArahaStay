@@ -3,8 +3,8 @@ import { expect, type Page, type TestInfo } from "@playwright/test";
 import { text } from "../support/messages";
 import { LOCALES, type Locale, OPEN_STAYS, plan } from "../support/plan";
 
-// The booking slice of the open nights (OPEN_STAYS.booking), one night per scenario. Within a night each run
-// (locale × project) takes another room type (holdAnyRoom), so no two runs share a room.
+// The booking slice of the open nights (OPEN_STAYS.booking): each scenario has one night per run (locale ×
+// project), so a run has the building's four units to itself and a retry finds another.
 export const LANES = {
   flow: 0,
   decline: 1,
@@ -16,13 +16,16 @@ export const LANES = {
   phoneBar: 7,
 } as const;
 
+const RUNS = LOCALES.length * 2;
+
 /** 0..9: this run's place among the ten locale × project runs of one scenario. */
 export function runIndex(locale: Locale, testInfo: TestInfo): number {
   return LOCALES.indexOf(locale) * 2 + (testInfo.project.name === "mobile" ? 1 : 0);
 }
 
-export function lane(name: keyof typeof LANES): Stay {
-  const index = OPEN_STAYS.booking[0] + LANES[name];
+/** Run `run`'s night of a scenario. */
+export function lane(name: keyof typeof LANES, run: number): Stay {
+  const index = OPEN_STAYS.booking[0] + LANES[name] * RUNS + run;
   const stay = plan.open[index];
   if (index >= OPEN_STAYS.booking[1] || !stay) throw new Error(`no open night ${index}`);
   return stay;

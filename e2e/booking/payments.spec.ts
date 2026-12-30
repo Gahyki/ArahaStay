@@ -12,7 +12,12 @@ for (const locale of LOCALES) {
   test.describe(locale, () => {
     test("force switch: a decline, then success with another method", async ({ page }, testInfo) => {
       const errors = await watchForErrors(page);
-      const holdId = await holdAnyRoom(page.request, lane("decline"), runIndex(locale, testInfo), locale);
+      const holdId = await holdAnyRoom(
+        page.request,
+        lane("decline", runIndex(locale, testInfo)),
+        runIndex(locale, testInfo),
+        locale,
+      );
       await page.goto(`/${locale}/book/${holdId}?mockPayment=decline:insufficient_funds`);
       await fillGuest(page, locale);
       await chooseMethod(page, "card");
@@ -50,7 +55,12 @@ for (const locale of LOCALES) {
     test("a timeout, then Check again confirms exactly once", async ({ page }, testInfo) => {
       // The background resolver may be resending the attempt when Check again arrives: a 409 (still processing) is expected.
       const errors = await watchForErrors(page, { allowNetworkErrors: true });
-      const holdId = await holdAnyRoom(page.request, lane("timeout"), runIndex(locale, testInfo), locale);
+      const holdId = await holdAnyRoom(
+        page.request,
+        lane("timeout", runIndex(locale, testInfo)),
+        runIndex(locale, testInfo),
+        locale,
+      );
       await page.goto(`/${locale}/book/${holdId}?mockPayment=timeout`);
       await fillGuest(page, locale);
       await chooseMethod(page, "card");
@@ -80,7 +90,12 @@ for (const locale of LOCALES) {
 
     test("an aborted POST /bookings, then Check again, makes one booking", async ({ page }, testInfo) => {
       const errors = await watchForErrors(page, { allowNetworkErrors: true });
-      const holdId = await holdAnyRoom(page.request, lane("aborted"), runIndex(locale, testInfo), locale);
+      const holdId = await holdAnyRoom(
+        page.request,
+        lane("aborted", runIndex(locale, testInfo)),
+        runIndex(locale, testInfo),
+        locale,
+      );
       await page.goto(`/${locale}/book/${holdId}`);
       const changeRoom = page.getByRole("button", { name: text(locale, "booking", "summary.changeRoom") });
       await expect(changeRoom).toBeVisible();
@@ -114,7 +129,12 @@ for (const locale of LOCALES) {
 
     test("a wallet redirect: approved at the provider, back to a confirmation", async ({ page }, testInfo) => {
       const errors = await watchForErrors(page);
-      const holdId = await holdAnyRoom(page.request, lane("walletApprove"), runIndex(locale, testInfo), locale);
+      const holdId = await holdAnyRoom(
+        page.request,
+        lane("walletApprove", runIndex(locale, testInfo)),
+        runIndex(locale, testInfo),
+        locale,
+      );
       await page.goto(`/${locale}/book/${holdId}`);
       await fillGuest(page, locale);
       await chooseMethod(page, "alipay");
@@ -129,7 +149,12 @@ for (const locale of LOCALES) {
 
     test("a wallet redirect: cancelled at the provider, then paid by card", async ({ page }, testInfo) => {
       const errors = await watchForErrors(page);
-      const holdId = await holdAnyRoom(page.request, lane("walletCancel"), runIndex(locale, testInfo), locale);
+      const holdId = await holdAnyRoom(
+        page.request,
+        lane("walletCancel", runIndex(locale, testInfo)),
+        runIndex(locale, testInfo),
+        locale,
+      );
       await page.goto(`/${locale}/book/${holdId}`);
       await fillGuest(page, locale);
       await chooseMethod(page, "kakao_pay");

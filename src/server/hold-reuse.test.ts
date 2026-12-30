@@ -12,6 +12,7 @@ const hold = {
   ratePlanId,
   stay,
   occupancy: { adults: 2, children: 0, rooms: 1 },
+  priceChanged: false,
 } as Parameters<typeof isSameActiveHold>[0];
 const body = { ratePlanId, ...stay, adults: 2, children: 0, rooms: 1 };
 
@@ -35,6 +36,11 @@ describe("a hold this browser already has", () => {
     expect(isSameActiveHold({ ...hold, status: "released" }, body, now)).toBe(false);
     expect(isSameActiveHold({ ...hold, status: "converted" }, body, now)).toBe(false);
     expect(isSameActiveHold({ ...hold, expiresAt: now }, body, now)).toBe(false);
+  });
+
+  it("is not reused once its price moved, and gives way to the new hold", () => {
+    expect(isSameActiveHold({ ...hold, priceChanged: true }, body, now)).toBe(false);
+    expect(isReplacedBy({ ...hold, priceChanged: true }, roomTypeId, body, now)).toBe(true);
   });
 
   it("is replaced by a hold of its room type for another plan, party or dates that share a night", () => {

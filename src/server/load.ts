@@ -31,6 +31,13 @@ export async function findBookingOfHold(deps: HotelDeps, holdId: string): Promis
   return row ? findBooking(deps, row.id) : null;
 }
 
+/** The hold a booking was made from, or null when the id is not one or nothing has it. */
+export async function findHoldIdOfBooking(deps: HotelDeps, bookingId: string): Promise<string | null> {
+  if (!isId(bookingId)) return null;
+  const row = await deps.db.orm.public.Booking.where({ id: bookingId }).select("holdId").first();
+  return row ? String(row.holdId) : null;
+}
+
 /** The room type of a rate plan, or null when the id is not one or nothing has it. */
 export async function findRoomTypeOfPlan(deps: HotelDeps, ratePlanId: unknown): Promise<string | null> {
   if (!isId(ratePlanId)) return null;

@@ -74,7 +74,10 @@ export default async function AdminCancelPage({ params, searchParams }: Props) {
               ]}
             />
             <p className="mt-4 text-sm text-ink-600">
-              {t("cancel.email", { language: t(`language.${booking.locale}`) })}
+              {/* TheHotel emails only a guest whose booking was confirmed, never an erased one. */}
+              {booking.status !== "pending" && booking.guest.email
+                ? t("cancel.email", { language: t(`language.${booking.locale}`) })
+                : t("cancel.noEmail")}
             </p>
           </Section>
           <Section title={t("booking.policy")}>

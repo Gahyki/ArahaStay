@@ -285,6 +285,8 @@ describe("forced outcomes", () => {
     const result = await port({ force: "fatal" }).authorize(authorize(method));
     expect(result).toMatchObject({ outcome: "error", retryable: false });
     expect(await port().authorize(authorize(method))).toEqual(result);
+    // The provider refused the request, so it has no record of it; the key sent again gets the refusal.
+    expect(await port().retrieve(retrieve(method, null))).toBeNull();
   });
 
   it("action makes the card ask for 3-D Secure on the stand-in page", async () => {

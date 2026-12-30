@@ -36,6 +36,7 @@
     "property": "Property",
     "allProperties": "All properties",
     "status": "Status",
+    "paymentAttention": "Check payment",
     "allStatuses": "All statuses",
     "checkInFrom": "Check-in on or after",
     "checkInTo": "Check-in before",
@@ -113,7 +114,7 @@
       "timed_out": "Timed out",
       "failed": "Failed"
     },
-    "requested": "Sent {date}",
+    "requested": "Last sent or checked {date}",
     "timeline": "Timeline",
     "events": {
       "confirmed": "Confirmed {date}",
@@ -134,7 +135,8 @@
       "checked_in": "The guest is checked in.",
       "checked_out": "The guest is checked out.",
       "no_show": "The booking is marked as a no-show.",
-      "cancelled": "The booking is cancelled. The guest gets a cancellation email."
+      "cancelled": "The booking is cancelled. The guest gets a cancellation email.",
+      "cancelled_no_email": "The booking is cancelled. No email goes to the guest."
     }
   },
   "cancel": {
@@ -152,6 +154,7 @@
     "reason": "Note for the record (optional)",
     "confirm": "Cancel this booking",
     "email": "The guest gets a cancellation email in {language}.",
+    "noEmail": "The guest gets no cancellation email: the booking was never confirmed, or their details were erased.",
     "unavailable": "This booking can no longer be cancelled.",
     "changed": "The fee changed while this page was open. Check the new amounts, then confirm again."
   },

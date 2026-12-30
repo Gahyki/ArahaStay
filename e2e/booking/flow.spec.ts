@@ -65,12 +65,18 @@ for (const locale of LOCALES) {
       await expect(stranger.getByText(booking?.reference ?? "-")).toHaveCount(0);
       await stranger.goto(`/${locale}/book/${holdId}`);
       await expect(stranger.getByTestId("screen-used")).toContainText(text(locale, "booking", "screens.used.body"));
-      // Nor does the booking API name the guest or give the reference to it: not for a re-check, not for a replay.
+      // Nor does the booking API: TheHotel refuses its re-check and its replay as if neither existed (guestAccess).
       const recheck = await other.request.post(`/api/hotel/bookings/${bookingId}/payment`, { data: {} });
       const replay = await other.request.post("/api/hotel/bookings", {
         data: { holdId, guest: guests.en, payment: { method: "card", token: "tok_mock_e2e" }, acceptTerms: true },
       });
-      // Nor the hold's id, which a stranger could put in a cookie of its own.
+      const expectRefused = async (answer: APIResponse, code: string, label: string) => {
+        expect([answer.status(), (await answer.json()).error?.code], label).toEqual([404, code]);
+      };
+      await expectRefused(recheck, "BOOKING_NOT_FOUND", "re-check");
+      await expectRefused(replay, "HOLD_NOT_FOUND", "replay");
+      // A wallet's return comes in from any browser, without the guest's names, the reference or the hold's id (which
+      // a stranger could put in a cookie of its own).
       const secrets = [booking?.reference ?? "-", guestName(locale)];
       const expectRedacted = async (answer: APIResponse, label: string) => {
         expect(answer.status(), label).toBe(200);
@@ -79,16 +85,24 @@ for (const locale of LOCALES) {
         for (const field of ["guest", "reference", "holdId"]) expect(data.booking, label).not.toHaveProperty(field);
         for (const secret of [...secrets, holdId]) expect(JSON.stringify(data), label).not.toContain(secret);
       };
-      await expectRedacted(recheck, "re-check");
-      await expectRedacted(replay, "replay");
+      const walletReturn = { data: { providerReturn: { redirect_status: "succeeded" } } };
+      await expectRedacted(
+        await other.request.post(`/api/hotel/bookings/${bookingId}/payment`, walletReturn),
+        "wallet return",
+      );
 
       // The cookie holds hold ids the server signed: one a stranger writes, bare or with a made-up tag, opens nothing.
       const madeUp = createHmac("sha256", "a guess").update(holdId).digest("base64url");
       for (const forged of [holdId, `${holdId}~${madeUp}`]) {
         await other.clearCookies();
         await other.addCookies([{ name: "arahastay_holds", value: forged, url: baseURL ?? "" }]);
-        await expectRedacted(
+        await expectRefused(
           await other.request.post(`/api/hotel/bookings/${bookingId}/payment`, { data: {} }),
+          "BOOKING_NOT_FOUND",
+          `forged ${forged}`,
+        );
+        await expectRedacted(
+          await other.request.post(`/api/hotel/bookings/${bookingId}/payment`, walletReturn),
           `forged ${forged}`,
         );
         await stranger.goto(`/${locale}/book/confirmation/${bookingId}`);
@@ -178,10 +192,19 @@ test("a pending booking's page and answers name no guest to a browser without it
     try {
       const page = await other.request.get(`/ja/book/${holdId}?booking=${placed.booking.id}`);
       const answer = await other.request.post(`/api/hotel/bookings/${placed.booking.id}/payment`, { data: {} });
-      for (const body of [await page.text(), await answer.text()]) {
+      const returned = await other.request.post(`/api/hotel/bookings/${placed.booking.id}/payment`, {
+        data: { providerReturn: { out_trade_no: "not-this-session" } },
+      });
+      expect([answer.status(), returned.status()]).toEqual([404, 200]);
+      for (const body of [await page.text(), await answer.text(), await returned.text()]) {
         for (const secret of ["美咲", "佐藤", "Misaki", "Sato", placed.booking.reference])
           expect(body).not.toContain(secret);
       }
+      // The page offers it no payment step: TheHotel would refuse its payment.
+      const stranger = await other.newPage();
+      await stranger.goto(`/ja/book/${holdId}?booking=${placed.booking.id}`);
+      await expect(stranger.getByTestId("screen-expired")).toBeVisible();
+      await expect(stranger.getByTestId("pay-step")).toHaveCount(0);
     } finally {
       await other.close();
     }

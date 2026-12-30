@@ -36,6 +36,7 @@
     "property": "住宿",
     "allProperties": "所有住宿",
     "status": "狀態",
+    "paymentAttention": "需核對付款",
     "allStatuses": "所有狀態",
     "checkInFrom": "入住日期（不早於）",
     "checkInTo": "入住日期（早於）",
@@ -113,7 +114,7 @@
       "timed_out": "逾時",
       "failed": "失敗"
     },
-    "requested": "送出時間：{date}",
+    "requested": "最近送出或查詢時間：{date}",
     "timeline": "紀錄",
     "events": {
       "confirmed": "確認：{date}",
@@ -134,7 +135,8 @@
       "checked_in": "已辦理入住。",
       "checked_out": "已辦理退房。",
       "no_show": "已記為未到店。",
-      "cancelled": "訂房已取消，旅客會收到取消通知信。"
+      "cancelled": "訂房已取消，旅客會收到取消通知信。",
+      "cancelled_no_email": "訂房已取消，不會寄信給旅客。"
     }
   },
   "cancel": {
@@ -152,6 +154,7 @@
     "reason": "備註（選填）",
     "confirm": "取消這筆訂房",
     "email": "旅客會收到{language}的取消通知信。",
+    "noEmail": "此筆訂房尚未確認，或旅客資料已刪除，因此旅客不會收到取消通知信。",
     "unavailable": "這筆訂房已無法取消。",
     "changed": "此頁面開啟期間，取消費用有所變動。請核對新的金額後再確認一次。"
   },

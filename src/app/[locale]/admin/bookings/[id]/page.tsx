@@ -1,7 +1,6 @@
 import { type BookingStatus, isHotelError } from "@gahyki/thehotel";
 import { listPropertiesForAdmin } from "@gahyki/thehotel/admin";
 import { canTransition, getBooking } from "@gahyki/thehotel/booking";
-import { detectNameScript } from "@gahyki/thehotel/client";
 import { addDays, compareIsoDates, todayInHotelZone } from "@gahyki/thehotel/dates";
 import { formatHotelDate, formatHotelDateTime, localize } from "@gahyki/thehotel/i18n";
 import type { Metadata } from "next";
@@ -40,7 +39,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title", { reference: "" }).trim() };
 }
 
-const DONE = ["checked_in", "checked_out", "no_show", "cancelled"] as const;
+const DONE = ["checked_in", "checked_out", "no_show", "cancelled", "cancelled_no_email"] as const;
+// TheHotel's order for staff: family name first when every letter is Han, kana or Hangul.
+const FAMILY_FIRST =
+  /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Common}\p{Script=Inherited}]+$/u;
 
 export default async function AdminBookingPage({ params, searchParams }: Props) {
   const admin = await requireAdminOrNotFound();
@@ -55,11 +57,10 @@ export default async function AdminBookingPage({ params, searchParams }: Props) 
   const code = one(query, "error");
   const error = code === "paymentBusy" ? t("booking.paymentBusy") : errorText(code, locale);
   const { guest } = booking;
-  // Latin names given name first; Han, kana and Hangul names family name first, as they are written.
-  const latinOrder = detectNameScript(`${guest.givenName ?? ""}${guest.familyName ?? ""}`) === "latin";
-  const native = (latinOrder ? [guest.givenName, guest.familyName] : [guest.familyName, guest.givenName])
+  const familyFirst = FAMILY_FIRST.test(`${guest.familyName ?? ""}${guest.givenName ?? ""}`);
+  const native = (familyFirst ? [guest.familyName, guest.givenName] : [guest.givenName, guest.familyName])
     .filter(Boolean)
-    .join(latinOrder ? " " : "");
+    .join(familyFirst ? "" : " ");
   const latin = [guest.givenNameLatin, guest.familyNameLatin].filter(Boolean).join(" ");
   const can = (to: BookingStatus) => canTransition(booking.status, to);
   // TheHotel also refuses check-in before the check-in date and a no-show until the day after it (Asia/Tokyo).

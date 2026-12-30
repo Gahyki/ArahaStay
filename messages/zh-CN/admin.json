@@ -36,6 +36,7 @@
     "property": "住宿",
     "allProperties": "全部住宿",
     "status": "状态",
+    "paymentAttention": "需核对付款",
     "allStatuses": "全部状态",
     "checkInFrom": "入住日期（不早于）",
     "checkInTo": "入住日期（早于）",
@@ -113,7 +114,7 @@
       "timed_out": "超时",
       "failed": "失败"
     },
-    "requested": "发送时间：{date}",
+    "requested": "最近发送或查询时间：{date}",
     "timeline": "记录",
     "events": {
       "confirmed": "确认：{date}",
@@ -134,7 +135,8 @@
       "checked_in": "已办理入住。",
       "checked_out": "已办理退房。",
       "no_show": "已记为未到店。",
-      "cancelled": "预订已取消，客人会收到取消通知邮件。"
+      "cancelled": "预订已取消，客人会收到取消通知邮件。",
+      "cancelled_no_email": "预订已取消，不会向客人发送邮件。"
     }
   },
   "cancel": {
@@ -152,6 +154,7 @@
     "reason": "备注（选填）",
     "confirm": "取消这笔预订",
     "email": "客人会收到{language}的取消通知邮件。",
+    "noEmail": "该预订尚未确认，或客人信息已删除，因此客人不会收到取消通知邮件。",
     "unavailable": "这笔预订已无法取消。",
     "changed": "此页面打开期间，取消费用发生了变化。请核对新的金额后再次确认。"
   },

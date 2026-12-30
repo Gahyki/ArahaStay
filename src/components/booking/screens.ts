@@ -183,11 +183,12 @@ function sameSiteRedirect(bookingId: string, url: string, origin: string, follow
 }
 
 /**
- * Asks where a booking's payment stands: TheHotel resends an unsettled attempt with its own key, and the site's API
- * answers a declined one itself (no new attempt).
+ * Asks where a booking's payment stands: TheHotel resends an unsettled attempt with its own key and answers a
+ * declined one from the booking, without a new attempt. `handover`: a browser without the booking's hold (a wallet
+ * sent the guest back to another one) may only hand the provider's return over, so that is sent again instead.
  */
-export function recheckRequest(bookingId: string): BookingRequest {
-  return { path: `/bookings/${bookingId}/payment`, body: {}, mockPayment: null };
+export function recheckRequest(bookingId: string, handover: BookingRequest | null = null): BookingRequest {
+  return handover ?? { path: `/bookings/${bookingId}/payment`, body: {}, mockPayment: null };
 }
 
 /**
@@ -198,10 +199,11 @@ export function checkAgainRequest(
   screen: Screen,
   last: BookingRequest | null,
   bookingId: string | null,
+  handover: BookingRequest | null = null,
 ): BookingRequest | null {
   if ((screen.kind === "network" || screen.kind === "error") && last) return last;
   const id = bookingId ?? ("bookingId" in screen ? screen.bookingId : null);
-  return id ? recheckRequest(id) : last;
+  return id ? recheckRequest(id, handover) : last;
 }
 
 /**

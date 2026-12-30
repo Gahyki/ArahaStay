@@ -59,7 +59,8 @@ async function attempt(run: () => Promise<unknown>): Promise<string | null> {
 
 type StaffMove = (admin: VerifiedAdmin, bookingId: string) => Promise<unknown>;
 
-async function move(form: FormData, run: StaffMove, done: string): Promise<never> {
+/** `done` names the notice the booking page shows after it; read once `run` finished. */
+async function move(form: FormData, run: StaffMove, done: string | (() => string)): Promise<never> {
   const admin = await requireAdminOrNotFound();
   const { locale, bookingId } = target(form);
   const page = `/${locale}/admin/bookings/${bookingId}`;
@@ -68,7 +69,7 @@ async function move(form: FormData, run: StaffMove, done: string): Promise<never
   if (!error) after(() => settleBooking(bookingId));
   // TheHotel's PAYMENT_IN_PROGRESS text speaks to the guest who is paying.
   const code = error === "PAYMENT_IN_PROGRESS" ? "paymentBusy" : error;
-  redirect(code ? `${page}?error=${code}` : `${page}?done=${done}`);
+  redirect(code ? `${page}?error=${code}` : `${page}?done=${typeof done === "string" ? done : done()}`);
 }
 
 export async function checkInAction(form: FormData) {
@@ -85,6 +86,7 @@ export async function noShowAction(form: FormData) {
 
 /** Cancels only at the fee and refund staff confirmed; when a policy window has passed since, they look again. */
 export async function cancelBookingAction(form: FormData) {
+  let done = "cancelled";
   await move(
     form,
     async (admin, bookingId) => {
@@ -92,12 +94,14 @@ export async function cancelBookingAction(form: FormData) {
       if (String(now.feeYen) !== text(form, "feeYen") || String(now.refundYen) !== text(form, "refundYen")) {
         redirect(`/${target(form).locale}/admin/bookings/${bookingId}/cancel?changed=1`);
       }
-      await cancelBooking(
+      const { booking } = await cancelBooking(
         { ...hotel, payments: paymentsFor(null) },
         { bookingId, admin, reason: text(form, "reason") || null },
       );
+      // TheHotel emails a cancellation only to a guest whose booking was confirmed, never to an erased one.
+      if (!booking.confirmedAt || !booking.guest.email) done = "cancelled_no_email";
     },
-    "cancelled",
+    () => done,
   );
 }
 

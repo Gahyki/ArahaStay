@@ -1,5 +1,5 @@
 import { createHotelDeps, type HotelDeps, type IsoDate } from "@gahyki/thehotel";
-import { placeBooking, toPublicBookingView } from "@gahyki/thehotel/booking";
+import { placeBooking, retryPayment, toPublicBookingView } from "@gahyki/thehotel/booking";
 import { freeCancellationDeadline } from "@gahyki/thehotel/cancellation";
 import { formatHotelDateTime } from "@gahyki/thehotel/client";
 import { hotelLocalToInstant } from "@gahyki/thehotel/dates";
@@ -14,8 +14,8 @@ import { reviewLines } from "@/components/booking/review-lines";
 import { buildSeed } from "@/seed/build";
 import { SLUGS } from "@/seed/plan";
 import { writeSeed } from "@/seed/write";
-import { declinedAnswer, pendingAnswer, wireBooking } from "@/server/booking-answers";
-import { findBooking, findBookingOfHold, findHold } from "@/server/load";
+import { pendingAnswer, wireBooking } from "@/server/booking-answers";
+import { findBooking, findBookingOfHold, findHold, findHoldIdOfBooking } from "@/server/load";
 import { holdPageState, returnPageState } from "./state";
 
 const TODAY = "2026-12-30" as IsoDate;
@@ -55,7 +55,7 @@ describeDb("the booking pages' reads", (database) => {
     const created = await createHold(deps, { ratePlanId, stay, occupancy: couple, clientKey: null });
     const hold = await findHold(deps, created.id);
     if (!hold) throw new Error("hold not found");
-    expect(holdPageState(hold, null, now())).toEqual({ kind: "open", bookingId: null });
+    expect(holdPageState(hold, null, now(), true)).toEqual({ kind: "open", bookingId: null });
     expect(reviewLines(hold.quote).reduce((sum, line) => sum + line.amountYen, 0)).toBe(hold.quote.totalYen);
     expect(hold.quote.lines.some((line) => line.kind === "consumption_tax")).toBe(true);
 
@@ -70,11 +70,48 @@ describeDb("the booking pages' reads", (database) => {
     const { stay, ratePlanId } = await flexiblePlan(seed.plan.open[1]);
     const expiring = await createHold(deps, { ratePlanId, stay, occupancy: couple, clientKey: null });
     await expireHoldNow(database().db, expiring.id, now());
-    expect(holdPageState(await findHold(deps, expiring.id), null, now())).toEqual({ kind: "expired" });
+    expect(holdPageState(await findHold(deps, expiring.id), null, now(), true)).toEqual({ kind: "expired" });
 
     const released = await createHold(deps, { ratePlanId, stay, occupancy: couple, clientKey: null });
     await releaseHold(deps, released.id, "guest_abandoned");
-    expect(holdPageState(await findHold(deps, released.id), null, now())).toEqual({ kind: "expired" });
+    expect(holdPageState(await findHold(deps, released.id), null, now(), true)).toEqual({ kind: "expired" });
+  });
+
+  it("sends the guest back to choose again once the price moved, before and after POST /bookings", async () => {
+    const { stay, ratePlanId } = await flexiblePlan(seed.plan.open[8]);
+    const created = await createHold(deps, { ratePlanId, stay, occupancy: couple, clientKey: null });
+    const quoted = (await findHold(deps, created.id))?.quote.totalYen ?? 0;
+    const rates = database().db.orm.public.RateDay;
+    await rates.createAndCount([{ ratePlanId, date: stay.checkIn, nightlyRateYen: 99_000 }]);
+    try {
+      const moved = await findHold(deps, created.id);
+      const totalYen = moved?.quote.totalYen ?? 0;
+      expect(totalYen).not.toBe(quoted);
+      expect(holdPageState(moved, null, now(), true)).toEqual({ kind: "price_changed", totalYen, holdId: created.id });
+      await expect(
+        placeBooking(
+          { ...deps, payments: createFakePaymentPort({ clock: deps.clock }) },
+          { holdId: created.id, guest: guestOf("moved@example.com"), payment: { method: "card" }, acceptTerms: true },
+        ),
+      ).rejects.toMatchObject({ code: "PRICE_CHANGED", details: { quotedTotalYen: quoted, totalYen } });
+      const refused = await findHold(deps, created.id);
+      expect(refused).toMatchObject({ status: "released", releaseReason: "price_changed" });
+      expect(holdPageState(refused, null, now(), true)).toEqual({ kind: "price_changed", totalYen, holdId: null });
+    } finally {
+      await rates.where({ ratePlanId, date: stay.checkIn }).deleteAndCount();
+    }
+  });
+
+  it("knows the hold of a booking, for TheHotel's guest access", async () => {
+    const { stay, ratePlanId } = await flexiblePlan(seed.plan.open[9]);
+    const hold = await createHold(deps, { ratePlanId, stay, occupancy: couple, clientKey: null });
+    const placed = await placeBooking(
+      { ...deps, payments: createFakePaymentPort({ clock: deps.clock }) },
+      { holdId: hold.id, guest: guestOf("access@example.com"), payment: { method: "card" }, acceptTerms: true },
+    );
+    expect(await findHoldIdOfBooking(deps, placed.booking.id)).toBe(hold.id);
+    expect(await findHoldIdOfBooking(deps, hold.id)).toBeNull();
+    expect(await findHoldIdOfBooking(deps, "x'; drop table")).toBeNull();
   });
 
   const guestOf = (email: string) =>
@@ -120,8 +157,12 @@ describeDb("the booking pages' reads", (database) => {
       const answered = JSON.parse(JSON.stringify({ ...result, booking }));
       expect(pendingAnswer(view, deps.settings.maxPaymentDeclines)).toEqual({ kind: "result", result: answered });
       expect(JSON.stringify(answered)).not.toMatch(/陳|美玲|Chen|Mei-Ling/);
-      // Only a declined booking is answered without TheHotel: there a re-check would start a new attempt.
-      expect(declinedAnswer(view, deps.settings.maxPaymentDeclines)).toEqual(outcome === "declined" ? answered : null);
+      if (outcome === "declined") {
+        // A re-check (no payment) of a declined booking: TheHotel answers the decline and starts no attempt.
+        const again = await retryPayment({ ...deps, payments }, { bookingId: view.id });
+        const { guest: _g, reference: _r, ...rechecked } = toPublicBookingView(again.booking);
+        expect(JSON.parse(JSON.stringify({ ...again, booking: rechecked }))).toEqual(answered);
+      }
       expect(payments.calls).toHaveLength(calls);
     },
   );
@@ -160,11 +201,10 @@ describeDb("the booking pages' reads", (database) => {
 
     const booking = await findBooking(deps, result.booking.id);
     if (!booking) throw new Error("booking not found");
-    expect(declinedAnswer(booking, deps.settings.maxPaymentDeclines)).toBeNull();
     expect(wireBooking(booking)).not.toHaveProperty("guest");
     const after = await findHold(deps, hold.id);
-    expect(holdPageState(after, null, now())).toEqual({ kind: "used" });
-    expect(holdPageState(after, booking, now())).toEqual({ kind: "confirmed", bookingId: booking.id });
+    expect(holdPageState(after, null, now(), true)).toEqual({ kind: "used" });
+    expect(holdPageState(after, booking, now(), true)).toEqual({ kind: "confirmed", bookingId: booking.id });
     expect(returnPageState(booking, [hold.id])).toEqual({ kind: "confirmed", bookingId: booking.id });
     expect(returnPageState(booking, [])).toEqual({ kind: "check_email" });
 

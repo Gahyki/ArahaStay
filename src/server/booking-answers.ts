@@ -2,8 +2,8 @@ import { type BookingView, toPublicBookingView } from "@gahyki/thehotel/booking"
 import { DECLINE_CODES, type DeclineCode } from "@gahyki/thehotel/payments";
 import type { ApiAnswer, WireBooking, WireResult } from "@/components/booking/booking-api";
 
-// Anyone with a booking id (it is in the confirmation URL and the WeChat Pay QR code) can call the booking API, so
-// its answers name the guest and the reference, and give the hold's id, only to the browser that holds the hold.
+// A booking id is in the confirmation URL and the WeChat Pay QR code, and a wallet's return may come back in another
+// browser, so answers name the guest and the reference, and give the hold's id, only to the browser that holds the hold.
 
 /** The public view without the guest's names and the reference, as JSON carries it. */
 export function wireBooking(view: BookingView): WireBooking {
@@ -51,16 +51,6 @@ export function pendingAnswer(view: BookingView, maxPaymentDeclines: number): Ap
   if (last?.status === "timed_out") return result({ outcome: "pending", reason: "timeout" });
   if (last?.status === "failed" && last.retryable) return result({ outcome: "pending", reason: "provider_error" });
   return { kind: "error", code: "PAYMENT_IN_PROGRESS", details: { bookingId: view.id } };
-}
-
-/**
- * The answer to a POST /bookings/:id/payment without `payment` (a re-check, or a provider's return) when the last
- * attempt was declined. TheHotel would start a new attempt with the last method; only the guest's Pay may do that.
- */
-export function declinedAnswer(view: BookingView, maxPaymentDeclines: number): WireResult | null {
-  if (view.status !== "pending" || lastAuthorize(view)?.status !== "declined") return null;
-  const answer = pendingAnswer(view, maxPaymentDeclines);
-  return answer.kind === "result" ? answer.result : null;
 }
 
 function lastAuthorize(view: BookingView) {

@@ -12,6 +12,8 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
   const result = await runScheduledJobs();
-  const failed = Object.values(result).some((outcome) => "error" in outcome);
+  // A job that threw, or payment attempts whose adapter threw (each logged; a later run tries them again).
+  const unsettled = "failed" in result.payments && result.payments.failed > 0;
+  const failed = unsettled || Object.values(result).some((outcome) => "error" in outcome);
   return Response.json({ data: result }, { status: failed ? 500 : 200, headers: { "cache-control": "no-store" } });
 }

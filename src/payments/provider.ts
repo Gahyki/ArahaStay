@@ -58,10 +58,14 @@ export async function planAuthorize(ctx: MockContext, key: string): Promise<Plan
   return normalAfter.includes(claimed.outcome) ? "default" : claimed.outcome;
 }
 
-/** "unseen": the provider has no record of the key (retrieve answers null and TheHotel sends it again). */
+/**
+ * "unseen": the provider has no record of the key (retrieve answers null and TheHotel sends it again). A forced
+ * timeout, error or fatal refusal never processed the request, so it leaves no record: retrieve never answers an error,
+ * which TheHotel would not take as the provider's record anyway.
+ */
 export async function planRetrieve(ctx: MockContext, key: string, reference: string | null): Promise<Plan | "unseen"> {
   const forced = ctx.ledger ? await ctx.ledger.read(key) : null;
-  if (forced && forced !== "timeout" && forced !== "error") return forced;
+  if (forced && forced !== "timeout" && forced !== "error" && forced !== "fatal") return forced;
   return reference === null ? "unseen" : "default";
 }
 

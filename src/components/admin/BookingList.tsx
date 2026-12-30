@@ -1,7 +1,9 @@
 import type { Locale } from "@gahyki/thehotel";
 import type { AdminBookingRow, AdminPropertyRow } from "@gahyki/thehotel/admin";
 import { formatHotelDate, localize } from "@gahyki/thehotel/i18n";
+import { CircleAlert } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { Badge } from "@/components/ui/Badge";
 import { Price } from "@/components/ui/Price";
 import { Link } from "@/i18n/navigation";
 import { StatusBadge } from "./StatusBadge";
@@ -22,6 +24,14 @@ export async function BookingList({ locale, rows, properties }: Props) {
   const stay = (row: AdminBookingRow) =>
     `${formatHotelDate(row.checkIn, locale)} – ${formatHotelDate(row.checkOut, locale)}`;
   const guest = (row: AdminBookingRow) => row.guestName ?? t("booking.erased");
+  // TheHotel's flag: money the provider may still owe or hold, which staff settle there (the booking's attempts).
+  const attention = (row: AdminBookingRow) =>
+    row.paymentAttention && (
+      <Badge tone="sand">
+        <CircleAlert aria-hidden="true" className="size-4" />
+        {t("bookings.paymentAttention")}
+      </Badge>
+    );
 
   if (rows.length === 0)
     return <p className="rounded-2xl bg-white p-6 text-ink-600 shadow-soft">{t("bookings.empty")}</p>;
@@ -40,7 +50,10 @@ export async function BookingList({ locale, rows, properties }: Props) {
               >
                 <span className="flex items-center justify-between gap-3">
                   <span className="font-mono font-semibold">{row.reference}</span>
-                  <StatusBadge status={row.status} />
+                  <span className="flex flex-wrap justify-end gap-2">
+                    {attention(row)}
+                    <StatusBadge status={row.status} />
+                  </span>
                 </span>
                 <span className="mt-2 block font-semibold">{guest(row)}</span>
                 <span className="block text-sm text-ink-600">
@@ -118,7 +131,10 @@ export async function BookingList({ locale, rows, properties }: Props) {
                     <Price amount={row.totalYen} />
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
-                    <StatusBadge status={row.status} />
+                    <span className="flex flex-col items-start gap-2">
+                      <StatusBadge status={row.status} />
+                      {attention(row)}
+                    </span>
                   </td>
                 </tr>
               );

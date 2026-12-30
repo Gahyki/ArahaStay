@@ -11,25 +11,35 @@ export type HoldPageState =
   | { kind: "failed"; reason: BookingCancellationCode }
   /** Booked through a booking this browser was not told about. */
   | { kind: "used" }
+  /**
+   * The price moved after the hold was made, so TheHotel never books it: choose again. `holdId` while the hold is
+   * still on, so it is given back first.
+   */
+  | { kind: "price_changed"; totalYen: number; holdId: string | null }
   | { kind: "expired" };
 
+type Hold = Pick<HoldView, "id" | "status" | "expiresAt" | "priceChanged" | "releaseReason" | "quote">;
+
 /**
- * What /book/[holdId] shows. `booking` is the one named by ?booking= (from the wallet return page), or the hold's
- * own for the browser that holds it; used only when it belongs to this hold.
+ * What /book/[holdId] shows. `owned`: this browser's signed cookie has the hold; TheHotel refuses it to any other
+ * browser, as if it did not exist. `booking` is the one named by ?booking= (from the wallet return page), or the
+ * hold's own; used only when it belongs to this hold.
  */
-export function holdPageState(
-  hold: Pick<HoldView, "id" | "status" | "expiresAt"> | null,
-  booking: Booking | null,
-  now: Date,
-): HoldPageState {
+export function holdPageState(hold: Hold | null, booking: Booking | null, now: Date, owned: boolean): HoldPageState {
   if (!hold) return { kind: "expired" };
+  if (!owned) return hold.status === "converted" ? { kind: "used" } : { kind: "expired" };
   const own = booking && booking.holdId === hold.id ? booking : null;
   if (own) {
     if (own.status === "cancelled") return { kind: "failed", reason: own.cancellation?.code ?? "hold_released" };
     if (own.status !== "pending") return { kind: "confirmed", bookingId: own.id };
   }
   if (hold.status === "converted") return { kind: "used" };
+  const totalYen = hold.quote.totalYen;
+  if (hold.status === "released" && hold.releaseReason === "price_changed") {
+    return { kind: "price_changed", totalYen, holdId: null };
+  }
   if (hold.status !== "active" || hold.expiresAt.getTime() <= now.getTime()) return { kind: "expired" };
+  if (hold.priceChanged && !own) return { kind: "price_changed", totalYen, holdId: hold.id };
   return { kind: "open", bookingId: own?.id ?? null };
 }
 

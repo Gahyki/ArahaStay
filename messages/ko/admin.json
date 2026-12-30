@@ -36,6 +36,7 @@
     "property": "숙소",
     "allProperties": "모든 숙소",
     "status": "상태",
+    "paymentAttention": "결제 확인 필요",
     "allStatuses": "모든 상태",
     "checkInFrom": "체크인 날짜(이후)",
     "checkInTo": "체크인 날짜(이전)",
@@ -113,7 +114,7 @@
       "timed_out": "시간 초과",
       "failed": "실패"
     },
-    "requested": "전송 일시: {date}",
+    "requested": "마지막 전송·조회 일시: {date}",
     "timeline": "기록",
     "events": {
       "confirmed": "확정: {date}",
@@ -134,7 +135,8 @@
       "checked_in": "체크인했습니다.",
       "checked_out": "체크아웃했습니다.",
       "no_show": "노쇼로 처리했습니다.",
-      "cancelled": "예약을 취소했습니다. 고객에게 취소 안내 메일이 발송됩니다."
+      "cancelled": "예약을 취소했습니다. 고객에게 취소 안내 메일이 발송됩니다.",
+      "cancelled_no_email": "예약을 취소했습니다. 고객에게 메일이 발송되지 않습니다."
     }
   },
   "cancel": {
@@ -152,6 +154,7 @@
     "reason": "기록용 메모(선택)",
     "confirm": "이 예약 취소",
     "email": "고객에게 {language} 취소 안내 메일이 발송됩니다.",
+    "noEmail": "확정되지 않은 예약이거나 고객 정보가 삭제되어 취소 안내 메일이 발송되지 않습니다.",
     "unavailable": "이 예약은 더 이상 취소할 수 없습니다.",
     "changed": "이 페이지를 연 사이에 취소 수수료가 바뀌었습니다. 새 금액을 확인한 뒤 다시 확정해 주세요."
   },

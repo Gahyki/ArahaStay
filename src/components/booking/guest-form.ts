@@ -114,6 +114,8 @@ export function toGuestInput(fields: GuestFields, locale: Locale): GuestInput {
 }
 
 const LETTER = /\p{L}/u;
+// TheHotel refuses < and > in names.
+const MARKUP = /[<>]/;
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
@@ -124,7 +126,7 @@ export function checkGuestFields(fields: GuestFields): FieldErrors {
   const errors: FieldErrors = {};
   const latin = latinNeeded(fields);
   for (const part of ["givenName", "familyName"] as const) {
-    if (!LETTER.test(fields[part])) errors[part] = "NAME_INVALID";
+    if (!LETTER.test(fields[part]) || MARKUP.test(fields[part])) errors[part] = "NAME_INVALID";
     const latinField = part === "givenName" ? "givenNameLatin" : "familyNameLatin";
     const value = fields[latinField].trim();
     if (latin[part] && value === "") errors[latinField] = "NAME_ROMANIZATION_REQUIRED";

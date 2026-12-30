@@ -42,15 +42,16 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
   const query = await searchParams;
   const t = await getTranslations("booking");
 
-  // Without ?booking= (Back to the rooms, then Book again), the browser that holds the hold goes on with its booking.
+  // Only the browser that holds the hold may book or pay it (TheHotel's guestAccess). Without ?booking= (Back to the
+  // rooms, then Book again), it goes on with the hold's booking.
   const owned = readHoldIds((await cookies()).get(HOLD_COOKIE)?.value).includes(holdId);
   const named = firstParam(query.booking);
   const [hold, booking] = await Promise.all([
     findHold(hotel, holdId),
-    named || !owned ? findBooking(hotel, named) : findBookingOfHold(hotel, holdId),
+    owned ? (named ? findBooking(hotel, named) : findBookingOfHold(hotel, holdId)) : null,
   ]);
   const now = hotel.clock.now();
-  const state = holdPageState(hold, booking, now);
+  const state = holdPageState(hold, booking, now, owned);
   if (state.kind === "confirmed") redirect({ href: `/book/confirmation/${state.bookingId}`, locale });
 
   const searchAgainHref = hold ? searchHrefFor(hold) : "/search";
@@ -71,11 +72,17 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
             <UsedPanel emails={sendsEmail()} />
           ) : (
             <TerminalNotice
-              screen={state.kind === "failed" ? { kind: "failed", reason: state.reason } : { kind: "expired" }}
-              holdId={null}
+              screen={
+                state.kind === "failed"
+                  ? { kind: "failed", reason: state.reason }
+                  : state.kind === "price_changed"
+                    ? { kind: "price_changed", totalYen: state.totalYen }
+                    : { kind: "expired" }
+              }
+              holdId={state.kind === "price_changed" ? state.holdId : null}
               locale={locale}
               searchAgainHref={searchAgainHref}
-              roomsHref={null}
+              roomsHref={state.kind === "price_changed" ? roomsHref : null}
             />
           )}
         </div>

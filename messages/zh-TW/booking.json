@@ -127,7 +127,8 @@
     "declined": {
       "title": "付款沒有成功",
       "attemptsLeft": "還可以再試{count, plural, other {#次}}，之後房間就不再保留。",
-      "hint": "請再試一次，或改用其他付款方式。房間仍為您保留。"
+      "hint": "請再試一次，或改用其他付款方式。房間仍為您保留。",
+      "elsewhere": "如需再試一次或改用其他付款方式，請回到您開始訂房的頁面。房間仍為您保留。"
     },
     "declineReasons": {
       "insufficient_funds": "這張卡或帳戶的可用額度不足。",

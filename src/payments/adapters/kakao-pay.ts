@@ -43,7 +43,8 @@ const shapes: WalletShapes = {
     extras: { method_result_code: "8000", tid: session },
   }),
   retryableError: { code: "-9798", message: "Kakao Pay is temporarily unavailable. Retry with the same tid." },
-  fatalError: { code: "-401", message: "Kakao Pay rejected the merchant credentials." },
+  // A request it refused as invalid: refused credentials would leave the outcome unknown (TheHotel's PaymentPort).
+  fatalError: { code: "-2", message: "Kakao Pay rejected the request parameters." },
 };
 
 export const kakaoPay: MockProvider = {

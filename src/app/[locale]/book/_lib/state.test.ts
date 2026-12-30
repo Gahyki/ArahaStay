@@ -4,11 +4,18 @@ import { holdPageState, providerReturnOf, returnPageState } from "./state";
 const now = new Date("2028-02-27T06:00:00.000Z");
 const holdId = "0b6f3c3e-8e0b-4c39-9a8e-0a5b2f2c1d11";
 const bookingId = "5d1f7a52-1c2b-4f1f-8a33-2f9d4e6b7c80";
-const hold = (status: "active" | "converted" | "released", minutes = 10) => ({
+type HoldOf = Parameters<typeof holdPageState>[0] & object;
+const hold = (status: "active" | "converted" | "released", minutes = 10, more: Partial<HoldOf> = {}): HoldOf => ({
   id: holdId,
   status,
   expiresAt: new Date(now.getTime() + minutes * 60_000),
+  priceChanged: false,
+  releaseReason: status === "released" ? "guest_abandoned" : null,
+  quote: { totalYen: 33_000 } as HoldOf["quote"],
+  ...more,
 });
+// This browser's signed cookie has the hold.
+const state = (h: HoldOf | null, b: ReturnType<typeof booking> | null) => holdPageState(h, b, now, true);
 const booking = (status: "pending" | "confirmed" | "cancelled" | "checked_in", other = false) => ({
   id: bookingId,
   holdId: other ? "11111111-1111-4111-8111-111111111111" : holdId,
@@ -18,35 +25,59 @@ const booking = (status: "pending" | "confirmed" | "cancelled" | "checked_in", o
 
 describe("the booking page", () => {
   it("opens step 3 for an active hold", () => {
-    expect(holdPageState(hold("active"), null, now)).toEqual({ kind: "open", bookingId: null });
+    expect(state(hold("active"), null)).toEqual({ kind: "open", bookingId: null });
   });
 
   it("shows the expired panel for a missing, released or timed-out hold", () => {
-    expect(holdPageState(null, null, now)).toEqual({ kind: "expired" });
-    expect(holdPageState(hold("released"), null, now)).toEqual({ kind: "expired" });
-    expect(holdPageState(hold("active", 0), null, now)).toEqual({ kind: "expired" });
-    expect(holdPageState(hold("active", -1), null, now)).toEqual({ kind: "expired" });
+    expect(state(null, null)).toEqual({ kind: "expired" });
+    expect(state(hold("released"), null)).toEqual({ kind: "expired" });
+    expect(state(hold("active", 0), null)).toEqual({ kind: "expired" });
+    expect(state(hold("active", -1), null)).toEqual({ kind: "expired" });
   });
 
   it("tells the guest a used hold is already booked", () => {
-    expect(holdPageState(hold("converted"), null, now)).toEqual({ kind: "used" });
+    expect(state(hold("converted"), null)).toEqual({ kind: "used" });
   });
 
   it("goes on with a pending booking of this hold, payment only", () => {
-    expect(holdPageState(hold("active"), booking("pending"), now)).toEqual({ kind: "open", bookingId });
+    expect(state(hold("active"), booking("pending"))).toEqual({ kind: "open", bookingId });
   });
 
   it("opens the confirmation or the failure for a settled booking of this hold", () => {
-    expect(holdPageState(hold("converted"), booking("confirmed"), now)).toEqual({ kind: "confirmed", bookingId });
-    expect(holdPageState(hold("converted"), booking("checked_in"), now)).toEqual({ kind: "confirmed", bookingId });
-    expect(holdPageState(hold("released"), booking("cancelled"), now)).toEqual({
+    expect(state(hold("converted"), booking("confirmed"))).toEqual({ kind: "confirmed", bookingId });
+    expect(state(hold("converted"), booking("checked_in"))).toEqual({ kind: "confirmed", bookingId });
+    expect(state(hold("released"), booking("cancelled"))).toEqual({
       kind: "failed",
       reason: "attempts_exhausted",
     });
   });
 
   it("ignores a booking of another hold", () => {
-    expect(holdPageState(hold("active"), booking("confirmed", true), now)).toEqual({ kind: "open", bookingId: null });
+    expect(state(hold("active"), booking("confirmed", true))).toEqual({ kind: "open", bookingId: null });
+  });
+
+  it("sends the guest back to choose again once the price moved, before they type their details", () => {
+    expect(state(hold("active", 10, { priceChanged: true }), null)).toEqual({
+      kind: "price_changed",
+      totalYen: 33_000,
+      holdId,
+    });
+    // POST /bookings already gave it back.
+    expect(state(hold("released", 10, { releaseReason: "price_changed" }), null)).toEqual({
+      kind: "price_changed",
+      totalYen: 33_000,
+      holdId: null,
+    });
+    expect(state(hold("active", 0, { priceChanged: true }), null)).toEqual({ kind: "expired" });
+  });
+
+  it("opens nothing of the hold for a browser without it, as TheHotel's API refuses it there", () => {
+    const stranger = (h: HoldOf, b: ReturnType<typeof booking> | null = null) => holdPageState(h, b, now, false);
+    expect(stranger(hold("active"))).toEqual({ kind: "expired" });
+    expect(stranger(hold("active"), booking("pending"))).toEqual({ kind: "expired" });
+    expect(stranger(hold("active", 10, { priceChanged: true }))).toEqual({ kind: "expired" });
+    expect(stranger(hold("released"), booking("cancelled"))).toEqual({ kind: "expired" });
+    expect(stranger(hold("converted"), booking("confirmed"))).toEqual({ kind: "used" });
   });
 });
 

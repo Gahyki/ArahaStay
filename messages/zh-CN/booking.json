@@ -127,7 +127,8 @@
     "declined": {
       "title": "付款未成功",
       "attemptsLeft": "还可以再试{count, plural, other {#次}}，之后房间将不再保留。",
-      "hint": "请重试，或换一种付款方式。房间仍为您保留。"
+      "hint": "请重试，或换一种付款方式。房间仍为您保留。",
+      "elsewhere": "如需重试或换一种付款方式，请回到您开始预订的页面。房间仍为您保留。"
     },
     "declineReasons": {
       "insufficient_funds": "该卡或账户余额不足。",

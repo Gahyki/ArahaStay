@@ -179,13 +179,16 @@ describe("setting inventory", () => {
 });
 
 describe("cancelling a booking", () => {
+  const cancelled = (confirmedAt: Date | null, email: string | null) => ({
+    booking: { confirmedAt, guest: { email } },
+  });
   const preview = { feeYen: 6_930, refundYen: 16_170, freeCancellation: false };
   const cancel = (fields: Record<string, string> = {}) =>
     post(cancelBookingAction, { locale: "ja", bookingId: BOOKING, feeYen: "6930", refundYen: "16170", ...fields });
 
   beforeEach(() => {
     mocks.previewCancellation.mockResolvedValue(preview);
-    mocks.cancelBooking.mockResolvedValue({});
+    mocks.cancelBooking.mockResolvedValue(cancelled(new Date(), "guest@example.com"));
   });
 
   it("cancels at the fee and refund staff confirmed, then settles the booking", async () => {
@@ -196,6 +199,16 @@ describe("cancelling a booking", () => {
       expect.objectContaining({ bookingId: BOOKING, reason: "Guest asked by phone" }),
     );
     expect(mocks.after).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells staff no email goes out for a booking never confirmed, or a guest erased, as TheHotel sends none", async () => {
+    for (const [confirmedAt, email] of [
+      [null, "guest@example.com"],
+      [new Date(), null],
+    ] as const) {
+      mocks.cancelBooking.mockResolvedValue(cancelled(confirmedAt, email));
+      expect((await cancel()).query).toEqual({ done: "cancelled_no_email" });
+    }
   });
 
   it.each([

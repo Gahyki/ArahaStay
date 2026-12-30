@@ -8,7 +8,7 @@ const { POST } = await import("./route");
 const SECRET = "test-only-cron-secret-0123456789";
 const post = (authorization?: string) =>
   POST(new Request("http://127.0.0.1/api/jobs", { method: "POST", headers: authorization ? { authorization } : {} }));
-const done = { holds: { released: 2 }, payments: { settled: 1 }, messages: { delivered: 3 } };
+const done = { holds: { released: 2 }, payments: { settled: 1, failed: 0 }, messages: { delivered: 3 } };
 
 beforeEach(() => {
   vi.stubEnv("CRON_SECRET", SECRET);
@@ -41,5 +41,12 @@ describe("POST /api/jobs", () => {
     const response = await post(`Bearer ${SECRET}`);
     expect(response.status).toBe(500);
     expect((await response.json()).data.payments).toEqual({ error: "SqlConnectionError" });
+  });
+
+  it("answers 500 when the resolver could not settle a payment attempt", async () => {
+    runScheduledJobs.mockResolvedValue({ ...done, payments: { settled: 3, failed: 1 } });
+    const response = await post(`Bearer ${SECRET}`);
+    expect(response.status).toBe(500);
+    expect((await response.json()).data.payments).toEqual({ settled: 3, failed: 1 });
   });
 });

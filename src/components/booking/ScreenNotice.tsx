@@ -22,6 +22,8 @@ type InlineProps = {
   methodName: string;
   /** The automatic re-check has run. Pending shows Check again throughout; still processing only after it. */
   rechecked: boolean;
+  /** A browser without the booking's hold (a wallet's return): paying again happens where the booking began. */
+  elsewhere?: boolean;
   busy: boolean;
   onCheckAgain: () => void;
   searchAgainHref: string;
@@ -34,6 +36,7 @@ export function ScreenNotice({
   locale,
   methodName,
   rechecked,
+  elsewhere = false,
   busy,
   onCheckAgain,
   searchAgainHref,
@@ -107,7 +110,13 @@ export function ScreenNotice({
       return (
         <Notice {...common} icon={alert} title={t("declined.title")}>
           <p className="font-semibold text-ink-900">{t(`declineReasons.${screen.declineCode}`)}</p>
-          <p>{joinSentences(locale, t("declined.attemptsLeft", { count: screen.attemptsLeft }), t("declined.hint"))}</p>
+          <p>
+            {joinSentences(
+              locale,
+              t("declined.attemptsLeft", { count: screen.attemptsLeft }),
+              t(elsewhere ? "declined.elsewhere" : "declined.hint"),
+            )}
+          </p>
         </Notice>
       );
     case "pending":

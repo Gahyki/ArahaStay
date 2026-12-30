@@ -94,6 +94,10 @@ export function BookingFlow(props: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const shownKind = useRef<Screen["kind"] | null>(null);
   const onHoldPage = props.holdId !== null;
+  // A wallet may bring the guest back in another browser, which has no hold cookie: its answers carry no hold id, and
+  // TheHotel takes only the provider's return from it (no payment), so re-checks send that again.
+  const payHere = holdId !== null;
+  const handover = payHere ? null : (props.initialRequest ?? null);
   // A language switch remounts the page: the tab keeps what was typed (sessionStorage), until it is sent.
   const draftKey = guest && props.holdId && !props.bookingId ? `arahastay:guest:${props.holdId}` : null;
   const edited = useRef(false);
@@ -182,7 +186,7 @@ export function BookingFlow(props: Props) {
   );
 
   const checkAgain = (current: Screen) => {
-    const request = checkAgainRequest(current, last.current, bookingRef.current);
+    const request = checkAgainRequest(current, last.current, bookingRef.current, handover);
     if (request) void send(request);
   };
 
@@ -269,19 +273,19 @@ export function BookingFlow(props: Props) {
     if (!screen || (screen.kind !== "pending" && screen.kind !== "in_progress") || rechecks > 0) return;
     const timer = setTimeout(() => {
       setRechecks((count) => count + 1);
-      const request = checkAgainRequest(screen, last.current, bookingRef.current);
+      const request = checkAgainRequest(screen, last.current, bookingRef.current, handover);
       if (request) void send(request);
     }, RECHECK_MS);
     return () => clearTimeout(timer);
-  }, [screen, rechecks, send]);
+  }, [screen, rechecks, send, handover]);
 
   // QR codes: re-check every 3 s until the payment settles.
   useEffect(() => {
     if (screen?.kind !== "qr") return;
-    const request = recheckRequest(screen.bookingId);
+    const request = recheckRequest(screen.bookingId, handover);
     const timer = setInterval(() => void send(request, true), QR_POLL_MS);
     return () => clearInterval(timer);
-  }, [screen, send]);
+  }, [screen, send, handover]);
 
   const onExpire = () => {
     if (inFlight.current) return;
@@ -303,7 +307,8 @@ export function BookingFlow(props: Props) {
         <TerminalNotice
           screen={screen}
           headingRef={headingRef}
-          holdId={holdId}
+          // PRICE_CHANGED: TheHotel already gave the hold back.
+          holdId={screen.kind === "price_changed" ? null : holdId}
           locale={locale}
           searchAgainHref={searchHref}
           roomsHref={props.roomsHref}
@@ -327,7 +332,7 @@ export function BookingFlow(props: Props) {
   // Change room gives the hold back, so it goes once a payment may have started: TheHotel may still confirm it.
   const beforePay = !booked && !busy && (screen === null || screen.kind === "fields");
   // While a result is being settled (pending, QR, redirect…), the method picker gives way to it.
-  const showPayment = returning ? screen !== null && PAYABLE.has(screen.kind) : payable;
+  const showPayment = payHere && (returning ? screen !== null && PAYABLE.has(screen.kind) : payable);
   const finishing = returning && screen === null;
   const hasErrors = Object.keys(errors).length > 0;
   const openOnPhone = screen?.kind === "qr" ? screen.openUrl : null;
@@ -390,6 +395,7 @@ export function BookingFlow(props: Props) {
                 locale={locale}
                 methodName={methodName}
                 rechecked={rechecks > 0}
+                elsewhere={!payHere}
                 busy={busy}
                 onCheckAgain={() => checkAgain(screen)}
                 searchAgainHref={searchHref}

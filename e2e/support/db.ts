@@ -34,6 +34,13 @@ export function bookingOf(bookingId: string): Promise<BookingView> {
   return getBooking(createHotelDeps({ db: hotelDb() }), bookingId);
 }
 
+/** One night's rate of a plan (a RateDay), as staff tools would set it; null puts the plan's own rate back. */
+export async function setNightRate(ratePlanId: string, date: string, nightlyRateYen: number | null): Promise<void> {
+  const days = hotelDb().orm.public.RateDay;
+  await days.where({ ratePlanId, date }).deleteAndCount();
+  if (nightlyRateYen !== null) await days.createAndCount([{ ratePlanId, date, nightlyRateYen }]);
+}
+
 /** The hold as the server has it now. */
 export async function holdOf(holdId: string): Promise<HoldView> {
   return getHold(createHotelDeps({ db: hotelDb() }), holdId);

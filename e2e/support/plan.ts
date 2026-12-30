@@ -17,7 +17,7 @@ export { SLUGS };
  */
 export const OPEN_STAYS = {
   search: [0, 8],
-  home: [8, 12],
+  price: [8, 12],
   admin: [12, 20],
   payments: [20, 28],
   stays: [28, 36],

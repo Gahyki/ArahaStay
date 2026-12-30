@@ -167,6 +167,11 @@ describe("local checks", () => {
       specialRequests: "VALIDATION_FAILED",
       acceptTerms: "VALIDATION_FAILED",
     });
+    expect(checkGuestFields(filled({ givenName: "<b>Emily" })).givenName).toBe("NAME_INVALID");
+    // As TheHotel refuses it.
+    expect(() => validateGuestInput(toGuestInput(filled({ givenName: "<b>Emily" }), "en"))).toThrow(
+      expect.objectContaining({ details: { issues: [{ path: "guest.givenName", code: "NAME_INVALID" }] } }),
+    );
     expect(checkGuestFields(filled({ phone: "" })).phone).toBe("PHONE_INVALID");
     expect(checkGuestFields(filled({ phoneCountry: "", phone: "+81 90 1234 5678" })).phoneCountry).toBeUndefined();
     expect(checkGuestFields(filled({ specialRequests: "x".repeat(1000) })).specialRequests).toBeUndefined();

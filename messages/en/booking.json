@@ -127,7 +127,8 @@
     "declined": {
       "title": "Your payment didn't go through",
       "attemptsLeft": "{count, plural, one {# more try} other {# more tries}} before the hold is released.",
-      "hint": "Try again, or choose another way to pay. Your room is still held."
+      "hint": "Try again, or choose another way to pay. Your room is still held.",
+      "elsewhere": "To try again or pay another way, go back to the page where you started this booking. Your room is still held."
     },
     "declineReasons": {
       "insufficient_funds": "There isn't enough money available on this card or account.",

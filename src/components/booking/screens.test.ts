@@ -9,6 +9,7 @@ import {
   ERROR_SCREENS,
   FAILED_REASONS,
   isTerminal,
+  recheckRequest,
   type Screen,
   screenFor,
 } from "./screens";
@@ -281,6 +282,20 @@ describe("Check again", () => {
     expect(checkAgainRequest({ kind: "action_blocked", bookingId: "b-1" }, null, null)).toEqual(recheck);
     expect(checkAgainRequest({ kind: "in_progress", bookingId: null }, place, null)).toBe(place);
     expect(checkAgainRequest({ kind: "network" }, null, null)).toBeNull();
+  });
+
+  it("hands the provider's return over again in a browser without the booking's hold", () => {
+    const handover: BookingRequest = {
+      path: "/bookings/b-1/payment",
+      body: { providerReturn: { pg_token: "abc" } },
+      mockPayment: null,
+    };
+    const pending = { kind: "pending", bookingId: "b-1", reason: "timeout" } as const;
+    expect(checkAgainRequest(pending, handover, "b-1", handover)).toBe(handover);
+    expect(checkAgainRequest({ kind: "action_blocked", bookingId: "b-1" }, handover, "b-1", handover)).toBe(handover);
+    expect(checkAgainRequest({ kind: "network" }, handover, "b-1", handover)).toBe(handover);
+    expect(recheckRequest("b-1", handover)).toBe(handover);
+    expect(recheckRequest("b-1")).toEqual(recheck);
   });
 });
 

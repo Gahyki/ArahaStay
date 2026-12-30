@@ -165,7 +165,10 @@ test("WeChat Pay: a payment cancelled on the phone shows here as declined, and a
       );
       await decideAtProvider(phonePage, "cancel");
       expect((await handedOver).ok()).toBe(true);
-      await expect(phonePage.getByTestId("screen-declined")).toBeVisible();
+      // The phone has no hold cookie: TheHotel takes only the return from it, so it points back to the booking page.
+      const declinedHere = phonePage.getByTestId("screen-declined");
+      await expect(declinedHere).toContainText(text("en", "booking", "screens.declined.elsewhere"));
+      await expect(phonePage.locator('input[name="payment-method"]')).toHaveCount(0);
     } finally {
       await phone.close();
     }

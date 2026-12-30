@@ -1,13 +1,20 @@
 import type { HoldView } from "@gahyki/thehotel/inventory";
 
-type Hold = Pick<HoldView, "status" | "expiresAt" | "roomTypeId" | "ratePlanId" | "stay" | "occupancy">;
+type Hold = Pick<
+  HoldView,
+  "status" | "expiresAt" | "roomTypeId" | "ratePlanId" | "stay" | "occupancy" | "priceChanged"
+>;
 
 const isActive = (hold: Hold, now: Date) => hold.status === "active" && hold.expiresAt.getTime() > now.getTime();
 
-/** True when POST /holds with `body` asks for exactly this hold (TheHotel's defaults: no children, one room) and it is still on. */
+/**
+ * True when POST /holds with `body` asks for exactly this hold (TheHotel's defaults: no children, one room) and it is
+ * still on at its price. One whose price moved can never be booked: TheHotel makes a new one (or this one gives way).
+ */
 export function isSameActiveHold(hold: Hold, body: Readonly<Record<string, unknown>>, now: Date): boolean {
   return (
     isActive(hold, now) &&
+    !hold.priceChanged &&
     hold.ratePlanId === body.ratePlanId &&
     hold.stay.checkIn === body.checkIn &&
     hold.stay.checkOut === body.checkOut &&

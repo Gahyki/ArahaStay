@@ -51,8 +51,9 @@ export async function InventoryCalendar({ locale, days }: { locale: Locale; days
                 {Number(day.date.slice(8))}
               </span>
               {closed ? (
-                <span aria-hidden="true" className="text-[11px] leading-tight text-ink-600 sm:text-xs">
-                  {t("closed")}
+                <span aria-hidden="true" className="text-xs leading-tight text-ink-600">
+                  <span className="sm:hidden">–</span>
+                  <span className="hidden sm:inline">{t("closed")}</span>
                 </span>
               ) : (
                 <span aria-hidden="true" className="leading-tight">

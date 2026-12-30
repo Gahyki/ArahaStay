@@ -1,5 +1,7 @@
 import { request as http } from "node:http";
-import { expect, test } from "@playwright/test";
+import { expect, request as newRequest, test } from "@playwright/test";
+import { holdRoom, placeBooking } from "../support/api";
+import { openStay, SLUGS } from "../support/plan";
 import { adminBaseURL } from "../support/servers";
 
 // Admin is refused (the 404 page) unless the guard's four conditions hold, and for cross-site requests.
@@ -67,4 +69,22 @@ test.describe("on the local admin server", () => {
     }
     expect((await request.get("/api/hotel/admin/bookings")).status()).toBe(200);
   });
+});
+
+test("a Server Action replayed against a server without the opt-in changes nothing", async ({ request }, testInfo) => {
+  const admin = await newRequest.newContext({ baseURL: adminBaseURL });
+  const { holdId } = await holdRoom(admin, { slug: SLUGS.arahaBeach, stay: openStay("admin", 2, testInfo) });
+  const { booking } = await placeBooking(admin, { holdId, locale: "en", method: "card" });
+  const page = `/en/admin/bookings/${booking.id}/cancel`;
+  // The cancel form's action id, from the admin server (both servers run the same build).
+  const action = /name="(\$ACTION_ID_[0-9a-f]+)"/.exec(await (await admin.get(page)).text())?.[1] ?? "";
+  expect(action).not.toBe("");
+  const replayed = await request.post(page, {
+    multipart: { [action]: "", bookingId: booking.id, locale: "en" },
+    maxRedirects: 0,
+  });
+  expect(replayed.status()).toBe(404);
+  const after = await admin.get(`/api/hotel/admin/bookings/${booking.id}`);
+  expect((await after.json()).data.status).toBe("confirmed");
+  await admin.dispose();
 });

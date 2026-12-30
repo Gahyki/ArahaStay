@@ -193,7 +193,7 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy }: Pr
               {t(`form.${end}`)}
             </span>
             <span className="text-sm leading-snug font-semibold">
-              {value[end] ? formatHotelDate(value[end], locale) : t("form.addDate")}
+              {value[end] ? <DateText text={formatHotelDate(value[end], locale)} /> : t("form.addDate")}
             </span>
           </span>
         ))}
@@ -309,6 +309,19 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy }: Pr
           </div>
         </div>
       </div>
+    </>
+  );
+}
+
+// "2027年2月26日（周五）" wraps before the weekday, never inside it.
+function DateText({ text }: { text: string }) {
+  const at = text.search(/\s?[（(]/);
+  if (at < 0) return text;
+  return (
+    <>
+      <span className="whitespace-nowrap">{text.slice(0, at)}</span>
+      <wbr />
+      <span className="whitespace-nowrap">{text.slice(at)}</span>
     </>
   );
 }

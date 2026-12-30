@@ -1,1 +1,106 @@
-{}
+{
+  "header": {
+    "place": "{region}・{area}"
+  },
+  "gallery": {
+    "label": "{name}の写真"
+  },
+  "about": {
+    "title": "この宿について"
+  },
+  "amenities": {
+    "title": "設備・アメニティ"
+  },
+  "facts": {
+    "title": "ご案内",
+    "address": "住所",
+    "addressNote": "タクシーやカーナビでは、日本語の住所をお使いください。",
+    "checkIn": "チェックイン",
+    "checkInFrom": "{time}から",
+    "checkOut": "チェックアウト",
+    "checkOutBy": "{time}まで"
+  },
+  "tiers": {
+    "title": "客室ランク",
+    "intro": "上位のお部屋から順に並べています。タップするとお部屋の詳細へ移動します。",
+    "top": "最上級"
+  },
+  "location": {
+    "title": "ロケーション"
+  },
+  "reviews": {
+    "title": "宿泊者の口コミ"
+  },
+  "rooms": {
+    "title": "お部屋を選ぶ",
+    "datesPrompt": "日程を入力すると、料金の確認とご予約ができます。",
+    "stay": "{checkIn}〜{checkOut}・{nights}泊・{guests}名・{rooms}室",
+    "noDates": "日程を入力すると料金が表示されます",
+    "chooseDates": "日程を選ぶ",
+    "soldOutAll": "この日程は全室満室です",
+    "soldOutAllHint": "日程を1日ずらすだけで空室が見つかることもあります。別の日程をお試しください。",
+    "tooSmallAll": "ご人数に合うお部屋がありません",
+    "tooSmallAllHint": "お部屋の数を増やして分かれてご宿泊いただくか、ご人数を変更してください。",
+    "topTier": "{tier}・最上級",
+    "size": "{size}m²",
+    "sleeps": "定員{count}名",
+    "beds": {
+      "king": "キングベッド{count}台",
+      "queen": "クイーンベッド{count}台",
+      "double": "ダブルベッド{count}台",
+      "single": "シングルベッド{count}台",
+      "sofa": "ソファベッド{count}台"
+    },
+    "onlyLeft": "残り{count}室",
+    "soldOut": "この日程は満室です",
+    "tooSmall": "{guests}名様でご利用いただける定員を超えています",
+    "amenities": "客室の設備",
+    "moreAmenities": "ほか{count}件"
+  },
+  "ratePlan": {
+    "nonRefundable": "キャンセルしても返金されません",
+    "freeUntil": "{deadline}まで無料でキャンセルできます",
+    "freeEnded": "無料キャンセル期間は終了しました。現在のキャンセル料は合計金額の{percent}%です",
+    "freeEndedFull": "無料キャンセル期間は終了しました。現在キャンセルすると全額がかかります",
+    "chargeNow": "現在キャンセルすると、合計金額の{percent}%のキャンセル料がかかります",
+    "chargeNowFull": "現在キャンセルすると、全額がかかります",
+    "book": "予約する",
+    "holding": "確保中…",
+    "label": "{room}・{plan}",
+    "stayLength": "{nights}泊・{rooms}室",
+    "perNightRooms": "1泊あたり・{rooms}室分",
+    "policy": "キャンセルポリシー"
+  },
+  "notices": {
+    "justBooked": {
+      "title": "たった今、ほかのお客様が予約されました",
+      "room": "ご希望の日程の{room}は、最後の1室がたった今予約されました。下の空室情報は最新です。",
+      "rooms": "たった今{room}が予約され、ご希望の日程の空室が{rooms}室を下回りました。下の空室情報は最新です。",
+      "body": "このお部屋はたった今予約されました。下の空室情報は最新です。"
+    },
+    "rateChanged": {
+      "title": "料金が変更されました",
+      "body": "最新のお部屋と料金を下に表示しています。"
+    },
+    "holdLimit": {
+      "title": "すでに仮押さえ中のお部屋があります",
+      "titleCount": "同時にお手続きいただけるご予約は{count}件までです",
+      "body": "手続き中のご予約を完了するか、取り消してください。仮押さえは{minutes}分で自動的に解除されるため、少し時間をおいてから再度お試しいただくこともできます。"
+    },
+    "network": "通信できませんでした。接続を確認して、もう一度お試しください。",
+    "error": "問題が発生しました。もう一度お試しください。",
+    "dismiss": "閉じる"
+  },
+  "bar": {
+    "noDates": "日程を入力すると料金を表示",
+    "chooseDates": "日程を選ぶ",
+    "dates": "{checkIn}〜{checkOut}",
+    "soldOut": "満室",
+    "tooSmall": "定員超過",
+    "changeDates": "日程を変更",
+    "changeGuests": "人数を変更",
+    "book": "予約する",
+    "holding": "確保中…",
+    "selection": "{room}・{plan}"
+  }
+}

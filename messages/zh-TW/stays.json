@@ -1,1 +1,106 @@
-{}
+{
+  "header": {
+    "place": "{region} · {area}"
+  },
+  "gallery": {
+    "label": "{name}的照片"
+  },
+  "about": {
+    "title": "關於這裡"
+  },
+  "amenities": {
+    "title": "設施與服務"
+  },
+  "facts": {
+    "title": "入住須知",
+    "address": "地址",
+    "addressNote": "搭計程車或使用車用導航時，請出示或輸入上方的日文地址。",
+    "checkIn": "入住",
+    "checkInFrom": "{time}起",
+    "checkOut": "退房",
+    "checkOutBy": "{time}前"
+  },
+  "tiers": {
+    "title": "房型等級",
+    "intro": "由高到低排列，點選即可查看該房型。",
+    "top": "最高等級"
+  },
+  "location": {
+    "title": "位置與周邊"
+  },
+  "reviews": {
+    "title": "住客評價"
+  },
+  "rooms": {
+    "title": "選擇房型",
+    "datesPrompt": "選擇日期即可查看房價並訂房。",
+    "stay": "{checkIn} – {checkOut} · {nights}晚 · {guests}位旅客 · {rooms}間",
+    "noDates": "選擇日期後即可查看房價",
+    "chooseDates": "選擇日期",
+    "soldOutAll": "所選日期已全部客滿",
+    "soldOutAllHint": "換個日期試試看，提前或延後一天也許就有空房。",
+    "tooSmallAll": "床位不足，無法容納您的同行人數",
+    "tooSmallAllHint": "可增加房間數分開入住，或調整入住人數。",
+    "topTier": "{tier} · 最高等級",
+    "size": "{size}平方公尺",
+    "sleeps": "最多可住{count}人",
+    "beds": {
+      "king": "{count}張特大雙人床",
+      "queen": "{count}張加大雙人床",
+      "double": "{count}張雙人床",
+      "single": "{count}張單人床",
+      "sofa": "{count}張沙發床"
+    },
+    "onlyLeft": "只剩{count}間",
+    "soldOut": "所選日期已客滿",
+    "tooSmall": "床位不足，無法入住{guests}位旅客",
+    "amenities": "房內設施",
+    "moreAmenities": "還有{count}項"
+  },
+  "ratePlan": {
+    "nonRefundable": "取消後恕不退款",
+    "freeUntil": "截至{deadline}可免費取消",
+    "freeEnded": "免費取消期限已過，現在取消將收取總價的{percent}%",
+    "freeEndedFull": "免費取消期限已過，現在取消將收取全額",
+    "chargeNow": "現在取消將收取總價的{percent}%",
+    "chargeNowFull": "現在取消將收取全額",
+    "book": "訂房",
+    "holding": "保留中…",
+    "label": "{room}，{plan}",
+    "stayLength": "{nights}晚 · {rooms}間",
+    "perNightRooms": "每晚 · {rooms}間合計",
+    "policy": "取消政策"
+  },
+  "notices": {
+    "justBooked": {
+      "title": "剛剛被其他旅客訂走了",
+      "room": "您所選日期的最後一間{room}剛剛被訂走。以下為最新空房資訊。",
+      "rooms": "剛剛有旅客訂走了一間{room}，您所選日期已不足{rooms}間。以下為最新空房資訊。",
+      "body": "此房型剛剛被訂走。以下為最新空房資訊。"
+    },
+    "rateChanged": {
+      "title": "房價剛剛有變動",
+      "body": "以下已更新為最新的房型與房價。"
+    },
+    "holdLimit": {
+      "title": "您已有保留中的房間",
+      "titleCount": "最多可同時進行{count}筆訂房",
+      "body": "請先完成或取消進行中的訂房，或稍後再試：房間保留{minutes}分鐘後會自動釋出。"
+    },
+    "network": "網路連線失敗，請檢查網路後再試一次。",
+    "error": "發生錯誤，請再試一次。",
+    "dismiss": "關閉"
+  },
+  "bar": {
+    "noDates": "選擇日期查看房價",
+    "chooseDates": "選擇日期",
+    "dates": "{checkIn} – {checkOut}",
+    "soldOut": "已客滿",
+    "tooSmall": "床位不足",
+    "changeDates": "更改日期",
+    "changeGuests": "更改人數",
+    "book": "訂房",
+    "holding": "保留中…",
+    "selection": "{room}，{plan}"
+  }
+}

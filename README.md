@@ -46,7 +46,7 @@ The four local-only switches do nothing on a Vercel deployment.
 
 ## Demo data
 
-`npm run seed` fills an empty database (it refuses otherwise): three properties with different tier ladders, inventory from today through the booking horizon (which takes in the next 29 February, 2028-02-29), a fully booked night, a one-room night, fixture bookings with `example.com` guests, and 15 reviews. The reviews are SAMPLE content (`source: 'sample'`) and the site says so; replace them with real, verified guest reviews before going live, and never hard-code reviews or ratings. The photos in `public/photos/` are openly licensed placeholders ([ATTRIBUTION.md](public/photos/ATTRIBUTION.md)); replace them with the property's own. A seed that stopped partway leaves a database it then refuses: drop and create the database again (or see `docs/deploy.md` step 4), migrate and seed.
+`npm run seed` fills an empty database (it refuses otherwise): three properties with different tier ladders, inventory from today through the booking horizon (which takes in the next 29 February, 2028-02-29), a fully booked night, a one-room night, fixture bookings with `example.com` guests, and 15 reviews. The reviews are SAMPLE content (`source: 'sample'`) and the site says so; replace them with real, verified guest reviews before going live, and never hard-code reviews or ratings. The photos in `public/photos/` are openly licensed placeholders ([ATTRIBUTION.md](public/photos/ATTRIBUTION.md)); the property's own replace them where a clone has them ([Photos](#photos)). A seed that stopped partway leaves a database it then refuses: drop and create the database again (or see `docs/deploy.md` step 4), migrate and seed.
 
 ## Checks
 
@@ -57,10 +57,25 @@ The four local-only switches do nothing on a Vercel deployment.
 | `npm test`            | Vitest; database tests (`*.db.test.ts`) clone the migrated template database in `TEST_DATABASE_URL`, skip locally when it is unset and fail in CI |
 | `npm run test:db`     | Only the database tests; fails without `TEST_DATABASE_URL` (migrate the template first: `DATABASE_URL=<template> npm run db:migrate`)             |
 | `npm run test:e2e`    | Playwright on desktop and phone Chromium against `npm run start`: run `npm run build` first, on a freshly migrated and seeded `DATABASE_URL`      |
-| `npm run check:leaks` | Fails on anything in tracked files or history that names a real machine, a secret or a real address                                               |
+| `npm run check:leaks` | Fails on anything in tracked files or history that names a real machine, a secret or a real address, or holds one of the property's own photos    |
 | `npm run test:leaks`  | The leak guard's own tests                                                                                                                        |
 
 Playwright starts three production servers (ports 3100, 3101 and 3102, or `E2E_PORT`, `E2E_ADMIN_PORT`, `E2E_VERCEL_PORT`): the main one with the force switch and one-minute holds, one with the admin opt-in, and one that runs as on Vercel. A run books rooms, so re-seed a fresh database before the next full run. The seed's dates are relative to its day in Tokyo: once that day has passed (midnight JST, 15:00 UTC), every test fails with a re-seed message. `npx playwright install chromium` gets the browser; the smoke test fails on characters drawn as empty boxes, so Linux needs Noto CJK fonts (CI gets them from `playwright install --with-deps`). Every binary file is pinned in `scripts/binary-files.sha256`; patterns only this machine should know go in `.git/leak-patterns`, never in the work tree.
+
+## Photos
+
+The property's own photos stay out of git, since the repo is public. They live in `public/photos/site/`, which `.gitignore` ignores and `npm run check:leaks` fails on if a file from it is tracked, about to be added or in any commit. A clone without the folder (a fresh clone, CI) shows the openly licensed placeholders, exactly as before.
+
+```sh
+npm run photos:import -- <folder with the original photos>   # rewrites public/photos/site/ and nothing else
+npm run build                                                 # or restart npm run dev: the build reads the folder
+```
+
+- `scripts/photos/plan.ts` names the original for each slot, with its alt text in all five languages; edit it to use other photos. The import resizes (at most 2048 px wide, never enlarged), re-encodes as JPEG without metadata, names each file by its content (a changed photo gets a new URL) and writes `manifest.json` with sizes, blur placeholders, alt text and captions.
+- Slots: the home hero, and for the seed's real building (`araha-beach`) its gallery (the first photo is its cover on the home page and in search), each room card by room type code and three neighborhood photos above its map. A slot the manifest leaves out keeps its placeholder, and the two fictional properties keep all of theirs. The credits page then says the property's own photos are its own and lists the placeholders. TheHotel's JSON API still returns the stored placeholders.
+- `next.config.ts` points the `site-photos-manifest` import at the manifest when the folder is there (else `src/lib/site-photos/none.json`), so the pages get it at build time and `next/image` serves the files from `public/`. Unit tests always see none.
+- Local preview: import (or copy the folder in) in the clone the preview builds from, then build.
+- Vercel: `vercel deploy` from that clone uploads the folder, since the CLI skips only its own defaults and `.vercelignore`'s entries, never `.gitignore`'s ([docs/deploy.md](docs/deploy.md#the-propertys-own-photos)). Keep the folder out of `.vercelignore`. A deployment built from Git has only the placeholders.
 
 ## How it converts
 

@@ -1,8 +1,10 @@
 import { type Locale, localize } from "@gahyki/thehotel/client";
 import { getLocale, getTranslations } from "next-intl/server";
 import { LocationMap } from "@/components/location/LocationMap";
+import { PlacePhotos } from "@/components/location/PlacePhotos";
 import { Container } from "@/components/ui/Container";
 import { mapTiles } from "@/lib/map-tiles";
+import { placePhotos } from "@/lib/site-photos";
 import { propertyDetails } from "./data";
 import { LocationTabs } from "./LocationTabs";
 
@@ -30,6 +32,7 @@ export async function LocationStory() {
                   {localize(detail.area.name, locale)} · {localize(detail.region.name, locale)} —{" "}
                   {localize(detail.tagline, locale)}
                 </p>
+                <PlacePhotos photos={placePhotos(detail.slug, locale)} />
                 <LocationMap
                   name={localize(detail.name, locale)}
                   location={detail.location}

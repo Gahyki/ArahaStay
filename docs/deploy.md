@@ -153,6 +153,19 @@ Leave out `--verify` and `--verify-path`: on a deployment behind Vercel Authenti
 
 The install on Vercel fetches TheHotel from GitHub at the commit pinned in `package-lock.json`; that worked on a clean clone here but has not been tried on Vercel's build image, so watch the first build's log (`vercel inspect <deployment url> --logs`).
 
+### The property's own photos
+
+They are in `public/photos/site/`, which git ignores ([README, Photos](../README.md#photos)), so they reach Vercel only in an upload from a clone that has them. Vercel CLI 69.11.1 builds its upload list from its own defaults (`.git`, `.next`, `.vercel`, `node_modules`, the `*.local` env files, the `.gitignore` file itself and a few more) and the lines of `.vercelignore` (or `.nowignore`); it never reads the rules in `.gitignore`. That was checked in the CLI's code and by running its own listing (`buildFileTree` from the `@vercel/client` it bundles, which `vercel deploy` calls; the Linux native binary carries the same code) on a clone, offline and without logging in: the list had `next-env.d.ts` (git-ignored) and every file in `public/photos/site/`, and no `.env`.
+
+```sh
+ls public/photos/site/manifest.json   # git status never shows the folder: check it is there
+npx vercel@69.11.1 deploy
+```
+
+- Vercel builds from the uploaded files, so `next build` finds the manifest there and the pages use the photos, served from `public/` like the placeholders.
+- Keep `public/photos/site/` out of `.vercelignore` (`src/lib/site-photos/site-photos.test.ts` checks it). A deployment from Git, or a clone without the folder, gets the placeholders.
+- Like any photo on a website, the deployed ones can be downloaded by anyone; so can `manifest.json`, which holds only what the pages show (sizes, blurs, alt text, captions).
+
 ## 8. Jobs: the schedule and `after()`
 
 - After each booking write, the API route calls `after(() => settleBooking(id))`: it settles pending payments and sends that booking's email right after the response. On Vercel, `after()` runs through `waitUntil` within the route's max duration, is best effort and is never retried.
@@ -193,7 +206,7 @@ The demo deployment takes no money, sends no email and gives staff no way in. A 
 - **Payments**: every request uses the mock adapters in `src/payments/` (the card step says the demo charges nothing). Connect a real provider at each `// TODO: integrate real <provider> call`, so bookings are paid before they are confirmed.
 - **Email**: connect a mail provider at the `// TODO: integrate real email provider` in `src/email/transport.ts`, and set `MAIL_TRANSPORT` to it.
 - **Staff access**: admin is closed on every deployment (`src/lib/admin-access/guard.ts`) until real sign-in sits behind `adminGuard`. Until then nobody can cancel, check in or mark a no-show for a production booking. Running local admin against the production database would need the owner's connection string on a staff machine; this guide does not support that.
-- **Content**: the real properties, verified reviews in place of the SAMPLE ones, the property's own photos, and a custom domain (see Mainland China below).
+- **Content**: the real properties (the seed's tiers and beds are not the building's real units), verified reviews in place of the SAMPLE ones, the property's own photos in every slot ([README, Photos](../README.md#photos)), and a custom domain (see Mainland China below).
 
 ## Security notes
 

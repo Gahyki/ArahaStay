@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { Container } from "@/components/ui/Container";
 import { type PhotoId, photos } from "@/lib/photos";
 import { joinSentences } from "@/lib/sentences";
+import { sitePhotos } from "@/lib/site-photos";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("common.credits");
@@ -18,7 +19,10 @@ export default function CreditsPage() {
   return (
     <Container className="py-12 md:py-16">
       <h1 className="text-3xl font-bold">{t("title")}</h1>
-      <p className="mt-3 max-w-2xl text-ink-600">{joinSentences(locale, t("intro"), t("changes"))}</p>
+      {/* The property's own photos need no credit; the placeholders below keep theirs. */}
+      <p className="mt-3 max-w-2xl text-ink-600">
+        {joinSentences(locale, t(sitePhotos.all.length > 0 ? "ownPhotos" : "intro"), t("changes"))}
+      </p>
       <ul className="mt-8 grid gap-4 sm:grid-cols-2">
         {(Object.keys(photos) as PhotoId[]).map((id) => {
           const { credit, ...photo } = photos[id];

@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { cache, Suspense } from "react";
 import { StepIndicator } from "@/components/booking/StepIndicator";
 import { LocationMap } from "@/components/location/LocationMap";
+import { PlacePhotos } from "@/components/location/PlacePhotos";
 import { AmenityList } from "@/components/property/AmenityList";
 import { Gallery } from "@/components/property/Gallery";
 import { PropertyFacts } from "@/components/property/PropertyFacts";
@@ -26,6 +27,7 @@ import { SearchForm } from "@/components/search/SearchForm";
 import { Container } from "@/components/ui/Container";
 import { MobileBottomBar } from "@/components/ui/MobileBottomBar";
 import type { Locale } from "@/i18n/routing";
+import { placePhotos, withOwnPhotos } from "@/lib/site-photos";
 import { occupancyOf } from "@/lib/stay-query";
 import { hotel } from "@/server/hotel";
 import { loadStayPage } from "./load";
@@ -34,7 +36,10 @@ type Props = PageProps<"/[locale]/stays/[slug]">;
 type Search = Awaited<Props["searchParams"]>;
 
 // One read per request for the page and its metadata (cache keys on the slug and the query string).
-const load = cache(async (slug: string, search: string) => (await loadStayPage(hotel, slug, search)) ?? notFound());
+const load = cache(async (slug: string, search: string) => {
+  const page = (await loadStayPage(hotel, slug, search)) ?? notFound();
+  return { ...page, detail: withOwnPhotos(page.detail) };
+});
 
 function queryString(search: Search): string {
   const params = new URLSearchParams();
@@ -153,6 +158,7 @@ export default async function StayPage({ params, searchParams }: Props) {
           <h2 id="location-title" className="text-2xl font-bold">
             {t("location.title")}
           </h2>
+          <PlacePhotos photos={placePhotos(detail.slug, locale)} />
           <LocationMap name={name} location={detail.location} places={detail.nearby} />
         </section>
 

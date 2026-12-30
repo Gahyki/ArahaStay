@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { searchHref } from "@/components/search/query";
 import { StayCard } from "@/components/search/StayCard";
 import { Container } from "@/components/ui/Container";
+import { withOwnCover } from "@/lib/site-photos";
 import type { StayQuery } from "@/lib/stay-query";
 import { homeProperties } from "./data";
 
@@ -19,7 +20,11 @@ export async function StaysSection({ query }: { query: StayQuery }) {
         <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {properties.map((property) => (
             <li key={property.slug}>
-              <StayCard property={property} href={searchHref(`/stays/${property.slug}`, query)} cta={t("see")} />
+              <StayCard
+                property={withOwnCover(property)}
+                href={searchHref(`/stays/${property.slug}`, query)}
+                cta={t("see")}
+              />
             </li>
           ))}
         </ul>

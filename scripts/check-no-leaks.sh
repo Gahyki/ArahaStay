@@ -3,7 +3,8 @@
 # Fails when the repo names anything about a real machine: home, temp or mount paths, drive
 # letters, disk devices and ids (Unix and Windows spellings), IP and MAC addresses, default
 # machine names, internal hosts or registries, this machine's own user, host and domain
-# names, path roots and leak patterns, disk and OS setup words, or a secret. It reads tracked
+# names, path roots and leak patterns, disk and OS setup words, a secret, or the property's own
+# photos (public/photos/site/, which stays out of git). It reads tracked
 # files and files about to be added (text and binary), file names, every commit message,
 # author and committer, every tag's name, tagger and message, and every older version of
 # every file that a commit reachable from HEAD holds, since a push publishes them all. Every
@@ -347,6 +348,11 @@ fi
 # File names, those in older commits included, every commit message, author and committer
 # reachable from HEAD, and every tag's name, tagger and message get the same rules as text.
 sort -u "$work/names" -o "$work/names"
+# The property's own photos are the owner's, and a push makes them anyone's: nothing under
+# public/photos/site/ may be tracked, about to be added (not ignored) or in an older commit.
+grep -E '^public/photos/site/' "$work/names" | while IFS= read -r f; do
+  printf "%s: the property's own photos stay out of git (README, Photos)\n" "$f" >> "$findings"
+done
 (cd "$work" && scan_rules t names) > "$work/name-findings"
 sed 's/^names:[0-9]*:/a file name:/' "$work/name-findings" >> "$findings"
 sed -n 's/^names:\([0-9]*\):.*/\1/p' "$work/name-findings" | sort -un | while IFS= read -r n; do

@@ -2,15 +2,16 @@
 
 ArahaStay is the Araha Stay website: pages, components, copy, payment mocks, email copy and deployment. Everything about bookings (data, rules, guest profiles, the JSON API) comes from the TheHotel library. This page says how the two meet and how a booking moves through the site. The visual system is in [ui.md](ui.md).
 
-| Concern                                                                                     | Lives in                                 |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| Properties, rooms, inventory, holds, prices, cancellation, bookings, guest profiles, outbox | TheHotel (`@gahyki/thehotel`)            |
-| Pages, components, translations, photos                                                     | `src/app`, `src/components`, `messages/` |
-| TheHotel wired into Next.js                                                                 | `src/server/`, `src/app/api/`            |
-| Mock payment adapters                                                                       | `src/payments/`                          |
-| Email copy and the mail transport                                                           | `src/email/`                             |
-| The admin access seam                                                                       | `src/lib/admin-access/`                  |
-| Demo data                                                                                   | `src/seed/`                              |
+| Concern                                                                                     | Lives in                                      |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Properties, rooms, inventory, holds, prices, cancellation, bookings, guest profiles, outbox | TheHotel (`@gahyki/thehotel`)                 |
+| Pages, components, translations, placeholder photos                                         | `src/app`, `src/components`, `messages/`      |
+| The property's own photos (git-ignored) and the slots they fill                             | `public/photos/site/`, `src/lib/site-photos/` |
+| TheHotel wired into Next.js                                                                 | `src/server/`, `src/app/api/`                 |
+| Mock payment adapters                                                                       | `src/payments/`                               |
+| Email copy and the mail transport                                                           | `src/email/`                                  |
+| The admin access seam                                                                       | `src/lib/admin-access/`                       |
+| Demo data                                                                                   | `src/seed/`                                   |
 
 There is no login. Guests book without an account. Finding or cancelling a booking later waits for an auth library; until then only staff cancel (TheHotel's `cancelBooking`). A loyalty program, later, keys on TheHotel's guest profile id.
 
@@ -145,6 +146,14 @@ src/payments/
   - the `Host` header is `127.0.0.1:<PORT>`, `localhost:<PORT>` or `[::1]:<PORT>`, which also defeats DNS rebinding. An `ssh -L` preview must forward the same port number (`ssh -L 3000:127.0.0.1:3000`), since the browser's `Host` header carries the local port.
 - `requireAdmin` has already refused cross-site requests (`Sec-Fetch-Site`). On a deployment every admin request is refused.
 
+## Photos (`src/lib/site-photos/`)
+
+The seed stores the placeholder photos (`src/lib/photos.ts`) in TheHotel, and the property's own photos never go into git ([README, Photos](../README.md#photos)), so the site swaps them in when it renders, never in the database.
+
+- `npm run photos:import -- <folder>` (`scripts/photos/`) writes `public/photos/site/`: the photos `plan.ts` names, resized and stripped of metadata, and `manifest.json`, which maps slots to photos (sizes, blur, alt text in every locale, captions). It writes nothing else and refuses a link on the way to that folder.
+- Build time, not request time: `next.config.ts` aliases the `site-photos-manifest` import to that manifest when the folder exists, else to `src/lib/site-photos/none.json` (no photos), and `parseSitePhotos` checks it as the pages load, so a broken manifest fails the build. A function never reads `public/` from disk (Vercel does not ship it with functions; `outputFileTracingExcludes` keeps the photos out of every function's trace), and `next/image` optimizes the files from `public/` like the placeholders, with the nonce CSP unchanged (`img-src 'self'`). Only server code imports `src/lib/site-photos` (`src/boundaries.test.ts`), so the manifest never reaches the browser's bundles; Vitest aliases it to `none.json`.
+- Slots, each falling back to TheHotel's photo when the manifest has none: the home hero (`sitePhotos.hero`, with an optional focal `position` for the phone crop and `HeroLayout`'s `deepScrim`); a property's cover on the home page and in search (`withOwnCover`: its gallery's first photo); its gallery and room cards on its page (`withOwnPhotos`, rooms by room type code; `galleryPhotos` then works as before); its neighborhood (`placePhotos`, `PlacePhotos` above `LocationMap` on the home page and the property page). `blurDataURLOf` finds the blur of either kind by `src`. The credits page says the property's own photos are its own when the build has any, and lists the placeholders with their credits.
+
 ## Demo data (`src/seed/`)
 
 `npm run seed` (`node src/seed/index.ts`: Node 24 runs TypeScript itself, so seed files import each other with `.ts` extensions) fills an empty database (it refuses otherwise) with TheHotel's fixture builders (`buildPropertyFixture`, `insertPropertyFixture`, `insertAmenities`, `insertPropertyContent`, `insertInventory`, then `insertBookingFixture` priced by `quoteRatePlan`, then `findInventoryDrift` must be empty), relative to today in Asia/Tokyo or `SEED_TODAY=YYYY-MM-DD`. `buildSeed(today)` (`build.ts`) is the whole seed as plain data, the same for the same day; `writeSeed` (`write.ts`) writes it. Copy is original and in all five languages; photos are the site's placeholders, with the alt text of `messages/<locale>/photos.json`; addresses use block number 0, which no real address has.
@@ -177,7 +186,7 @@ src/payments/
 - Region: Neon has no Tokyo region, so the database is in Singapore (`aws-ap-southeast-1`). `vercel.json` runs functions in Tokyo (`"regions": ["hnd1"]`; Hobby runs functions in one region), as the owner decided. A request makes several sequential database round trips, each crossing Tokyo–Singapore; `"sin1"` would cross once per request instead, so measure both before changing it.
 - Jobs: `after()` settles each booking right after its response; the Vercel Schedule `hotel-jobs` (`POST /api/jobs` every 15 minutes, the most Hobby allows) catches anything `after()` lost. Legacy Cron Jobs would run only once a day on Hobby.
 - `VERCEL` (set only while "Enable access to System Environment Variables" is on) switches on the client IP header and the hold cap, and switches off admin, the payment force switch and short holds.
-- `.vercelignore` keeps `.env` files out of a `vercel deploy` from a local clone: Vercel's Git integration has no documented support for SHA-256 repositories, which this one is.
+- `.vercelignore` keeps `.env` files out of a `vercel deploy` from a local clone: Vercel's Git integration has no documented support for SHA-256 repositories, which this one is. The same upload carries the git-ignored `public/photos/site/` (the CLI never reads `.gitignore`'s rules), so the property's own photos deploy from a clone that has them.
 
 ## Tests
 
@@ -218,3 +227,4 @@ src/payments/
 - `src/components/layout/BookDirectLink.tsx`: the header's and the phone bar's "Book direct".
 - `src/i18n/ClientMessages.tsx`: `ClientMessages` (`areas`), the message areas a page's client components need, plus `common`. The layout sends `common` only; the `search`, `stays`, `book/[holdId]` and `book/return` segment layouts and the home page's search form add theirs, so no page ships the admin or home copy to the browser. A client component that reads a new area needs it added there.
 - `src/payments`: `paymentsFor`. `src/email`: `renderBookingEmail`, `mailTransport`. `src/lib/admin-access`: `adminGuard`, the one place real authentication plugs in.
+- `src/lib/site-photos`: `sitePhotos`, `withOwnCover`, `withOwnPhotos`, `placePhotos`, `blurDataURLOf`, between TheHotel's stored photos and the property's own. `src/components/location/PlacePhotos.tsx`: `PlacePhotos` (`photos` = `placePhotos(slug, locale)`; renders nothing when empty).

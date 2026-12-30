@@ -1,17 +1,15 @@
 import { type Locale, localize } from "@gahyki/thehotel/client";
 import type { PhotoView, PropertyDetail } from "@gahyki/thehotel/search";
-import { photos } from "@/lib/photos";
+import { blurDataURLOf } from "@/lib/site-photos";
 
 export interface SitePhoto {
   src: string;
   width: number;
   height: number;
   alt: string;
-  /** From the site's photo manifest; null for a photo the manifest does not list. */
+  /** From the placeholder or own-photo manifest; null for a photo neither lists. */
   blurDataURL: string | null;
 }
-
-const blurBySrc = new Map(Object.values(photos).map((photo) => [photo.src, photo.blurDataURL]));
 
 export function sitePhoto(photo: PhotoView, locale: Locale): SitePhoto {
   return {
@@ -19,7 +17,7 @@ export function sitePhoto(photo: PhotoView, locale: Locale): SitePhoto {
     width: photo.width,
     height: photo.height,
     alt: localize(photo.alt, locale),
-    blurDataURL: blurBySrc.get(photo.src) ?? null,
+    blurDataURL: blurDataURLOf(photo.src),
   };
 }
 

@@ -53,11 +53,13 @@ describe("module boundaries", () => {
   );
 
   it.each(appFiles.filter((file) => isClient(read(file))))(
-    "client file %s imports TheHotel at runtime only from /client and /dates, and never src/server",
+    "client file %s imports TheHotel at runtime only from /client and /dates, and never src/server or the own photos",
     (file) => {
       const wrong = importsOf(read(file)).filter(
         ({ specifier, typeOnly }) =>
           specifier.startsWith("@/server") ||
+          // The own-photo manifest is bundled into whatever imports it; it stays on the server.
+          (!typeOnly && specifier.startsWith("@/lib/site-photos")) ||
           (!typeOnly &&
             specifier.startsWith("@gahyki/thehotel") &&
             !["@gahyki/thehotel/client", "@gahyki/thehotel/dates"].includes(specifier)),

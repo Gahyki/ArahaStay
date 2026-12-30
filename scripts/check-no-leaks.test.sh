@@ -137,6 +137,16 @@ check fail "a virtual disk" "a.md" "a 250 GB virtual"" disk holds the files"
 check pass "an npm package named after an OS word in the lockfile" "package-lock.json" "    \"node_modules/is-w""sl\": {"
 check fail "the same word outside the lockfile" "docs/a.md" "it needs is-w""sl"
 check fail "a .env file" ".env" "X=1"
+check fail "the property's own photos where git does not ignore them" "public/photos/site/manifest.json" "{}"
+count=$((count + 1))
+dir=$(new_repo)
+mkdir -p "$dir/public/photos/site"
+printf '{}\n' > "$dir/public/photos/site/manifest.json"
+printf '/public/photos/site/\n' > "$dir/.gitignore"
+run_guard pass "the property's own photos in their ignored folder" "$dir" ""
+git -C "$dir" add -f -- public/photos/site/manifest.json
+count=$((count + 1))
+run_guard fail "the property's own photos added despite the ignore rule" "$dir" ""
 check fail "a key file" "keys/grant.pem" "x"
 check fail "a leak in a file name" "docs/setup-nt""fs.md" "hello"
 check fail "a leak in a commit message" "a.txt" "hello" "Move data to ${slash}mnt${slash}archive"
@@ -422,6 +432,7 @@ check_history fail "a leak in a file HEAD deleted" "docs/old.md" "the store is a
 check_history fail "a leak in a file name HEAD renamed away" "docs/setup-nt""fs.md" "hello" none
 check_history fail "a committed leak the working copy drops" "a.md" "the store is at 10.0.0.7" edit
 check_history pass "a clean history" "a.md" "data at <DATA_DIR>" "data at <DATA_DIR> and more"
+check_history fail "the property's own photo in an older commit" "public/photos/site/kitchen-0123456789.jpg" "jpeg" none
 check_history pass "an OS word in an older lockfile" "package-lock.json" "    \"node_modules/is-w""sl\": {" "{}"
 check_history fail "a leak in an older lockfile" "package-lock.json" "  \"resolved\": \"https://npm.example""-registry.test/x/-/x-1.0.0.tgz\"," "{}"
 count=$((count + 1))

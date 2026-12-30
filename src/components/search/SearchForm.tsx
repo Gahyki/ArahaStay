@@ -1,0 +1,287 @@
+"use client";
+
+import {
+  errorMessage,
+  formatHotelDate,
+  type IsoDate,
+  type Locale,
+  TIER_KINDS,
+  type TierKind,
+  tierKindLabel,
+} from "@gahyki/thehotel/client";
+import { addDays } from "@gahyki/thehotel/dates";
+import { CircleAlert } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { type FormEvent, type ReactNode, useId, useMemo, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { useRouter } from "@/i18n/navigation";
+import type { StayQuery } from "@/lib/stay-query";
+import { type DateRange, type PickerLimits, validRange } from "./calendar";
+import { DateRangePicker, panelIdOf } from "./DateRangePicker";
+import { issueMessage, issuesByField, type SearchField, type SearchIssue, searchHref } from "./query";
+
+export type SearchFormProps = {
+  /** The page that receives the search, without the locale: "/search", or a property page to change its dates. */
+  action: string;
+  /** What the form starts with, e.g. the stay from the URL (readStayQuery). */
+  defaults: StayQuery & { region?: string | null };
+  /** Today in Asia/Tokyo, from the server's clock (searchBounds). */
+  today: IsoDate;
+  /** Check-in may be at most this many days after today (settings.bookingHorizonDays). */
+  horizonDays: number;
+  /** settings.maxStayNights */
+  maxNights: number;
+  /** Nights that cannot be stayed, e.g. a property's sold-out nights. */
+  closedDates?: readonly IsoDate[];
+  /** settings.maxRoomsPerHold; 4 when not given. */
+  maxRooms?: number;
+  /** Destinations to choose from; the field shows with two or more. */
+  regions?: readonly { code: string; name: string }[];
+  /** Problems with the URL's values, shown on their fields. */
+  issues?: readonly SearchIssue[];
+  /** The form's id. With `submit="outside"` a button elsewhere submits it: `<button type="submit" form={id}>`. */
+  id?: string;
+  submit?: "inside" | "outside";
+};
+
+const MAX_GUESTS = 16;
+const DEFAULT_MAX_ROOMS = 4;
+
+export function SearchForm({
+  action,
+  defaults,
+  today,
+  horizonDays,
+  maxNights,
+  closedDates,
+  maxRooms = DEFAULT_MAX_ROOMS,
+  regions = [],
+  issues = [],
+  id,
+  submit = "inside",
+}: SearchFormProps) {
+  const locale = useLocale() as Locale;
+  const t = useTranslations("search");
+  const router = useRouter();
+  const ownId = useId();
+  const formId = id ?? `search-${ownId}`;
+  const limits: PickerLimits = useMemo(
+    () => ({ today, horizonDays, maxNights, closed: closedDates ? new Set(closedDates) : undefined }),
+    [today, horizonDays, maxNights, closedDates],
+  );
+  const [range, setRange] = useState<DateRange>(() =>
+    validRange({ checkIn: defaults.stay?.checkIn ?? null, checkOut: defaults.stay?.checkOut ?? null }, limits),
+  );
+  const [guests, setGuests] = useState(defaults.guests);
+  const [rooms, setRooms] = useState(defaults.rooms);
+  const [tier, setTier] = useState<TierKind | null>(defaults.tier);
+  const [region, setRegion] = useState<string | null>(defaults.region ?? null);
+  const [shown, setShown] = useState<readonly SearchIssue[]>(issues);
+  const errors = issuesByField(shown);
+  const clear = (field: SearchField) => setShown((all) => all.filter((issue) => !issuesByField([issue])[field]));
+
+  const message = (issue: SearchIssue): string => {
+    const key = issueMessage(issue);
+    if (key === "inPast") return t("errors.inPast", { today: formatHotelDate(today, locale) });
+    if (key === "tooFar") return t("errors.tooFar", { last: formatHotelDate(addDays(today, horizonDays), locale) });
+    if (key === "tooLong") return t("errors.tooLong", { max: maxNights });
+    if (key === "roomsInvalid") return t("errors.roomsInvalid", { max: maxRooms });
+    if (key) return t(`errors.${key}`);
+    return issue.code === "DATE_MISSING" ? t("errors.checkInMissing") : errorMessage(issue.code, locale);
+  };
+  const errorId = (field: SearchField) => (errors[field] ? `${formId}-${field}-error` : undefined);
+
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!range.checkIn || !range.checkOut) {
+      setShown([{ path: range.checkIn ? "checkOut" : "checkIn", code: "DATE_MISSING" }]);
+      document.getElementById(panelIdOf(`${formId}-dates`))?.showPopover();
+      return;
+    }
+    const stay = { checkIn: range.checkIn, checkOut: range.checkOut };
+    router.push(searchHref(action, { stay, guests, rooms, tier, region }));
+  };
+
+  const guestOptions = range1(Math.max(MAX_GUESTS, guests));
+  const tierOptions = TIER_KINDS.filter((kind) => kind !== "standard" || tier === "standard");
+  const withRegion = regions.length > 1;
+
+  return (
+    <form
+      id={formId}
+      action={`/${locale}${action}`}
+      method="get"
+      noValidate
+      onSubmit={onSubmit}
+      aria-label={t("form.label")}
+      className={`grid grid-cols-4 gap-2 ${withRegion ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,2.8fr)_minmax(0,0.7fr)_minmax(0,0.7fr)_minmax(0,1.3fr)_auto]" : "lg:grid-cols-[minmax(0,2.8fr)_minmax(0,0.7fr)_minmax(0,0.7fr)_minmax(0,1.3fr)]"}`}
+    >
+      {range.checkIn && range.checkOut && (
+        <>
+          <input type="hidden" name="checkIn" value={range.checkIn} />
+          <input type="hidden" name="checkOut" value={range.checkOut} />
+        </>
+      )}
+      {withRegion && (
+        <SelectField
+          id={`${formId}-region`}
+          name="region"
+          label={t("form.region")}
+          value={region ?? ""}
+          onChange={(value) => {
+            setRegion(value || null);
+            clear("region");
+          }}
+          errorId={errorId("region")}
+          className="col-span-4 lg:col-span-1"
+        >
+          <option value="">{t("form.anyRegion")}</option>
+          {regions.map((option) => (
+            <option key={option.code} value={option.code}>
+              {option.name}
+            </option>
+          ))}
+        </SelectField>
+      )}
+      <div className="col-span-4 lg:col-span-1">
+        <DateRangePicker
+          id={`${formId}-dates`}
+          value={range}
+          onChange={(next) => {
+            setRange(next);
+            clear("dates");
+          }}
+          limits={limits}
+          describedBy={errorId("dates")}
+        />
+      </div>
+      <SelectField
+        id={`${formId}-guests`}
+        name="guests"
+        label={t("form.guests")}
+        value={String(guests)}
+        onChange={(value) => {
+          const count = Number(value);
+          setGuests(count);
+          setRooms((current) => Math.min(current, count));
+          clear("guests");
+        }}
+        errorId={errorId("guests")}
+        className="col-span-1"
+      >
+        {guestOptions.map((count) => (
+          <option key={count} value={count}>
+            {count}
+          </option>
+        ))}
+      </SelectField>
+      <SelectField
+        id={`${formId}-rooms`}
+        name="rooms"
+        label={t("form.rooms")}
+        value={String(rooms)}
+        onChange={(value) => {
+          setRooms(Number(value));
+          clear("rooms");
+        }}
+        errorId={errorId("rooms")}
+        className="col-span-1"
+      >
+        {range1(maxRooms).map((count) => (
+          <option key={count} value={count} disabled={count > guests}>
+            {count}
+          </option>
+        ))}
+      </SelectField>
+      <SelectField
+        id={`${formId}-tier`}
+        name="tier"
+        label={t("form.tier")}
+        value={tier ?? ""}
+        onChange={(value) => {
+          setTier((TIER_KINDS as readonly string[]).includes(value) ? (value as TierKind) : null);
+          clear("tier");
+        }}
+        errorId={errorId("tier")}
+        className="col-span-2 lg:col-span-1"
+      >
+        <option value="">{t("form.anyTier")}</option>
+        {tierOptions.map((kind) => (
+          <option key={kind} value={kind}>
+            {kind === "double_king"
+              ? tierKindLabel(kind, locale)
+              : t("form.tierAtLeast", { tier: tierKindLabel(kind, locale) })}
+          </option>
+        ))}
+      </SelectField>
+      {submit === "inside" && (
+        <Button type="submit" size="lg" className="col-span-4 lg:col-span-1 lg:self-stretch">
+          {t("form.submit")}
+        </Button>
+      )}
+      {(Object.keys(errors) as SearchField[]).map((field) => (
+        <ul key={field} id={errorId(field)} className="col-span-4 flex flex-col gap-1 lg:col-span-full">
+          {errors[field]?.map((issue) => (
+            <li
+              key={`${issue.path}-${issue.code}`}
+              className="flex items-start gap-2 rounded-xl border border-sand-200 bg-white px-3 py-2 text-sm text-ink-900"
+            >
+              <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ink-900" />
+              <span>
+                <span className="font-bold">
+                  {issue.path === "checkIn" || issue.path === "checkOut"
+                    ? t(`form.${issue.path}`)
+                    : t(`form.fieldNames.${field}`)}
+                </span>{" "}
+                · {message(issue)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ))}
+    </form>
+  );
+}
+
+function range1(count: number): number[] {
+  return Array.from({ length: count }, (_, i) => i + 1);
+}
+
+type SelectFieldProps = {
+  id: string;
+  name: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  errorId?: string;
+  className?: string;
+  children: ReactNode;
+};
+
+function SelectField({ id, name, label, value, onChange, errorId, className = "", children }: SelectFieldProps) {
+  return (
+    <div className={`relative ${className}`}>
+      <label htmlFor={id} className="pointer-events-none absolute top-1.5 left-3 text-xs font-semibold text-ink-600">
+        {label}
+      </label>
+      <select
+        id={id}
+        name={name}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
+        className={`h-14 w-full appearance-none truncate rounded-2xl border bg-white pt-5 pr-8 pb-1 pl-3 text-sm font-semibold text-ink-900 hover:bg-sand-50 ${errorId ? "border-2 border-ink-900" : "border-ink-400"}`}
+      >
+        {children}
+      </select>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 16 16"
+        className="pointer-events-none absolute right-3 bottom-3.5 size-4 fill-none stroke-lagoon-700 stroke-2"
+      >
+        <path d="M4 6l4 4 4-4" />
+      </svg>
+    </div>
+  );
+}

@@ -1,1 +1,124 @@
-{}
+{
+  "meta": {
+    "title": "숙소 찾기"
+  },
+  "form": {
+    "label": "숙소 검색",
+    "checkIn": "체크인",
+    "checkOut": "체크아웃",
+    "addDate": "날짜 선택",
+    "guests": "인원",
+    "rooms": "객실 수",
+    "tier": "객실 등급",
+    "anyTier": "전체",
+    "tierAtLeast": "{tier} 이상",
+    "region": "여행지",
+    "anyRegion": "모든 여행지",
+    "submit": "검색",
+    "fieldNames": {
+      "dates": "날짜",
+      "guests": "인원",
+      "rooms": "객실 수",
+      "tier": "객실 등급",
+      "region": "여행지"
+    }
+  },
+  "picker": {
+    "dialog": "날짜 선택",
+    "previous": "이전 달",
+    "next": "다음 달",
+    "month": "{year}년 {month}",
+    "months": {
+      "jan": "1월",
+      "feb": "2월",
+      "mar": "3월",
+      "apr": "4월",
+      "may": "5월",
+      "jun": "6월",
+      "jul": "7월",
+      "aug": "8월",
+      "sep": "9월",
+      "oct": "10월",
+      "nov": "11월",
+      "dec": "12월"
+    },
+    "weekdays": {
+      "sun": "일",
+      "mon": "월",
+      "tue": "화",
+      "wed": "수",
+      "thu": "목",
+      "fri": "금",
+      "sat": "토"
+    },
+    "today": "오늘",
+    "chooseCheckIn": "체크인 날짜를 선택해 주세요",
+    "chooseCheckOut": "체크아웃 날짜를 선택해 주세요(최대 {max}박)",
+    "nights": "{count}박",
+    "note": "날짜는 일본 시간 기준입니다.",
+    "clear": "지우기",
+    "done": "완료"
+  },
+  "errors": {
+    "checkInMissing": "체크인 날짜를 선택해 주세요.",
+    "checkOutMissing": "체크아웃 날짜를 선택해 주세요.",
+    "dateInvalid": "존재하지 않는 날짜입니다. 달력에서 날짜를 선택해 주세요.",
+    "checkOutNotAfterCheckIn": "체크아웃 날짜는 체크인 다음 날 이후여야 합니다.",
+    "inPast": "체크인 날짜는 과거일 수 없습니다. 일본 시간으로 오늘은 {today}입니다.",
+    "tooLong": "한 번에 최대 {max}박까지 예약할 수 있습니다.",
+    "tooFar": "체크인 날짜는 {last}까지 예약할 수 있습니다.",
+    "guestsInvalid": "투숙 인원을 선택해 주세요.",
+    "roomsInvalid": "객실은 1~{max}개까지 선택할 수 있으며, 인원보다 많을 수 없습니다.",
+    "tierInvalid": "목록에서 객실 등급을 선택해 주세요.",
+    "regionInvalid": "목록에서 여행지를 선택해 주세요."
+  },
+  "results": {
+    "title": "숙소 찾기",
+    "checkFields": "위에 표시된 항목을 확인해 주세요.",
+    "pickDates": "날짜를 선택하면 세금 포함 요금을 확인할 수 있습니다",
+    "seeStay": "숙소 보기",
+    "count": "예약 가능한 숙소 {count}곳",
+    "none": "선택하신 날짜와 조건에 맞는 객실이 없습니다. 날짜를 바꾸거나 객실 수를 줄이거나 객실 등급을 '전체'로 해서 다시 검색해 주세요.",
+    "summary": "{checkIn} – {checkOut} · {nights}박 · {guests}명 · 객실 {rooms}개",
+    "tiersLabel": "예약 가능한 객실 등급",
+    "tierFrom": "최저 <price></price>",
+    "onlyLeft": "남은 객실 {count}개",
+    "totalFor": "{nights}박 · {guests}명 총액",
+    "seeRooms": "객실 보기",
+    "unavailableTitle": "선택하신 날짜는 만실입니다",
+    "seeDates": "다른 날짜 보기"
+  },
+  "rating": {
+    "outOf": "(10점 만점)",
+    "words": {
+      "exceptional": "최고",
+      "excellent": "매우 좋음",
+      "veryGood": "좋음",
+      "good": "괜찮음"
+    },
+    "sample": "샘플 후기 {count}개",
+    "verified": "인증된 후기 {count}개"
+  },
+  "reviews": {
+    "outOf": "(10점 만점)",
+    "sampleBadge": "샘플 후기",
+    "translated": "{language}에서 번역됨",
+    "showOriginal": "원문 보기",
+    "languages": {
+      "en": "영어",
+      "ja": "일본어",
+      "zhCN": "중국어(간체)",
+      "zhTW": "중국어(번체)",
+      "ko": "한국어"
+    },
+    "none": "아직 후기가 없습니다.",
+    "sampleNote": "데모 사이트용 샘플 후기입니다. 실제 투숙객의 인증된 후기로 교체될 예정입니다."
+  },
+  "location": {
+    "placesLabel": "{name} 주변 장소",
+    "walk": "도보 {minutes}분",
+    "drive": "차로 {minutes}분",
+    "mapLabel": "{name} 및 주변 장소 지도",
+    "tilesFailed": "지도를 불러오지 못했습니다. 주변 장소와 소요 시간은 목록에서 확인할 수 있습니다."
+  }
+}

@@ -1,1 +1,124 @@
-{}
+{
+  "meta": {
+    "title": "搜尋住宿"
+  },
+  "form": {
+    "label": "搜尋住宿",
+    "checkIn": "入住",
+    "checkOut": "退房",
+    "addDate": "選擇日期",
+    "guests": "人數",
+    "rooms": "房間數",
+    "tier": "房型等級",
+    "anyTier": "不限",
+    "tierAtLeast": "{tier}以上",
+    "region": "目的地",
+    "anyRegion": "所有目的地",
+    "submit": "搜尋",
+    "fieldNames": {
+      "dates": "日期",
+      "guests": "人數",
+      "rooms": "房間數",
+      "tier": "房型等級",
+      "region": "目的地"
+    }
+  },
+  "picker": {
+    "dialog": "選擇日期",
+    "previous": "上個月",
+    "next": "下個月",
+    "month": "{year}年{month}",
+    "months": {
+      "jan": "1月",
+      "feb": "2月",
+      "mar": "3月",
+      "apr": "4月",
+      "may": "5月",
+      "jun": "6月",
+      "jul": "7月",
+      "aug": "8月",
+      "sep": "9月",
+      "oct": "10月",
+      "nov": "11月",
+      "dec": "12月"
+    },
+    "weekdays": {
+      "sun": "日",
+      "mon": "一",
+      "tue": "二",
+      "wed": "三",
+      "thu": "四",
+      "fri": "五",
+      "sat": "六"
+    },
+    "today": "今天",
+    "chooseCheckIn": "請選擇入住日期",
+    "chooseCheckOut": "請選擇退房日期（最多{max}晚）",
+    "nights": "{count}晚",
+    "note": "日期皆為日本時間。",
+    "clear": "清除",
+    "done": "完成"
+  },
+  "errors": {
+    "checkInMissing": "請選擇入住日期。",
+    "checkOutMissing": "請選擇退房日期。",
+    "dateInvalid": "這個日期不存在，請從日曆中選擇日期。",
+    "checkOutNotAfterCheckIn": "退房日期必須比入住日期至少晚一晚。",
+    "inPast": "入住日期不能早於今天。日本時間今天是{today}。",
+    "tooLong": "每次最多可預訂{max}晚。",
+    "tooFar": "目前開放預訂的入住日期到{last}為止。",
+    "guestsInvalid": "請選擇入住人數。",
+    "roomsInvalid": "請選擇1到{max}間房，且房間數不可多於人數。",
+    "tierInvalid": "請從清單中選擇房型等級。",
+    "regionInvalid": "請從清單中選擇目的地。"
+  },
+  "results": {
+    "title": "搜尋住宿",
+    "checkFields": "請確認上方標示的欄位。",
+    "pickDates": "選擇日期後就能看到含稅價格",
+    "seeStay": "查看公寓",
+    "count": "共有{count}處住宿有空房",
+    "none": "沒有符合所選日期與條件的空房。請試試其他日期、減少房間數，或把房型等級改為不限。",
+    "summary": "{checkIn} – {checkOut} · {nights}晚 · {guests}位旅客 · {rooms}間房",
+    "tiersLabel": "有空房的房型等級",
+    "tierFrom": "最低 <price></price>",
+    "onlyLeft": "只剩{count}間",
+    "totalFor": "{nights}晚、{guests}位旅客總價",
+    "seeRooms": "查看房型",
+    "unavailableTitle": "所選日期已客滿",
+    "seeDates": "查看其他日期"
+  },
+  "rating": {
+    "outOf": "（滿分10分）",
+    "words": {
+      "exceptional": "極好",
+      "excellent": "很棒",
+      "veryGood": "很好",
+      "good": "好"
+    },
+    "sample": "{count}則範例評價",
+    "verified": "{count}則已驗證評價"
+  },
+  "reviews": {
+    "outOf": "（滿分10分）",
+    "sampleBadge": "範例評價",
+    "translated": "翻譯自{language}",
+    "showOriginal": "查看原文",
+    "languages": {
+      "en": "英文",
+      "ja": "日文",
+      "zhCN": "簡體中文",
+      "zhTW": "繁體中文",
+      "ko": "韓文"
+    },
+    "none": "目前還沒有評價。",
+    "sampleNote": "以上為本示範網站的範例評價，之後會換成經過驗證的真實住客評價。"
+  },
+  "location": {
+    "placesLabel": "{name}附近的地點",
+    "walk": "步行{minutes}分鐘",
+    "drive": "開車{minutes}分鐘",
+    "mapLabel": "{name}與周邊地點地圖",
+    "tilesFailed": "地圖無法載入。清單中列出了附近地點與所需時間。"
+  }
+}

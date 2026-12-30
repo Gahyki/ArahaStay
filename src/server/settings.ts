@@ -13,7 +13,8 @@ export function hotelSettings(env: Env = process.env): Partial<HotelSettings> {
   if (settings.clientIpHeader && (settings.clientKeySecret ?? "").length < MIN_CLIENT_KEY_SECRET_LENGTH) {
     throw new Error(`HOTEL_CLIENT_KEY_SECRET must be set to ${MIN_CLIENT_KEY_SECRET_LENGTH} or more characters`);
   }
-  if (env.HOTEL_HOLD_MINUTES) settings.holdMinutes = holdMinutes(env.HOTEL_HOLD_MINUTES);
+  // A test hook: deployments always keep TheHotel's hold length.
+  if (env.HOTEL_HOLD_MINUTES && !env.VERCEL) settings.holdMinutes = holdMinutes(env.HOTEL_HOLD_MINUTES);
   return settings;
 }
 

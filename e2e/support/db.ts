@@ -1,0 +1,63 @@
+import { createHotelDb, createHotelDeps, type HotelDb, isHotelError } from "@gahyki/thehotel";
+import { type BookingView, cancelBooking, getBooking } from "@gahyki/thehotel/booking";
+import { getHold, type HoldView } from "@gahyki/thehotel/inventory";
+import { createFakePaymentPort, createTestAdmin } from "@gahyki/thehotel/testing";
+import { expect } from "@playwright/test";
+
+// Reads the E2E server's database (DATABASE_URL) through TheHotel, as staff tools would.
+
+let db: HotelDb | undefined;
+function hotelDb(): HotelDb {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("Set DATABASE_URL to the E2E server's database");
+  db ??= createHotelDb({ url, poolMax: 1 });
+  return db;
+}
+
+/** Every booking TheHotel has for a hold (at most one may exist). */
+export async function bookingsOfHold(holdId: string): Promise<BookingView[]> {
+  const deps = createHotelDeps({ db: hotelDb() });
+  const rows = await hotelDb().orm.public.Booking.where({ holdId }).select("id").all();
+  return Promise.all(rows.map((row) => getBooking(deps, row.id)));
+}
+
+export function bookingOf(bookingId: string): Promise<BookingView> {
+  return getBooking(createHotelDeps({ db: hotelDb() }), bookingId);
+}
+
+/** The hold as the server has it now. */
+export async function holdOf(holdId: string): Promise<HoldView> {
+  return getHold(createHotelDeps({ db: hotelDb() }), holdId);
+}
+
+/**
+ * Gives a test's booked room back afterwards (a staff cancellation, refunds through a stand-in port), so retries
+ * and other areas' tests find the same night as the seed left it.
+ */
+export async function cancelBookingsOf(holdId: string): Promise<void> {
+  const deps = { ...createHotelDeps({ db: hotelDb() }), payments: createFakePaymentPort() };
+  const admin = await createTestAdmin();
+  for (const booking of await bookingsOfHold(holdId)) {
+    if (booking.status !== "confirmed") continue;
+    // A capture may still be settling right after the confirmation.
+    await expect
+      .poll(
+        async () => {
+          try {
+            await cancelBooking(deps, { bookingId: booking.id, admin, reason: "E2E clean-up" });
+            return "cancelled";
+          } catch (error) {
+            if (isHotelError(error) && error.code === "PAYMENT_IN_PROGRESS") return error.code;
+            throw error;
+          }
+        },
+        { timeout: 15_000 },
+      )
+      .toBe("cancelled");
+  }
+}
+
+export function succeeded(booking: BookingView, operation: "authorize" | "capture"): number {
+  return booking.payment.attempts.filter((attempt) => attempt.operation === operation && attempt.status === "succeeded")
+    .length;
+}

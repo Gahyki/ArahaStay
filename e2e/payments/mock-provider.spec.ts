@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import type { Locale } from "@gahyki/thehotel";
 import type { PaymentMethod } from "@gahyki/thehotel/payments";
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { mockStrings } from "../../src/payments/mock-provider/strings";
 import { actionLink, holdRoom, payAgain, placeBooking } from "../support/api";
 import { watchForErrors } from "../support/errors";
 import { waitForEmail } from "../support/mail";
 import { openStay, SLUGS } from "../support/plan";
+import { expect, test } from "../support/test";
 
 // The stand-in provider page in each language: Cancel, then Approve on a second attempt, and the confirmation
 // email in the booking's language. The site's return page is the booking flow's; here the test plays its part

@@ -10,11 +10,12 @@ import { TerminalNotice } from "@/components/booking/ScreenNotice";
 import { Container } from "@/components/ui/Container";
 import { redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
+import { isId } from "@/lib/ids";
 import { HOLD_COOKIE, readHoldIds } from "@/server/hold-cookie";
 import { hotel } from "@/server/hotel";
 import { findBooking } from "../../_lib/load";
 import { CheckEmailPanel } from "../../_lib/panels";
-import { isId, providerReturnOf, returnPageState } from "../../_lib/state";
+import { providerReturnOf, returnPageState } from "../../_lib/state";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/book/return/[bookingId]">): Promise<Metadata> {
   const { locale } = await params;

@@ -1,5 +1,12 @@
 import type { ErrorCode } from "@gahyki/thehotel/client";
-import { type ReadStayQuery, type StayQuery, writeStayQuery } from "@/lib/stay-query";
+import {
+  type ParamSource,
+  param,
+  type ReadStayQuery,
+  type StayQuery,
+  stayHref,
+  writeStayQuery,
+} from "@/lib/stay-query";
 
 // The search page's URL: the shared stay query (src/lib/stay-query.ts) plus an optional region code.
 
@@ -14,18 +21,9 @@ export interface SearchIssue {
   code: ErrorCode | "DATE_MISSING";
 }
 
-type Params = URLSearchParams | Readonly<Record<string, string | string[] | undefined>>;
-
-/** The parameter's first value; null when absent or empty. */
-export function param(source: Params, name: string): string | null {
-  const value = source instanceof URLSearchParams ? source.get(name) : source[name];
-  const one = Array.isArray(value) ? value[0] : value;
-  return one === undefined || one === null || one === "" ? null : one;
-}
-
 /** `stay` is readStayQuery(source, …); `regions` are the codes that exist, any other is an issue on the region field. */
 export function readSearch(
-  source: Params,
+  source: ParamSource,
   stay: ReadStayQuery,
   regions: readonly string[],
 ): { query: SearchQuery; issues: SearchIssue[] } {
@@ -42,8 +40,9 @@ export function readSearch(
 
 /** `action` is a path without the locale, e.g. "/search" or a property page. */
 export function searchHref(action: string, query: SearchQuery | StayQuery): string {
+  if (!("region" in query) || !query.region) return stayHref(action, query);
   const params = writeStayQuery(query);
-  if ("region" in query && query.region) params.set("region", query.region);
+  params.set("region", query.region);
   return `${action}?${params}`;
 }
 

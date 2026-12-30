@@ -12,9 +12,10 @@ import { Button } from "@/components/ui/Button";
 import { Price } from "@/components/ui/Price";
 import { Link } from "@/i18n/navigation";
 import { requireAdminOrNotFound } from "@/lib/admin-access/require";
+import { isId } from "@/lib/ids";
 import { hotel } from "@/server/hotel";
 import { cancelBookingAction } from "../../../actions";
-import { isUuid, one, pageLocale } from "../../../params";
+import { one, pageLocale } from "../../../params";
 
 type Props = PageProps<"/[locale]/admin/bookings/[id]/cancel">;
 
@@ -27,7 +28,7 @@ export default async function AdminCancelPage({ params, searchParams }: Props) {
   await requireAdminOrNotFound();
   const { locale: raw, id } = await params;
   const locale = pageLocale(raw);
-  if (!isUuid(id)) notFound();
+  if (!isId(id)) notFound();
   const t = await getTranslations("admin");
   const booking = await getBooking(hotel, id).catch((error) => {
     if (isHotelError(error) && error.code === "BOOKING_NOT_FOUND") notFound();

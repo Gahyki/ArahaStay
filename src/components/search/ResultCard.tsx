@@ -18,10 +18,13 @@ export function CardPhoto({
   photo,
   sizes,
   className = "",
+  first = false,
 }: {
   photo: PhotoView | null;
   sizes: string;
   className?: string;
+  /** The page's first card: its photo is usually the largest thing on a phone's first screen. */
+  first?: boolean;
 }) {
   const locale = useLocale() as Locale;
   if (!photo) return <div aria-hidden="true" className={`bg-sand-100 ${className}`} />;
@@ -33,6 +36,8 @@ export function CardPhoto({
         alt={localize(photo.alt, locale)}
         fill
         sizes={sizes}
+        preload={first}
+        fetchPriority={first ? "high" : undefined}
         placeholder={blur ? "blur" : "empty"}
         blurDataURL={blur}
         className="object-cover"
@@ -41,9 +46,9 @@ export function CardPhoto({
   );
 }
 
-type Props = { card: Card; href: string; nights: number; guests: number };
+type Props = { card: Card; href: string; nights: number; guests: number; first?: boolean };
 
-export function ResultCard({ card, href, nights, guests }: Props) {
+export function ResultCard({ card, href, nights, guests, first = false }: Props) {
   const t = useTranslations("search.results");
   return (
     <article
@@ -51,7 +56,12 @@ export function ResultCard({ card, href, nights, guests }: Props) {
       data-result={card.slug}
       className="grid overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-soft md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
     >
-      <CardPhoto photo={card.photo} sizes={CARD_IMAGE_SIZES} className="aspect-[16/10] md:aspect-auto md:min-h-64" />
+      <CardPhoto
+        photo={card.photo}
+        sizes={CARD_IMAGE_SIZES}
+        className="aspect-[16/10] md:aspect-auto md:min-h-64"
+        first={first}
+      />
       <div className="flex flex-col gap-4 p-5 md:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">

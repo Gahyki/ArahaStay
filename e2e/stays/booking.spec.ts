@@ -1,10 +1,12 @@
 import { hotelLocalToInstant } from "@gahyki/thehotel/dates";
-import { devices, expect, type Locator, type Page, test } from "@playwright/test";
+import { devices, type Locator, type Page } from "@playwright/test";
+import { isId } from "../../src/lib/ids.ts";
 import { formatYen } from "../../src/lib/price.ts";
-import { SLUGS } from "../../src/seed/plan.ts";
-import { HOLD_ID, message, plan, reportCspViolations, stayUrl, watchForErrors } from "./support";
-
-reportCspViolations();
+import { watchForErrors } from "../support/errors";
+import { text } from "../support/messages";
+import { openStay, plan, SLUGS } from "../support/plan";
+import { expect, test } from "../support/test";
+import { stayUrl } from "./support";
 
 const doubleKing = (page: Page) => page.locator("#room-double_king_room");
 const cardBook = (page: Page) => doubleKing(page).locator("[data-rate-plan]").first().getByRole("button");
@@ -24,7 +26,7 @@ test("last room: two guests book at once; one goes on to step 3, the other is to
   );
   try {
     const pages = await Promise.all(contexts.map((context) => context.newPage()));
-    const errors = pages.map(watchForErrors);
+    const errors = await Promise.all(pages.map((page) => watchForErrors(page)));
     for (const page of pages) {
       await page.goto(stayUrl("en", SLUGS.arahaBeach, stay));
       await expect(doubleKing(page)).toContainText("Only 1 left");
@@ -53,7 +55,7 @@ test("last room: two guests book at once; one goes on to step 3, the other is to
 
     // The winner's hold is real, is for the plan it chose, and costs the tax-inclusive total its card showed.
     const holdId = new URL(held.url()).pathname.split("/").at(-1) ?? "";
-    expect(holdId).toMatch(HOLD_ID);
+    expect(isId(holdId)).toBe(true);
     const hold = await held.request.get(`/api/hotel/holds/${holdId}`);
     expect(hold.status()).toBe(200);
     expect((await hold.json()).data).toMatchObject({
@@ -65,9 +67,9 @@ test("last room: two guests book at once; one goes on to step 3, the other is to
 
     // The other guest reads why, and the offers have reloaded: Double King is gone, the other rooms are still on sale.
     const notice = refused.locator('[data-notice="just_booked"]');
-    await expect(notice).toContainText(message("en", "notices.justBooked.title"));
-    await expect(notice).toContainText(message("en", "notices.justBooked.room", { room: "Double King" }));
-    await expect(doubleKing(refused).locator("[data-unavailable]")).toHaveText(message("en", "rooms.soldOut"));
+    await expect(notice).toContainText(text("en", "stays", "notices.justBooked.title"));
+    await expect(notice).toContainText(text("en", "stays", "notices.justBooked.room", { room: "Double King" }));
+    await expect(doubleKing(refused).locator("[data-unavailable]")).toHaveText(text("en", "stays", "rooms.soldOut"));
     await expect(doubleKing(refused).locator("[data-rate-plan]")).toHaveCount(0);
     await expect(refused.locator("#room-family_suite_room [data-rate-plan]")).not.toHaveCount(0);
     if (isMobile) {
@@ -84,10 +86,10 @@ test("last room: two guests book at once; one goes on to step 3, the other is to
 test("the phone's bottom bar keeps the dates, the selected total and Book within thumb reach", async ({
   page,
   isMobile,
-}) => {
+}, testInfo) => {
   test.skip(!isMobile, "phones only");
-  const errors = watchForErrors(page);
-  const stay = plan.open.at(-2) ?? plan.oneLeft;
+  const errors = await watchForErrors(page);
+  const stay = openStay("stays", 1, testInfo);
   await page.goto(stayUrl("ja", SLUGS.arahaBeach, stay));
   const bar = page.locator('[data-bottom-bar="page"]');
   await expect(bar).toBeVisible();
@@ -140,3 +142,20 @@ async function planTotal(page: Page, ratePlanId: string | null): Promise<number>
 async function selectedTotal(page: Page): Promise<number> {
   return Number(await page.locator("[data-rate-plan]:has(input:checked) [data-total]").getAttribute("data-total"));
 }
+
+test("a hold request that gets no answer says so, and Book works once the network is back", async ({
+  page,
+}, testInfo) => {
+  const errors = await watchForErrors(page, { allowNetworkErrors: true });
+  const stay = openStay("stays", 3, testInfo);
+  await page.goto(stayUrl("en", SLUGS.miyakojima, stay));
+  const book = page.locator("article[data-room]").first().locator("[data-rate-plan]").first().getByRole("button");
+  await page.route("**/api/hotel/holds**", (route) => route.abort("internetdisconnected"), { times: 1 });
+  await book.click();
+  await expect(page.locator('[data-notice="network"]')).toContainText(text("en", "stays", "notices.network"));
+  await expect(page).toHaveURL(/\/en\/stays\//);
+
+  await book.click();
+  await page.waitForURL(/\/en\/book\/[0-9a-f-]{36}$/);
+  expect(errors).toEqual([]);
+});

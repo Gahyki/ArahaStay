@@ -41,6 +41,7 @@ export function Gallery({ photos, label }: { photos: SitePhoto[]; label: string 
               alt={photo.alt}
               fill
               preload={index === 0}
+              fetchPriority={index === 0 ? "high" : undefined}
               sizes={layout.sizes[index === 0 ? 0 : 1]}
               placeholder={photo.blurDataURL ? "blur" : "empty"}
               blurDataURL={photo.blurDataURL ?? undefined}

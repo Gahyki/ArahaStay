@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
 import { e2eMailDir } from "../../playwright.config";
 import { waitForEmail } from "./mail";
+import { expect, test } from "./test";
 
 // The mailbox outlives runs, and seeded bookings keep their ids from one seed to the next.
 test("the mail reader ignores an email an earlier run left behind", async () => {

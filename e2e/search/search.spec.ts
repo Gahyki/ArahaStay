@@ -1,12 +1,16 @@
 import { localize } from "@gahyki/thehotel/client";
 import type { RoomOffer } from "@gahyki/thehotel/search";
-import { expect, test } from "@playwright/test";
 import { formatYen } from "../../src/lib/price.ts";
-import { apiSearch, locales, plan, query, serveTiles, text, watchForErrors } from "./support";
+import { watchForErrors } from "../support/errors";
+import { text } from "../support/messages";
+import { LOCALES, plan } from "../support/plan";
+import { expect, test } from "../support/test";
+import { serveTiles } from "../support/tiles";
+import { apiSearch, query } from "./support";
 
 const lowest = (offers: RoomOffer[]) => Math.min(...offers.flatMap((o) => o.ratePlans.map((p) => p.quote.totalYen)));
 
-for (const [index, locale] of locales.entries()) {
+for (const [index, locale] of LOCALES.entries()) {
   test.describe(locale, () => {
     test("results show the lowest tax-inclusive total in yen in the locale's form", async ({ page, request }) => {
       const stay = plan.open[index] ?? plan.open[0];

@@ -3,10 +3,12 @@
 export const MOCK_PAYMENT_PARAM = "mockPayment";
 export const MOCK_PAYMENT_HEADER = "x-mock-payment";
 
+import { firstParam } from "@/lib/stay-query";
+
 const VALUE = /^[a-z0-9_:-]{1,64}$/i;
 
 /** The query value when it is a plausible outcome name (so it is a valid header value), else null. */
 export function readMockPayment(value: string | string[] | undefined): string | null {
-  const one = Array.isArray(value) ? value[0] : value;
-  return one !== undefined && VALUE.test(one) ? one : null;
+  const one = firstParam(value);
+  return one !== null && VALUE.test(one) ? one : null;
 }

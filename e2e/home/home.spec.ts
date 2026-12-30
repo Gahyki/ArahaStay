@@ -1,16 +1,11 @@
 import { localize } from "@gahyki/thehotel/client";
-import { expect, type Locator, type Page, test } from "@playwright/test";
-import {
-  apiDetail,
-  apiProperties,
-  apiReviews,
-  blockTiles,
-  isTileError,
-  locales,
-  serveTiles,
-  text,
-  watchForErrors,
-} from "../search/support";
+import type { Locator, Page } from "@playwright/test";
+import { apiDetail, apiProperties, apiReviews } from "../search/support";
+import { watchForErrors } from "../support/errors";
+import { text } from "../support/messages";
+import { LOCALES } from "../support/plan";
+import { expect, test } from "../support/test";
+import { blockTiles, isTileError, serveTiles } from "../support/tiles";
 
 async function foldOf(page: Page, isMobile: boolean): Promise<number> {
   const viewport = page.viewportSize();
@@ -30,7 +25,7 @@ async function expectUncovered(control: Locator) {
   expect(covered).toBe(false);
 }
 
-for (const locale of locales) {
+for (const locale of LOCALES) {
   test.describe(locale, () => {
     test("the hero date picker and the CTA are above the fold, with no CSP violation", async ({ page, isMobile }) => {
       const errors = await watchForErrors(page);

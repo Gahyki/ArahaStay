@@ -1,11 +1,15 @@
 import { formatHotelDate, type IsoDate } from "@gahyki/thehotel/client";
 import { addDays } from "@gahyki/thehotel/dates";
-import { expect, type Page, test } from "@playwright/test";
-import { locales, pickDay, plan, serveTiles, showMonth, text } from "../search/support";
+import type { Page } from "@playwright/test";
+import { pickDay, showMonth } from "../search/support";
+import { text } from "../support/messages";
+import { LOCALES, plan } from "../support/plan";
+import { expect, test } from "../support/test";
+import { serveTiles } from "../support/tiles";
 
 const calendarOf = (page: Page) => page.locator("#hero-search-dates-calendar");
 
-for (const locale of locales) {
+for (const locale of LOCALES) {
   test.describe(locale, () => {
     test.beforeEach(async ({ page }) => {
       await serveTiles(page);
@@ -45,7 +49,7 @@ for (const locale of locales) {
 test.describe("today comes from the server, not the device", () => {
   test.use({ timezoneId: "Pacific/Honolulu" });
 
-  for (const locale of locales) {
+  for (const locale of LOCALES) {
     test(`${locale}: today in Tokyo is marked and is the first open day`, async ({ page }) => {
       const behind = new Date(Date.now() - 3 * 86_400_000);
       const deviceToday = new Intl.DateTimeFormat("sv-SE", { timeZone: "Pacific/Honolulu" }).format(behind);

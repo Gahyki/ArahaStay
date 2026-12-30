@@ -20,16 +20,23 @@ export interface SentEmail {
 
 export async function readMailbox(dir = e2eMailDir): Promise<SentEmail[]> {
   const files = await readdir(dir).catch(() => [] as string[]);
-  return Promise.all(
+  const emails = await Promise.all(
     files
       .filter((file) => file.endsWith(".json"))
       .map(async (file) => {
         const base = join(dir, file.slice(0, -".json".length));
-        const record = JSON.parse(await readFile(`${base}.json`, "utf8"));
-        const [text, html] = await Promise.all([readFile(`${base}.txt`, "utf8"), readFile(`${base}.html`, "utf8")]);
-        return { ...record, text, html } as SentEmail;
+        try {
+          const record = JSON.parse(await readFile(`${base}.json`, "utf8"));
+          const [text, html] = await Promise.all([readFile(`${base}.txt`, "utf8"), readFile(`${base}.html`, "utf8")]);
+          return { ...record, text, html } as SentEmail;
+        } catch (error) {
+          // Another test may remove its own files between the listing and the read.
+          if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+          throw error;
+        }
       }),
   );
+  return emails.filter((email): email is SentEmail => email !== null);
 }
 
 // E2E_MAIL_DIR outlives runs and seeded bookings keep their ids, so emails sent before this run never match.

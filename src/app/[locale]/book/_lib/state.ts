@@ -4,17 +4,6 @@ import type { HoldView } from "@gahyki/thehotel/inventory";
 import { DECLINE_CODES, type DeclineCode } from "@gahyki/thehotel/payments";
 import type { ApiAnswer, WireBooking, WireResult } from "@/components/booking/booking-api";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
-/** TheHotel's ids are lower-case UUIDs; anything else is never looked up. */
-export function isId(value: unknown): value is string {
-  return typeof value === "string" && UUID.test(value);
-}
-
-export function firstParam(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
-}
-
 type Booking = Pick<BookingView, "id" | "holdId" | "status" | "cancellation">;
 
 export type HoldPageState =

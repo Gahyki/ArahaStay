@@ -1,7 +1,7 @@
 import { type HotelDeps, isHotelError } from "@gahyki/thehotel";
 import { type BookingView, getBooking } from "@gahyki/thehotel/booking";
 import { getHold, type HoldView } from "@gahyki/thehotel/inventory";
-import { isId } from "./state";
+import { isId } from "@/lib/ids";
 
 const MISSING = new Set(["HOLD_NOT_FOUND", "BOOKING_NOT_FOUND", "RATE_PLAN_NOT_FOUND"]);
 
@@ -20,6 +20,6 @@ export function findHold(deps: HotelDeps, holdId: string): Promise<HoldView | nu
 }
 
 /** Server use only: the full view has the guest's contact details. Pages show toPublicBookingView of it. */
-export function findBooking(deps: HotelDeps, bookingId: string | undefined): Promise<BookingView | null> {
+export function findBooking(deps: HotelDeps, bookingId: string | null | undefined): Promise<BookingView | null> {
   return isId(bookingId) ? orNull(() => getBooking(deps, bookingId)) : Promise.resolve(null);
 }

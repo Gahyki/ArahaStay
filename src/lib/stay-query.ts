@@ -30,15 +30,26 @@ export interface ReadStayQuery {
   issues: FieldIssue[];
 }
 
-type ParamSource = URLSearchParams | Readonly<Record<string, string | string[] | undefined>>;
+export type ParamSource = URLSearchParams | Readonly<Record<string, string | string[] | undefined>>;
+
+/** A query value's first value; null when absent or empty. */
+export function firstParam(value: string | string[] | null | undefined): string | null {
+  const one = Array.isArray(value) ? value[0] : value;
+  return one === undefined || one === null || one === "" ? null : one;
+}
+
+/** The parameter's first value; null when absent or empty. */
+export function param(source: ParamSource, name: string): string | null {
+  return firstParam(source instanceof URLSearchParams ? source.get(name) : source[name]);
+}
 
 export function readStayQuery(source: ParamSource, context: StayQueryContext): ReadStayQuery {
-  const param = (name: StayParam) => first(source instanceof URLSearchParams ? source.get(name) : source[name]);
+  const read = (name: StayParam) => param(source, name);
   const issues: FieldIssue[] = [];
   const query = { ...DEFAULT_STAY_QUERY };
 
-  const checkIn = param("checkIn");
-  const checkOut = param("checkOut");
+  const checkIn = read("checkIn");
+  const checkOut = read("checkOut");
   if (checkIn !== null || checkOut !== null) {
     try {
       const stay = parseStay({ checkIn, checkOut });
@@ -50,8 +61,8 @@ export function readStayQuery(source: ParamSource, context: StayQueryContext): R
     }
   }
 
-  const guests = count(param("guests"));
-  const rooms = count(param("rooms"));
+  const guests = count(read("guests"));
+  const rooms = count(read("rooms"));
   if (guests === undefined) issues.push({ path: "guests", code: "OCCUPANCY_INVALID" });
   else if (guests !== null) query.guests = guests;
   if (rooms === undefined || (rooms !== null && rooms > context.settings.maxRoomsPerHold)) {
@@ -62,7 +73,7 @@ export function readStayQuery(source: ParamSource, context: StayQueryContext): R
     query.rooms = Math.min(DEFAULT_STAY_QUERY.rooms, query.guests);
   }
 
-  const tier = param("tier");
+  const tier = read("tier");
   if (tier !== null) {
     if (isTierKind(tier)) query.tier = tier;
     else issues.push({ path: "tier", code: "VALIDATION_FAILED" });
@@ -83,14 +94,14 @@ export function writeStayQuery(query: StayQuery): URLSearchParams {
   return params;
 }
 
+/** `path` is a page without the locale, e.g. "/search" or "/stays/<slug>". */
+export function stayHref(path: string, query: StayQuery): string {
+  return `${path}?${writeStayQuery(query)}`;
+}
+
 /** TheHotel's occupancy for the URL's guests: the site does not ask for children separately. */
 export function occupancyOf(query: Pick<StayQuery, "guests" | "rooms">): Occupancy {
   return { adults: query.guests, children: 0, rooms: query.rooms };
-}
-
-function first(value: string | string[] | null | undefined): string | null {
-  const one = Array.isArray(value) ? value[0] : value;
-  return one === undefined || one === null || one === "" ? null : one;
 }
 
 // null: absent; undefined: present but not a whole number from 1 to 999.

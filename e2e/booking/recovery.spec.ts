@@ -1,31 +1,18 @@
-import { expect, test } from "@playwright/test";
-import {
-  bookingsOfHold,
-  cancelBookingsOf,
-  chooseMethod,
-  decideAtProvider,
-  expectConfirmation,
-  fillGuest,
-  holdOf,
-  holdRoom,
-  lane,
-  pay,
-  reportCsp,
-  runIndex,
-  text,
-  watchErrors,
-} from "./helpers";
+import { holdAnyRoom } from "../support/api";
+import { bookingsOfHold, cancelBookingsOf, holdOf } from "../support/db";
+import { watchForErrors } from "../support/errors";
+import { text } from "../support/messages";
+import { expect, test } from "../support/test";
+import { chooseMethod, decideAtProvider, expectConfirmation, fillGuest, lane, pay, runIndex } from "./helpers";
 
 // How the page gets back on track: page logic, so English is enough here (the flow specs cover every language).
-test.beforeEach(async ({ page }) => reportCsp(page));
-
 const isPlace = (url: URL) => url.pathname === "/api/hotel/bookings";
 const isRetry = (url: URL) => /^\/api\/hotel\/bookings\/[0-9a-f-]{36}\/payment$/.test(url.pathname);
-const changeRoom = text("en", "summary.changeRoom");
+const changeRoom = text("en", "booking", "summary.changeRoom");
 
 test("Change room gives the hold back, then opens step 2", async ({ page }, testInfo) => {
-  const errors = watchErrors(page);
-  const holdId = await holdRoom(page, lane("expiry"), runIndex("en", testInfo), "en");
+  const errors = await watchForErrors(page);
+  const holdId = await holdAnyRoom(page.request, lane("expiry"), runIndex("en", testInfo), "en");
   await page.goto(`/en/book/${holdId}`);
   await page.getByRole("button", { name: changeRoom }).click();
   await page.waitForURL(/\/en\/stays\/[a-z-]+\?checkIn=\d{4}-\d{2}-\d{2}&checkOut=/);
@@ -37,11 +24,11 @@ test("Change room in a second tab stays put once the first tab has booked the ho
   page,
   context,
 }, testInfo) => {
-  const errors = watchErrors(page);
-  const holdId = await holdRoom(page, lane("expiry"), runIndex("en", testInfo), "en");
+  const errors = await watchForErrors(page);
+  const holdId = await holdAnyRoom(page.request, lane("expiry"), runIndex("en", testInfo), "en");
   try {
     const second = await context.newPage();
-    const secondErrors = watchErrors(second, true);
+    const secondErrors = await watchForErrors(second, { allowNetworkErrors: true });
     await second.goto(`/en/book/${holdId}`);
     await page.goto(`/en/book/${holdId}`);
     await fillGuest(page, "en");
@@ -62,8 +49,8 @@ test("Change room in a second tab stays put once the first tab has booked the ho
 });
 
 test("a lost answer to a retry after a decline: Check again resends that retry", async ({ page }, testInfo) => {
-  const errors = watchErrors(page, true);
-  const holdId = await holdRoom(page, lane("decline"), runIndex("en", testInfo), "en");
+  const errors = await watchForErrors(page, { allowNetworkErrors: true });
+  const holdId = await holdAnyRoom(page.request, lane("decline"), runIndex("en", testInfo), "en");
   try {
     await page.goto(`/en/book/${holdId}?mockPayment=decline:card_declined`);
     await fillGuest(page, "en");
@@ -79,7 +66,7 @@ test("a lost answer to a retry after a decline: Check again resends that retry",
     await chooseMethod(page, "kakao_pay");
     await pay(page, testInfo);
     const network = page.getByTestId("screen-network");
-    await network.getByRole("button", { name: text("en", "screens.checkAgain") }).click();
+    await network.getByRole("button", { name: text("en", "booking", "screens.checkAgain") }).click();
     await decideAtProvider(page, "approve");
     await expectConfirmation(page, "en");
 
@@ -98,8 +85,8 @@ test("WeChat Pay: the QR code loads again after a failed download, and the page 
   page,
   browser,
 }, testInfo) => {
-  const errors = watchErrors(page, true);
-  const holdId = await holdRoom(page, lane("walletApprove"), runIndex("en", testInfo), "en");
+  const errors = await watchForErrors(page, { allowNetworkErrors: true });
+  const holdId = await holdAnyRoom(page.request, lane("walletApprove"), runIndex("en", testInfo), "en");
   try {
     await page.goto(`/en/book/${holdId}`);
     await fillGuest(page, "en");
@@ -108,13 +95,13 @@ test("WeChat Pay: the QR code loads again after a failed download, and the page 
     await page.route("**/_next/static/chunks/**", (route) => route.abort("failed"));
     await pay(page, testInfo);
     const qr = page.getByTestId("screen-qr");
-    await expect(qr.getByTestId("qr-failed")).toContainText(text("en", "screens.qr.loadFailed"));
+    await expect(qr.getByTestId("qr-failed")).toContainText(text("en", "booking", "screens.qr.loadFailed"));
     await page.unroute("**/_next/static/chunks/**");
-    await qr.getByRole("button", { name: text("en", "screens.tryAgain") }).click();
+    await qr.getByRole("button", { name: text("en", "booking", "screens.tryAgain") }).click();
     await expect(qr.getByRole("img", { name: /WeChat Pay/ })).toBeVisible();
 
     // A re-check that brings the same code again leaves focus where the guest put it.
-    const open = qr.getByRole("link", { name: text("en", "screens.qr.open") });
+    const open = qr.getByRole("link", { name: text("en", "booking", "screens.qr.open") });
     await open.focus();
     await page.waitForResponse((response) => isRetry(new URL(response.url())));
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -127,8 +114,12 @@ test("WeChat Pay: the QR code loads again after a failed download, and the page 
     try {
       const phonePage = await phone.newPage();
       await phonePage.goto(href ?? "");
+      // The phone's return page hands the provider's answer over; keep the phone open until it has.
+      const handedOver = phonePage.waitForResponse(
+        (response) => response.request().method() === "POST" && /\/bookings\/[^/]+\/payment/.test(response.url()),
+      );
       await decideAtProvider(phonePage, "approve");
-      await phonePage.waitForURL(/\/book\/(return|confirmation)\//);
+      expect((await handedOver).ok()).toBe(true);
     } finally {
       await phone.close();
     }
@@ -145,7 +136,7 @@ test("WeChat Pay: the QR code loads again after a failed download, and the page 
 });
 
 test("a payment-method issue from the server takes focus to the payment step", async ({ page }, testInfo) => {
-  const holdId = await holdRoom(page, lane("expiry"), runIndex("en", testInfo), "en");
+  const holdId = await holdAnyRoom(page.request, lane("expiry"), runIndex("en", testInfo), "en");
   await page.goto(`/en/book/${holdId}`);
   await page.route(isPlace, (route) =>
     route.fulfill({
@@ -163,11 +154,11 @@ test("a payment-method issue from the server takes focus to the payment step", a
   await chooseMethod(page, "card");
   await pay(page, testInfo);
   await expect(page.locator("#payment-heading")).toBeFocused();
-  await expect(page.getByText(text("en", "fields.errors.general"))).toBeVisible();
+  await expect(page.getByText(text("en", "booking", "fields.errors.general"))).toBeVisible();
 });
 
 test("the force switch outlasts a form the server refused, and applies to the payment", async ({ page }, testInfo) => {
-  const holdId = await holdRoom(page, lane("decline"), runIndex("en", testInfo), "en");
+  const holdId = await holdAnyRoom(page.request, lane("decline"), runIndex("en", testInfo), "en");
   await page.goto(`/en/book/${holdId}?mockPayment=decline:expired_card`);
   await page.route(
     isPlace,
@@ -189,12 +180,14 @@ test("the force switch outlasts a form the server refused, and applies to the pa
   await pay(page, testInfo);
   await expect(page.locator("#guest-email")).toBeFocused();
   await pay(page, testInfo);
-  await expect(page.getByTestId("screen-declined")).toContainText(text("en", "screens.declineReasons.expired_card"));
+  await expect(page.getByTestId("screen-declined")).toContainText(
+    text("en", "booking", "screens.declineReasons.expired_card"),
+  );
 });
 
 test("the wallet return page opened again keeps the stay in Search again", async ({ page }, testInfo) => {
-  const errors = watchErrors(page);
-  const holdId = await holdRoom(page, lane("walletCancel"), runIndex("en", testInfo), "en");
+  const errors = await watchForErrors(page);
+  const holdId = await holdAnyRoom(page.request, lane("walletCancel"), runIndex("en", testInfo), "en");
   await page.goto(`/en/book/${holdId}?mockPayment=fatal`);
   await fillGuest(page, "en");
   await chooseMethod(page, "card");
@@ -205,7 +198,7 @@ test("the wallet return page opened again keeps the stay in Search again", async
   expect(booking?.status).toBe("cancelled");
   await page.goto(`/en/book/return/${booking?.id}`);
   const failed = page.getByTestId("screen-failed");
-  await expect(failed.getByRole("link", { name: text("en", "screens.searchAgain") })).toHaveAttribute(
+  await expect(failed.getByRole("link", { name: text("en", "booking", "screens.searchAgain") })).toHaveAttribute(
     "href",
     `/en/search?checkIn=${booking?.stay.checkIn}&checkOut=${booking?.stay.checkOut}&guests=2&rooms=1`,
   );

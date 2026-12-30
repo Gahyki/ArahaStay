@@ -21,10 +21,10 @@ import { after } from "next/server";
 import { hasLocale } from "next-intl";
 import { routing } from "@/i18n/routing";
 import { requireAdminOrNotFound } from "@/lib/admin-access/require";
+import { isId } from "@/lib/ids";
 import { paymentsFor } from "@/payments";
 import { hotel } from "@/server/hotel";
 import { settleBooking } from "@/server/jobs";
-import { isUuid } from "./params";
 
 // Every action runs the admin guard first, then TheHotel's service, then settles the booking after the response
 // (payments, then the email the change queued). Results and refusals come back as query parameters: a HotelError
@@ -63,7 +63,7 @@ async function move(form: FormData, run: StaffMove, done: string): Promise<never
   const admin = await requireAdminOrNotFound();
   const { locale, bookingId } = target(form);
   const page = `/${locale}/admin/bookings/${bookingId}`;
-  if (!isUuid(bookingId)) redirect(`/${locale}/admin`);
+  if (!isId(bookingId)) redirect(`/${locale}/admin`);
   const error = await attempt(() => run(admin, bookingId));
   if (!error) after(() => settleBooking(bookingId));
   // TheHotel's PAYMENT_IN_PROGRESS text speaks to the guest who is paying.

@@ -1,9 +1,10 @@
 import { formatHotelDate } from "@gahyki/thehotel/client";
-import { type APIRequestContext, expect, test } from "@playwright/test";
+import type { APIRequestContext } from "@playwright/test";
 import { holdRoom } from "../support/api";
 import { watchForErrors } from "../support/errors";
 import { openStay, SLUGS } from "../support/plan";
 import { adminBaseURL } from "../support/servers";
+import { expect, test } from "../support/test";
 
 test.use({ baseURL: adminBaseURL });
 

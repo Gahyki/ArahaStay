@@ -8,7 +8,7 @@ type Props = {
   alt: string;
   title: ReactNode;
   subtitle?: ReactNode;
-  // The search panel: dates first, then the primary CTA. Anchored as #search for every "Book direct" link.
+  // The search panel (#search): dates first, then the primary CTA.
   datePicker: ReactNode;
   cta: ReactNode;
   socialProof: ReactNode;
@@ -23,6 +23,7 @@ export function HeroLayout({ photo, alt, title, subtitle, datePicker, cta, socia
           alt={alt}
           fill
           preload
+          fetchPriority="high"
           sizes="100vw"
           placeholder="blur"
           blurDataURL={photo.blurDataURL}

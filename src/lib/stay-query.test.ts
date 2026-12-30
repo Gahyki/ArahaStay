@@ -1,6 +1,6 @@
 import { DEFAULT_SETTINGS } from "@gahyki/thehotel";
 import { describe, expect, it } from "vitest";
-import { occupancyOf, readStayQuery, writeStayQuery } from "./stay-query";
+import { firstParam, occupancyOf, param, readStayQuery, stayHref, writeStayQuery } from "./stay-query";
 
 // 00:30 on 30 December 2026 in Tokyo, still the 29th in UTC and the Americas.
 const context = { now: new Date("2026-12-29T15:30:00Z"), settings: DEFAULT_SETTINGS };
@@ -95,5 +95,22 @@ describe("round trip", () => {
   it("reads Next's searchParams, taking the first of repeated values", () => {
     const { query } = readStayQuery({ guests: ["3", "7"], rooms: "1", tier: undefined }, context);
     expect(query).toMatchObject({ guests: 3, rooms: 1, tier: null });
+  });
+});
+
+describe("query values", () => {
+  it("take the first of repeated values, and treat an empty one as absent", () => {
+    expect(firstParam(["a", "b"])).toBe("a");
+    expect(firstParam("")).toBeNull();
+    expect(firstParam(undefined)).toBeNull();
+    expect(param(new URLSearchParams("q=x&q=y"), "q")).toBe("x");
+    expect(param({ q: [] }, "q")).toBeNull();
+  });
+
+  it("build a link that carries the stay", () => {
+    const { query } = read("checkIn=2028-02-28&checkOut=2028-03-01&guests=3");
+    expect(stayHref("/stays/araha-beach", query)).toBe(
+      "/stays/araha-beach?checkIn=2028-02-28&checkOut=2028-03-01&guests=3&rooms=1",
+    );
   });
 });

@@ -17,15 +17,16 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Price } from "@/components/ui/Price";
 import { Link } from "@/i18n/navigation";
 import { requireAdminOrNotFound } from "@/lib/admin-access/require";
+import { isId } from "@/lib/ids";
 import { formatYen } from "@/lib/price";
 import { hotel } from "@/server/hotel";
 import { checkInAction, checkOutAction, noShowAction } from "../../actions";
-import { errorText, isUuid, one, pageLocale } from "../../params";
+import { errorText, one, pageLocale } from "../../params";
 
 type Props = PageProps<"/[locale]/admin/bookings/[id]">;
 
 async function load(id: string) {
-  if (!isUuid(id)) notFound();
+  if (!isId(id)) notFound();
   try {
     return await getBooking(hotel, id);
   } catch (error) {

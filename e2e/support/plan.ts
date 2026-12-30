@@ -1,6 +1,10 @@
 import type { Stay } from "@gahyki/thehotel";
 import type { TestInfo } from "@playwright/test";
+import { routing } from "../../src/i18n/routing";
 import { OPEN_LANES, SLUGS, seedPlan, seedToday } from "../../src/seed/plan";
+
+export const LOCALES = routing.locales;
+export type { Locale } from "../../src/i18n/routing";
 
 // The seed's dates, from the same SEED_TODAY (or today in Asia/Tokyo) the seed ran with.
 export const plan = seedPlan(seedToday());
@@ -8,15 +12,19 @@ export { SLUGS };
 
 /**
  * Each area's slice of plan.open: one-night stays with every room free at every property. A test takes stay n of
- * its area; the desktop and phone projects get different nights, so parallel runs never share rooms. The search
- * and booking slices hold the nights those specs already use (plan.open[0..4] and [56..63]).
+ * its area; the desktop and phone projects get different nights, so parallel runs never share rooms. The booking
+ * slice is shared out by night (e2e/booking/helpers.ts LANES), each run on another room type.
  */
 export const OPEN_STAYS = {
   search: [0, 8],
   home: [8, 12],
   admin: [12, 20],
   payments: [20, 28],
-  stays: [28, 56],
+  stays: [28, 36],
+  journey: [36, 40],
+  race: [40, 44],
+  matrix: [44, 52],
+  vercel: [52, 56],
   booking: [56, 64],
 } as const satisfies Record<string, readonly [number, number]>;
 

@@ -1,21 +1,28 @@
 import { errorMessage, formatHotelTime, localize } from "@gahyki/thehotel/client";
+import { listReviews, type RatingSummary } from "@gahyki/thehotel/search";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { cache } from "react";
-import { SlotPlaceholder } from "@/components/hero/SlotPlaceholder";
+import { cache, Suspense } from "react";
+import { StepIndicator } from "@/components/booking/StepIndicator";
+import { LocationMap } from "@/components/location/LocationMap";
 import { AmenityList } from "@/components/property/AmenityList";
 import { Gallery } from "@/components/property/Gallery";
 import { PropertyFacts } from "@/components/property/PropertyFacts";
 import { galleryPhotos } from "@/components/property/photo";
 import { japaneseAddress, tierLadder } from "@/components/property/property-view";
 import { TierLadder } from "@/components/property/TierLadder";
+import { RatingBadge } from "@/components/reviews/RatingBadge";
+import { ReviewList } from "@/components/reviews/ReviewList";
 import { BookingSelection } from "@/components/rooms/BookingSelection";
 import { holdStayOf } from "@/components/rooms/hold-request";
 import { RoomsSection } from "@/components/rooms/RoomsSection";
 import { defaultPlanId, noRoomReason, roomCards, selectablePlans } from "@/components/rooms/room-view";
 import { StayBar } from "@/components/rooms/StayBar";
 import { stayShortText, stayText } from "@/components/rooms/stay-view";
+import { searchBounds } from "@/components/search/bounds";
+import { searchHref } from "@/components/search/query";
+import { SearchForm } from "@/components/search/SearchForm";
 import { Container } from "@/components/ui/Container";
 import { MobileBottomBar } from "@/components/ui/MobileBottomBar";
 import type { Locale } from "@/i18n/routing";
@@ -53,15 +60,8 @@ export default async function StayPage({ params, searchParams }: Props) {
   const unavailable = noRoomReason(rooms);
   const chosen = query.stay ? { ...query, stay: query.stay } : null;
   const name = localize(detail.name, locale);
-
-  // Filled when the parts are joined.
-  const slots = {
-    stepIndicator: <SlotPlaceholder />,
-    ratingBadge: <SlotPlaceholder />,
-    searchForm: <SlotPlaceholder />,
-    locationMap: <SlotPlaceholder lines={3} />,
-    reviewList: <SlotPlaceholder lines={3} />,
-  };
+  const bounds = searchBounds(now, hotel.settings);
+  const action = `/stays/${detail.slug}`;
 
   return (
     <BookingSelection plans={selectablePlans(rooms)} defaultPlanId={defaultPlanId(rooms)} stay={holdStayOf(query)}>
@@ -75,7 +75,9 @@ export default async function StayPage({ params, searchParams }: Props) {
           </p>
           <h1 className="text-3xl leading-tight font-bold text-balance md:text-5xl">{name}</h1>
           <p className="text-lg text-pretty text-ink-600">{localize(detail.tagline, locale)}</p>
-          <div className="max-w-sm">{slots.ratingBadge}</div>
+          <div className="max-w-sm">
+            <RatingBadge rating={detail.rating} />
+          </div>
         </header>
 
         <Gallery photos={galleryPhotos(detail, locale)} label={t("gallery.label", { name })} />
@@ -129,22 +131,35 @@ export default async function StayPage({ params, searchParams }: Props) {
           unavailable={unavailable}
           issues={[...new Set(issues)].map((code) => errorMessage(code, locale))}
           holdMinutes={hotel.settings.holdMinutes}
-          stepIndicator={slots.stepIndicator}
-          searchForm={slots.searchForm}
+          stepIndicator={<StepIndicator current={2} />}
+          searchForm={
+            <SearchForm
+              key={searchHref(action, query)}
+              action={action}
+              defaults={query}
+              today={bounds.today}
+              horizonDays={bounds.horizonDays}
+              maxNights={bounds.maxNights}
+              maxRooms={bounds.maxRooms}
+              withTier={false}
+            />
+          }
         />
 
         <section aria-labelledby="location-title" className="space-y-4">
           <h2 id="location-title" className="text-2xl font-bold">
             {t("location.title")}
           </h2>
-          {slots.locationMap}
+          <LocationMap name={name} location={detail.location} places={detail.nearby} />
         </section>
 
         <section aria-labelledby="reviews-title" className="space-y-4">
           <h2 id="reviews-title" className="text-2xl font-bold">
             {t("reviews.title")}
           </h2>
-          {slots.reviewList}
+          <Suspense fallback={<div aria-hidden="true" className="h-48 animate-pulse rounded-2xl bg-sand-100" />}>
+            <PropertyReviews propertyId={detail.id} rating={detail.rating} />
+          </Suspense>
         </section>
       </Container>
 
@@ -153,4 +168,12 @@ export default async function StayPage({ params, searchParams }: Props) {
       </MobileBottomBar>
     </BookingSelection>
   );
+}
+
+const REVIEWS = 6;
+
+// Streams in after the rooms: the page's prices never wait for reviews.
+async function PropertyReviews({ propertyId, rating }: { propertyId: string; rating: RatingSummary | null }) {
+  const reviews = await listReviews(hotel, propertyId, { order: "top", limit: REVIEWS });
+  return <ReviewList reviews={reviews} rating={rating} labelledBy="reviews-title" />;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { holdPageState, isId, providerReturnOf, returnPageState } from "./state";
+import { holdPageState, providerReturnOf, returnPageState } from "./state";
 
 const now = new Date("2028-02-27T06:00:00.000Z");
 const holdId = "0b6f3c3e-8e0b-4c39-9a8e-0a5b2f2c1d11";
@@ -70,13 +70,5 @@ describe("the provider's query", () => {
     });
     expect(providerReturnOf({ a: ["1", "2"], skip: undefined })).toEqual({ a: "2" });
     expect(providerReturnOf({})).toEqual({});
-  });
-
-  it("ids are lower-case UUIDs only", () => {
-    expect(isId(holdId)).toBe(true);
-    expect(isId(holdId.toUpperCase())).toBe(false);
-    expect(isId("return")).toBe(false);
-    expect(isId(`${holdId}'`)).toBe(false);
-    expect(isId(undefined)).toBe(false);
   });
 });

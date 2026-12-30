@@ -1,33 +1,35 @@
 import { DEFAULT_SETTINGS } from "@gahyki/thehotel";
 import { errorMessage, localize, tierKindLabel } from "@gahyki/thehotel/client";
-import { expect, test } from "@playwright/test";
 import { amenities, contentBySlug } from "../../src/seed/content.ts";
-import { SLUGS } from "../../src/seed/plan.ts";
-import { locales, message, plan, reportCspViolations, stayUrl, watchForErrors } from "./support";
+import { watchForErrors } from "../support/errors";
+import { text } from "../support/messages";
+import { LOCALES, openStay, plan, SLUGS } from "../support/plan";
+import { expect, test } from "../support/test";
+import { stayUrl } from "./support";
 
-reportCspViolations();
+// Read-only: these tests never hold a room, on a night of their own.
+const openNight = (testInfo: Parameters<typeof openStay>[2]) => openStay("stays", 0, testInfo);
 
-// Read-only: these tests never hold a room, so any open night will do.
-const openNight = plan.open.at(-1) ?? plan.oneLeft;
-
-for (const locale of locales) {
-  test(`${locale}: Double King comes first and is labelled, and the amenities are named`, async ({ page }) => {
-    const errors = watchForErrors(page);
-    await page.goto(stayUrl(locale, SLUGS.arahaBeach, openNight));
+for (const locale of LOCALES) {
+  test(`${locale}: Double King comes first and is labelled, and the amenities are named`, async ({
+    page,
+  }, testInfo) => {
+    const errors = await watchForErrors(page);
+    await page.goto(stayUrl(locale, SLUGS.arahaBeach, openNight(testInfo)));
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
 
     const doubleKing = tierKindLabel("double_king", locale);
     const firstRoom = page.locator("article[data-room]").first();
     await expect(firstRoom.getByRole("heading", { level: 3 })).toHaveText(doubleKing);
-    await expect(firstRoom).toContainText(message(locale, "rooms.topTier", { tier: doubleKing }));
+    await expect(firstRoom).toContainText(text(locale, "stays", "rooms.topTier", { tier: doubleKing }));
     await expect(firstRoom.locator("[data-rate-plan]")).not.toHaveCount(0);
     // Every plan on the page is in one radio group, so each radio names its room.
     await expect(firstRoom.getByRole("radio").first()).toHaveAccessibleName(new RegExp(`^${doubleKing}`));
 
     const ladder = page.locator("[data-tier]");
     await expect(ladder.first()).toContainText(doubleKing);
-    await expect(ladder.first()).toContainText(message(locale, "tiers.top"));
-    await expect(ladder.nth(1)).not.toContainText(message(locale, "tiers.top"));
+    await expect(ladder.first()).toContainText(text(locale, "stays", "tiers.top"));
+    await expect(ladder.nth(1)).not.toContainText(text(locale, "stays", "tiers.top"));
 
     const expected = contentBySlug[SLUGS.arahaBeach].amenityCodes.map((code) => {
       const amenity = amenities.find((entry) => entry.code === code);
@@ -58,23 +60,23 @@ test("a seeded one-room night shows 'Only 1 left' on Double King", async ({ page
 
 test("a property sold out tonight shows no offers", async ({ page, isMobile }) => {
   await page.goto(stayUrl("en", SLUGS.americanVillage, plan.soldOut.americanVillage));
-  await expect(page.locator("[data-sold-out]")).toContainText(message("en", "rooms.soldOutAll"));
+  await expect(page.locator("[data-sold-out]")).toContainText(text("en", "stays", "rooms.soldOutAll"));
   await expect(page.locator("[data-rate-plan]")).toHaveCount(0);
   const rooms = page.locator("article[data-room]");
   await expect(rooms).toHaveCount(3);
-  for (const room of await rooms.all()) await expect(room).toContainText(message("en", "rooms.soldOut"));
+  for (const room of await rooms.all()) await expect(room).toContainText(text("en", "stays", "rooms.soldOut"));
   await expect(page.getByText(/Only \d+ left/)).toHaveCount(0);
   if (isMobile) {
     const bar = page.locator('[data-bottom-bar="page"]');
-    await expect(bar).toContainText(message("en", "bar.soldOut"));
+    await expect(bar).toContainText(text("en", "stays", "bar.soldOut"));
     await expect(bar.getByRole("button")).toHaveCount(1); // the language switcher only
-    await expect(bar.getByRole("link", { name: message("en", "bar.changeDates") })).toBeVisible();
+    await expect(bar.getByRole("link", { name: text("en", "stays", "bar.changeDates") })).toBeVisible();
   }
 });
 
 test("without dates the rooms ask for dates and show no prices", async ({ page, isMobile }) => {
   await page.goto(stayUrl("ja", SLUGS.miyakojima, null));
-  await expect(page.locator("[data-stay-summary]")).toHaveText(message("ja", "rooms.datesPrompt"));
+  await expect(page.locator("[data-stay-summary]")).toHaveText(text("ja", "stays", "rooms.datesPrompt"));
   await expect(page.locator("[data-rate-plan]")).toHaveCount(0);
   await expect(page.locator("article[data-room]").first().getByRole("heading", { level: 3 })).toHaveText(
     tierKindLabel("double_king", "ja"),
@@ -83,33 +85,38 @@ test("without dates the rooms ask for dates and show no prices", async ({ page, 
   await expect(page.locator("[data-sold-out], [data-too-small]")).toHaveCount(0);
   if (isMobile) {
     const bar = page.locator('[data-bottom-bar="page"]');
-    await expect(bar).toContainText(message("ja", "bar.noDates"));
-    await expect(bar.getByRole("link", { name: message("ja", "bar.chooseDates") })).toBeVisible();
+    await expect(bar).toContainText(text("ja", "stays", "bar.noDates"));
+    await expect(bar.getByRole("link", { name: text("ja", "stays", "bar.chooseDates") })).toBeVisible();
   }
 });
 
-test("a party no room sleeps is told to add a room, not that the property is booked up", async ({ page, isMobile }) => {
+test("a party no room sleeps is told to add a room, not that the property is booked up", async ({
+  page,
+  isMobile,
+}, testInfo) => {
   // The largest seeded room sleeps 5.
-  const url = `${stayUrl("en", SLUGS.arahaBeach, openNight)}&guests=6`;
+  const url = `${stayUrl("en", SLUGS.arahaBeach, openNight(testInfo))}&guests=6`;
   await page.goto(url);
-  await expect(page.locator("[data-too-small]")).toContainText(message("en", "rooms.tooSmallAll"));
+  await expect(page.locator("[data-too-small]")).toContainText(text("en", "stays", "rooms.tooSmallAll"));
   await expect(page.locator("[data-sold-out]")).toHaveCount(0);
   await expect(page.locator("[data-rate-plan]")).toHaveCount(0);
   for (const room of await page.locator("article[data-room]").all()) {
-    await expect(room.locator("[data-unavailable]")).toHaveText(message("en", "rooms.tooSmall", { guests: 6 }));
+    await expect(room.locator("[data-unavailable]")).toHaveText(text("en", "stays", "rooms.tooSmall", { guests: 6 }));
   }
   if (isMobile) {
     const bar = page.locator('[data-bottom-bar="page"]');
-    await expect(bar).toContainText(message("en", "bar.tooSmall"));
-    await expect(bar).not.toContainText(message("en", "bar.soldOut"));
-    await expect(bar.getByRole("link", { name: message("en", "bar.changeGuests") })).toBeVisible();
+    await expect(bar).toContainText(text("en", "stays", "bar.tooSmall"));
+    await expect(bar).not.toContainText(text("en", "stays", "bar.soldOut"));
+    await expect(bar.getByRole("link", { name: text("en", "stays", "bar.changeGuests") })).toBeVisible();
   }
 
   // In two rooms the same party fits, and the per-night price says it covers both.
   await page.goto(`${url}&rooms=2`);
   await expect(page.locator("[data-too-small], [data-sold-out]")).toHaveCount(0);
-  const plan = page.locator("#room-double_king_room [data-rate-plan]").first();
-  await expect(plan.locator("[data-per-night]")).toContainText(message("en", "ratePlan.perNightRooms", { rooms: 2 }));
+  const ratePlan = page.locator("#room-double_king_room [data-rate-plan]").first();
+  await expect(ratePlan.locator("[data-per-night]")).toContainText(
+    text("en", "stays", "ratePlan.perNightRooms", { rooms: 2 }),
+  );
 });
 
 test("29 February 2027 in the URL is refused on the page, in the guest's language", async ({ page }) => {

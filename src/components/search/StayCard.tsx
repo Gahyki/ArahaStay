@@ -10,14 +10,24 @@ import { placeNames } from "./results";
 export const STAY_CARD_SIZES = "(min-width: 1024px) 352px, (min-width: 640px) 50vw, 100vw";
 
 /** A property before dates are chosen: photo, name, place, rating and a link to its page. */
-export function StayCard({ property, href, cta }: { property: PropertySummary; href: string; cta: string }) {
+export function StayCard({
+  property,
+  href,
+  cta,
+  first = false,
+}: {
+  property: PropertySummary;
+  href: string;
+  cta: string;
+  first?: boolean;
+}) {
   const locale = useLocale() as Locale;
   return (
     <article
       data-stay={property.slug}
       className="group relative flex flex-col overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-soft"
     >
-      <CardPhoto photo={property.photo} sizes={STAY_CARD_SIZES} className="aspect-[4/3]" />
+      <CardPhoto photo={property.photo} sizes={STAY_CARD_SIZES} className="aspect-[4/3]" first={first} />
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div>
           <h3 className="text-lg font-bold text-ink-900">

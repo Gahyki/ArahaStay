@@ -1,18 +1,9 @@
-import { expect, test } from "@playwright/test";
-import {
-  chooseMethod,
-  expectConfirmation,
-  fillGuest,
-  holdRoom,
-  LOCALES,
-  lane,
-  reportCsp,
-  runIndex,
-  text,
-  watchErrors,
-} from "./helpers";
-
-test.beforeEach(async ({ page }) => reportCsp(page));
+import { holdAnyRoom } from "../support/api";
+import { watchForErrors } from "../support/errors";
+import { text } from "../support/messages";
+import { LOCALES } from "../support/plan";
+import { expect, test } from "../support/test";
+import { chooseMethod, expectConfirmation, fillGuest, lane, runIndex } from "./helpers";
 
 for (const locale of LOCALES) {
   test(`${locale}: the phone bottom bar keeps the total and Pay within thumb reach`, async ({
@@ -20,8 +11,8 @@ for (const locale of LOCALES) {
     isMobile,
   }, testInfo) => {
     test.skip(!isMobile, "phones only");
-    const errors = watchErrors(page);
-    const holdId = await holdRoom(page, lane("phoneBar"), runIndex(locale, testInfo), locale);
+    const errors = await watchForErrors(page);
+    const holdId = await holdAnyRoom(page.request, lane("phoneBar"), runIndex(locale, testInfo), locale);
     await page.goto(`/${locale}/book/${holdId}`);
 
     const bar = page.locator('[data-bottom-bar="page"]');
@@ -32,9 +23,9 @@ for (const locale of LOCALES) {
     const payButton = bar.locator('button[type="submit"]');
     // The bar's Pay goes on to the wallet, or pays by card in place.
     await chooseMethod(page, "alipay");
-    await expect(payButton).toHaveText(text(locale, "payment.continue"));
+    await expect(payButton).toHaveText(text(locale, "booking", "payment.continue"));
     await chooseMethod(page, "card");
-    await expect(payButton).toHaveText(text(locale, "payment.pay"));
+    await expect(payButton).toHaveText(text(locale, "booking", "payment.pay"));
     // The in-page Pay button is for larger screens.
     await expect(page.locator('[data-testid="pay-step"] button[type="submit"]')).toBeHidden();
 

@@ -32,4 +32,10 @@ describe("hotelSettings", () => {
       expect(() => hotelSettings({ HOTEL_HOLD_MINUTES: value })).toThrow(/HOTEL_HOLD_MINUTES/);
     }
   });
+
+  it("never shortens holds on Vercel", () => {
+    expect(hotelSettings({ VERCEL: "1", HOTEL_CLIENT_KEY_SECRET: secret, HOTEL_HOLD_MINUTES: "1" })).not.toHaveProperty(
+      "holdMinutes",
+    );
+  });
 });

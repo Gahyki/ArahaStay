@@ -3,9 +3,9 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { BookDirectLink } from "@/components/layout/BookDirectLink";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
-import { ButtonLink } from "@/components/ui/Button";
 import { MobileBottomBar } from "@/components/ui/MobileBottomBar";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
@@ -45,9 +45,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           </main>
           <SiteFooter />
           <MobileBottomBar kind="default">
-            <ButtonLink href="/#search" className="flex-1 text-center leading-tight">
-              {t("bookDirect")}
-            </ButtonLink>
+            <BookDirectLink className="flex-1 text-center leading-tight" />
           </MobileBottomBar>
         </NextIntlClientProvider>
       </body>

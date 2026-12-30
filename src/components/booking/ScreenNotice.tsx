@@ -85,7 +85,8 @@ export function ScreenNotice({
         >
           <p>{t("qr.body")}</p>
           <div className="flex justify-center py-2 sm:justify-start">
-            <QrCode data={screen.data} label={t("qr.alt", { method: methodName })} />
+            {/* A same-site page is encoded as its full URL, so a phone that scans it opens this site. */}
+            <QrCode data={screen.openUrl ?? screen.data} label={t("qr.alt", { method: methodName })} />
           </div>
           <p role="status" className="flex items-center gap-2 text-ink-900">
             <LoaderCircle aria-hidden="true" className="size-4 animate-spin text-lagoon-700" />

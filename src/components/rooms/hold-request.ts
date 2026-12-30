@@ -1,4 +1,5 @@
 import { ERROR_CODES, type ErrorCode, errorMessage, type Locale } from "@gahyki/thehotel/client";
+import { isId } from "@/lib/ids";
 import { occupancyOf, type StayQuery } from "@/lib/stay-query";
 import type { StaysTranslator } from "./translator";
 
@@ -41,12 +42,10 @@ export type HoldOutcome =
   /** No answer at all. */
   | { kind: "network" };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
 export function holdOutcome(status: number, body: unknown): HoldOutcome {
   const data = field(body, "data");
   const holdId = field(data, "id");
-  if (status === 201 && typeof holdId === "string" && UUID.test(holdId)) return { kind: "held", holdId };
+  if (status === 201 && isId(holdId)) return { kind: "held", holdId };
   const error = field(body, "error");
   const code = field(error, "code");
   switch (code) {

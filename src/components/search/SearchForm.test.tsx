@@ -48,6 +48,18 @@ function roomOptions(html: string) {
 }
 
 describe("SearchForm", () => {
+  it("leaves the tier field out on a property page, passing the URL's tier on", () => {
+    const html = render("en", {
+      action: "/stays/araha-beach",
+      withTier: false,
+      defaults: { ...DEFAULT_STAY_QUERY, tier: "suite" },
+    });
+    expect(html).not.toContain('id="t-tier"');
+    expect(html).toContain('<input type="hidden" name="tier" value="suite"/>');
+    expect(html).toContain('action="/en/stays/araha-beach"');
+    expect(render("en")).toContain('id="t-tier"');
+  });
+
   it("names the last check-in TheHotel accepts when the stay is too far ahead", () => {
     const context = { now, settings: DEFAULT_SETTINGS };
     const last = "2028-06-22" as IsoDate;

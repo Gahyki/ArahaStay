@@ -1,22 +1,10 @@
-import { expect, test } from "@playwright/test";
-import {
-  bookingsOfHold,
-  cancelBookingsOf,
-  chooseMethod,
-  expectConfirmation,
-  fillGuest,
-  holdRoom,
-  LOCALES,
-  lane,
-  pay,
-  reportCsp,
-  runIndex,
-  succeeded,
-  text,
-  watchErrors,
-} from "./helpers";
-
-test.beforeEach(async ({ page }) => reportCsp(page));
+import { holdAnyRoom } from "../support/api";
+import { bookingsOfHold, cancelBookingsOf, succeeded } from "../support/db";
+import { watchForErrors } from "../support/errors";
+import { text } from "../support/messages";
+import { LOCALES } from "../support/plan";
+import { expect, test } from "../support/test";
+import { chooseMethod, expectConfirmation, fillGuest, lane, pay, runIndex } from "./helpers";
 
 // The E2E server runs with one-minute holds (HOTEL_HOLD_MINUTES=1).
 for (const locale of LOCALES) {
@@ -24,16 +12,16 @@ for (const locale of LOCALES) {
     page,
   }, testInfo) => {
     test.setTimeout(150_000);
-    const errors = watchErrors(page);
-    const holdId = await holdRoom(page, lane("expiry"), runIndex(locale, testInfo), locale);
+    const errors = await watchForErrors(page);
+    const holdId = await holdAnyRoom(page.request, lane("expiry"), runIndex(locale, testInfo), locale);
     await page.goto(`/${locale}/book/${holdId}`);
     await expect(page.getByTestId("hold-countdown")).toHaveText(/\b[01]:\d\d\b/);
     await fillGuest(page, locale);
 
     const expired = page.getByTestId("screen-expired");
     await expect(expired).toBeVisible({ timeout: 90_000 });
-    await expect(expired).toContainText(text(locale, "screens.expired.title"));
-    await expect(expired.getByRole("link", { name: text(locale, "screens.searchAgain") })).toHaveAttribute(
+    await expect(expired).toContainText(text(locale, "booking", "screens.expired.title"));
+    await expect(expired.getByRole("link", { name: text(locale, "booking", "screens.searchAgain") })).toHaveAttribute(
       "href",
       new RegExp(`/${locale}/search\\?checkIn=\\d{4}-\\d{2}-\\d{2}&checkOut=`),
     );
@@ -49,8 +37,8 @@ test("en: a payment whose answer was lost is not called expired when the countdo
   page,
 }, testInfo) => {
   test.setTimeout(150_000);
-  const errors = watchErrors(page, true);
-  const holdId = await holdRoom(page, lane("expiry"), runIndex("en", testInfo), "en");
+  const errors = await watchForErrors(page, { allowNetworkErrors: true });
+  const holdId = await holdAnyRoom(page.request, lane("expiry"), runIndex("en", testInfo), "en");
   try {
     await page.goto(`/en/book/${holdId}`);
     // The server books and charges (and extends the hold for the payment), but the answer never arrives.
@@ -69,10 +57,10 @@ test("en: a payment whose answer was lost is not called expired when the countdo
     await expect(network).toBeVisible();
 
     // The page's countdown runs out on the hold it knew; the booking may have gone through, so Check again stays.
-    await expect(page.getByText(text("en", "countdown.ended"))).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByText(text("en", "booking", "countdown.ended"))).toBeVisible({ timeout: 90_000 });
     await expect(network).toBeVisible();
     await expect(page.getByTestId("screen-expired")).toHaveCount(0);
-    await network.getByRole("button", { name: text("en", "screens.checkAgain") }).click();
+    await network.getByRole("button", { name: text("en", "booking", "screens.checkAgain") }).click();
     await expectConfirmation(page, "en");
 
     const bookings = await bookingsOfHold(holdId);

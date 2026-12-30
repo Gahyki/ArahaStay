@@ -1,0 +1,6 @@
+# `vercel deploy` from a clone uploads every file except Vercel's default list, which keeps `.env`.
+.env
+.env.*
+test-results
+playwright-report
+coverage

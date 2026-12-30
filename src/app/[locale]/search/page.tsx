@@ -4,15 +4,16 @@ import { nightsBetween } from "@gahyki/thehotel/dates";
 import { listProperties, type PropertySummary, type SearchResult, searchProperties } from "@gahyki/thehotel/search";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
+import { StepIndicator } from "@/components/booking/StepIndicator";
 import { searchBounds } from "@/components/search/bounds";
-import { param, readSearch, type SearchIssue, searchHref } from "@/components/search/query";
+import { readSearch, type SearchIssue, searchHref } from "@/components/search/query";
 import { ResultCard, UnavailableResult } from "@/components/search/ResultCard";
 import { resultCard, unavailableCards } from "@/components/search/results";
 import { SearchForm } from "@/components/search/SearchForm";
 import { StayCard } from "@/components/search/StayCard";
 import { Container } from "@/components/ui/Container";
 import type { Locale } from "@/i18n/routing";
-import { occupancyOf, readStayQuery, type StayQuery } from "@/lib/stay-query";
+import { occupancyOf, param, readStayQuery, type StayQuery } from "@/lib/stay-query";
 import { hotel } from "@/server/hotel";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -61,7 +62,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/[locale]/
     <>
       <div className="border-b border-sand-200 bg-sand-100">
         <Container className="py-6 md:py-8">
-          <h1 className="text-2xl font-bold text-ink-900 md:text-3xl">{t("results.title")}</h1>
+          <StepIndicator current={1} />
+          <h1 className="mt-4 text-2xl font-bold text-ink-900 md:text-3xl">{t("results.title")}</h1>
           <div className="mt-4">
             <SearchForm
               key={`${searchHref("/search", query)}|${outcome.kind === "issues" ? JSON.stringify(outcome.issues) : ""}`}
@@ -132,9 +134,10 @@ async function Results({
         </p>
       </div>
       {cards.length === 0 && <p className="text-ink-900">{t("none")}</p>}
-      {cards.map((card) => (
+      {cards.map((card, index) => (
         <ResultCard
           key={card.slug}
+          first={index === 0}
           card={card}
           href={searchHref(`/stays/${card.slug}`, query)}
           nights={nights}
@@ -158,9 +161,14 @@ async function Results({
 function StayGrid({ properties, query, cta }: { properties: PropertySummary[]; query: StayQuery; cta: string }) {
   return (
     <ul className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {properties.map((property) => (
+      {properties.map((property, index) => (
         <li key={property.slug}>
-          <StayCard property={property} href={searchHref(`/stays/${property.slug}`, query)} cta={cta} />
+          <StayCard
+            property={property}
+            href={searchHref(`/stays/${property.slug}`, query)}
+            cta={cta}
+            first={index === 0}
+          />
         </li>
       ))}
     </ul>

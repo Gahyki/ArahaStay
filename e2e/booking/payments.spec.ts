@@ -1,38 +1,26 @@
-import { expect, test } from "@playwright/test";
-import {
-  bookingsOfHold,
-  chooseMethod,
-  decideAtProvider,
-  expectConfirmation,
-  fillGuest,
-  holdRoom,
-  LOCALES,
-  lane,
-  pay,
-  reportCsp,
-  runIndex,
-  succeeded,
-  text,
-  watchErrors,
-} from "./helpers";
-
-test.beforeEach(async ({ page }) => reportCsp(page));
+import { holdAnyRoom } from "../support/api";
+import { bookingsOfHold, succeeded } from "../support/db";
+import { watchForErrors } from "../support/errors";
+import { text } from "../support/messages";
+import { LOCALES } from "../support/plan";
+import { expect, test } from "../support/test";
+import { chooseMethod, decideAtProvider, expectConfirmation, fillGuest, lane, pay, runIndex } from "./helpers";
 
 const isPlace = (url: URL) => url.pathname === "/api/hotel/bookings";
 
 for (const locale of LOCALES) {
   test.describe(locale, () => {
     test("force switch: a decline, then success with another method", async ({ page }, testInfo) => {
-      const errors = watchErrors(page);
-      const holdId = await holdRoom(page, lane("decline"), runIndex(locale, testInfo), locale);
+      const errors = await watchForErrors(page);
+      const holdId = await holdAnyRoom(page.request, lane("decline"), runIndex(locale, testInfo), locale);
       await page.goto(`/${locale}/book/${holdId}?mockPayment=decline:insufficient_funds`);
       await fillGuest(page, locale);
       await chooseMethod(page, "card");
       await pay(page, testInfo);
 
       const declined = page.getByTestId("screen-declined");
-      await expect(declined).toContainText(text(locale, "screens.declined.title"));
-      await expect(declined).toContainText(text(locale, "screens.declineReasons.insufficient_funds"));
+      await expect(declined).toContainText(text(locale, "booking", "screens.declined.title"));
+      await expect(declined).toContainText(text(locale, "booking", "screens.declineReasons.insufficient_funds"));
       await expect(page.getByTestId("hold-countdown")).toBeVisible();
       // The switch applied to one payment only.
       expect(new URL(page.url()).searchParams.get("mockPayment")).toBeNull();
@@ -41,7 +29,7 @@ for (const locale of LOCALES) {
       await page.reload();
       expect(new URL(page.url()).searchParams.get("booking")).toBe((await bookingsOfHold(holdId))[0]?.id);
       await expect(page.getByTestId("screen-declined")).toContainText(
-        text(locale, "screens.declineReasons.insufficient_funds"),
+        text(locale, "booking", "screens.declineReasons.insufficient_funds"),
       );
       await expect(page.locator("#guest-givenName")).toHaveCount(0);
 
@@ -61,18 +49,18 @@ for (const locale of LOCALES) {
 
     test("a timeout, then Check again confirms exactly once", async ({ page }, testInfo) => {
       // The background resolver may be resending the attempt when Check again arrives: a 409 (still processing) is expected.
-      const errors = watchErrors(page, true);
-      const holdId = await holdRoom(page, lane("timeout"), runIndex(locale, testInfo), locale);
+      const errors = await watchForErrors(page, { allowNetworkErrors: true });
+      const holdId = await holdAnyRoom(page.request, lane("timeout"), runIndex(locale, testInfo), locale);
       await page.goto(`/${locale}/book/${holdId}?mockPayment=timeout`);
       await fillGuest(page, locale);
       await chooseMethod(page, "card");
       await pay(page, testInfo);
 
       const pending = page.getByTestId("screen-pending");
-      await expect(pending).toContainText(text(locale, "screens.pending.title"));
-      await expect(pending).toContainText(text(locale, "screens.pending.body"));
+      await expect(pending).toContainText(text(locale, "booking", "screens.pending.title"));
+      await expect(pending).toContainText(text(locale, "booking", "screens.pending.body"));
       // Check again resends the same attempt (same idempotency key); the server may have settled it meanwhile.
-      await pending.getByRole("button", { name: text(locale, "screens.checkAgain") }).click();
+      await pending.getByRole("button", { name: text(locale, "booking", "screens.checkAgain") }).click();
       await expectConfirmation(page, locale);
 
       const bookings = await bookingsOfHold(holdId);
@@ -91,10 +79,10 @@ for (const locale of LOCALES) {
     });
 
     test("an aborted POST /bookings, then Check again, makes one booking", async ({ page }, testInfo) => {
-      const errors = watchErrors(page, true);
-      const holdId = await holdRoom(page, lane("aborted"), runIndex(locale, testInfo), locale);
+      const errors = await watchForErrors(page, { allowNetworkErrors: true });
+      const holdId = await holdAnyRoom(page.request, lane("aborted"), runIndex(locale, testInfo), locale);
       await page.goto(`/${locale}/book/${holdId}`);
-      const changeRoom = page.getByRole("button", { name: text(locale, "summary.changeRoom") });
+      const changeRoom = page.getByRole("button", { name: text(locale, "booking", "summary.changeRoom") });
       await expect(changeRoom).toBeVisible();
       // The server books and charges, but the answer never reaches the browser.
       await page.route(
@@ -110,10 +98,10 @@ for (const locale of LOCALES) {
       await pay(page, testInfo);
 
       const network = page.getByTestId("screen-network");
-      await expect(network).toContainText(text(locale, "screens.network.title"));
+      await expect(network).toContainText(text(locale, "booking", "screens.network.title"));
       // Giving the hold back now could leave a paid booking behind.
       await expect(changeRoom).toHaveCount(0);
-      await network.getByRole("button", { name: text(locale, "screens.checkAgain") }).click();
+      await network.getByRole("button", { name: text(locale, "booking", "screens.checkAgain") }).click();
       await expectConfirmation(page, locale);
 
       const bookings = await bookingsOfHold(holdId);
@@ -125,8 +113,8 @@ for (const locale of LOCALES) {
     });
 
     test("a wallet redirect: approved at the provider, back to a confirmation", async ({ page }, testInfo) => {
-      const errors = watchErrors(page);
-      const holdId = await holdRoom(page, lane("walletApprove"), runIndex(locale, testInfo), locale);
+      const errors = await watchForErrors(page);
+      const holdId = await holdAnyRoom(page.request, lane("walletApprove"), runIndex(locale, testInfo), locale);
       await page.goto(`/${locale}/book/${holdId}`);
       await fillGuest(page, locale);
       await chooseMethod(page, "alipay");
@@ -140,8 +128,8 @@ for (const locale of LOCALES) {
     });
 
     test("a wallet redirect: cancelled at the provider, then paid by card", async ({ page }, testInfo) => {
-      const errors = watchErrors(page);
-      const holdId = await holdRoom(page, lane("walletCancel"), runIndex(locale, testInfo), locale);
+      const errors = await watchForErrors(page);
+      const holdId = await holdAnyRoom(page.request, lane("walletCancel"), runIndex(locale, testInfo), locale);
       await page.goto(`/${locale}/book/${holdId}`);
       await fillGuest(page, locale);
       await chooseMethod(page, "kakao_pay");
@@ -150,7 +138,7 @@ for (const locale of LOCALES) {
 
       await page.waitForURL(new RegExp(`/${locale}/book/return/[0-9a-f-]{36}$`));
       const declined = page.getByTestId("screen-declined");
-      await expect(declined).toContainText(text(locale, "screens.declineReasons.wallet_cancelled"));
+      await expect(declined).toContainText(text(locale, "booking", "screens.declineReasons.wallet_cancelled"));
       await chooseMethod(page, "card");
       await pay(page, testInfo);
       await expectConfirmation(page, locale);

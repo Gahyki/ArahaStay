@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
-import { expect, type Page, test } from "@playwright/test";
-
-const locales = ["en", "zh-CN", "zh-TW", "ja", "ko"] as const;
+import { watchForErrors } from "./support/errors";
+import { messages } from "./support/messages";
+import { LOCALES, openStay, SLUGS } from "./support/plan";
+import { expect, test } from "./support/test";
 
 // The Noto CJK family each locale must name first, and the other regions' it must not name, so Han renders in its own regional forms.
 const regionalFamily: Record<string, string | undefined> = {
@@ -11,47 +11,31 @@ const regionalFamily: Record<string, string | undefined> = {
   ko: "Noto Sans CJK KR",
 };
 
-function common(locale: string) {
-  return JSON.parse(readFileSync(`messages/${locale}/common.json`, "utf8"));
-}
+for (const locale of LOCALES) {
+  // The home page, then search results and a property page, whose names and descriptions come from the database.
+  test(`${locale} renders its own text with no broken characters`, async ({ page }, testInfo) => {
+    const errors = await watchForErrors(page);
+    const stay = openStay("stays", 2, testInfo);
+    const dates = `checkIn=${stay.checkIn}&checkOut=${stay.checkOut}`;
+    for (const path of [`/${locale}`, `/${locale}/search?${dates}`, `/${locale}/stays/${SLUGS.arahaBeach}?${dates}`]) {
+      await page.goto(path);
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await expect(page.locator("footer")).toContainText(messages(locale, "common").footer.pricesNote);
+      await page.evaluate(() => document.fonts.ready);
 
-// Fails the test on any CSP violation, console error or page error.
-function watchForErrors(page: Page) {
-  const errors: string[] = [];
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-  page.on("pageerror", (e) => errors.push(e.message));
-  return errors;
-}
+      const text = await page.locator("body").innerText();
+      expect(text, path).not.toContain("\uFFFD");
+      const missing = await page.evaluate(missingGlyphs, text);
+      expect(missing, `characters drawn as empty boxes (tofu) on ${path}`).toEqual([]);
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    document.addEventListener("securitypolicyviolation", (e) => {
-      console.error(`CSP violation: ${e.violatedDirective} ${e.blockedURI}`);
-    });
-  });
-});
-
-for (const locale of locales) {
-  test(`${locale} renders its own text with no broken characters`, async ({ page }) => {
-    const errors = watchForErrors(page);
-    await page.goto(`/${locale}`);
-    await expect(page.locator("html")).toHaveAttribute("lang", locale);
-    const messages = common(locale);
-    await expect(page.locator("footer")).toContainText(messages.footer.pricesNote);
-    await page.evaluate(() => document.fonts.ready);
-
-    const text = await page.locator("body").innerText();
-    expect(text).not.toContain("\uFFFD");
-    const missing = await page.evaluate(missingGlyphs, text);
-    expect(missing, "characters drawn as empty boxes (tofu)").toEqual([]);
-
-    const family = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
-    const own = regionalFamily[locale];
-    if (own) {
-      expect(family).toContain(own);
-      for (const other of Object.values(regionalFamily)) if (other !== own) expect(family).not.toContain(other);
+      const family = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+      const own = regionalFamily[locale];
+      if (own) {
+        expect(family).toContain(own);
+        for (const other of Object.values(regionalFamily)) if (other !== own) expect(family).not.toContain(other);
+      }
+      await page.waitForLoadState("networkidle");
     }
-    await page.waitForLoadState("networkidle");
     expect(errors).toEqual([]);
   });
 }

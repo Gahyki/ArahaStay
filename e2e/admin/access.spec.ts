@@ -1,8 +1,9 @@
 import { request as http } from "node:http";
-import { expect, request as newRequest, test } from "@playwright/test";
+import { request as newRequest } from "@playwright/test";
 import { holdRoom, placeBooking } from "../support/api";
 import { openStay, SLUGS } from "../support/plan";
 import { adminBaseURL } from "../support/servers";
+import { expect, test } from "../support/test";
 
 // Admin is refused (the 404 page) unless the guard's four conditions hold, and for cross-site requests.
 

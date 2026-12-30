@@ -41,6 +41,8 @@ export type SearchFormProps = {
   /** The form's id. With `submit="outside"` a button elsewhere submits it: `<button type="submit" form={id}>`. */
   id?: string;
   submit?: "inside" | "outside";
+  /** The minimum tier field; a property page leaves it out and passes the URL's tier on unchanged. */
+  withTier?: boolean;
 };
 
 const MAX_GUESTS = 16;
@@ -57,6 +59,7 @@ export function SearchForm({
   issues = [],
   id,
   submit = "inside",
+  withTier = true,
 }: SearchFormProps) {
   const locale = useLocale() as Locale;
   const t = useTranslations("search");
@@ -119,6 +122,7 @@ export function SearchForm({
           <input type="hidden" name="checkOut" value={range.checkOut} />
         </>
       )}
+      {!withTier && tier && <input type="hidden" name="tier" value={tier} />}
       {withRegion && (
         <SelectField
           id={`${formId}-region`}
@@ -190,27 +194,29 @@ export function SearchForm({
           </option>
         ))}
       </SelectField>
-      <SelectField
-        id={`${formId}-tier`}
-        name="tier"
-        label={t("form.tier")}
-        value={tier ?? ""}
-        onChange={(value) => {
-          setTier((TIER_KINDS as readonly string[]).includes(value) ? (value as TierKind) : null);
-          clear("tier");
-        }}
-        errorId={errorId("tier")}
-        className="col-span-2 lg:col-span-1"
-      >
-        <option value="">{t("form.anyTier")}</option>
-        {tierOptions.map((kind) => (
-          <option key={kind} value={kind}>
-            {kind === "double_king"
-              ? tierKindLabel(kind, locale)
-              : t("form.tierAtLeast", { tier: tierKindLabel(kind, locale) })}
-          </option>
-        ))}
-      </SelectField>
+      {withTier && (
+        <SelectField
+          id={`${formId}-tier`}
+          name="tier"
+          label={t("form.tier")}
+          value={tier ?? ""}
+          onChange={(value) => {
+            setTier((TIER_KINDS as readonly string[]).includes(value) ? (value as TierKind) : null);
+            clear("tier");
+          }}
+          errorId={errorId("tier")}
+          className="col-span-2 lg:col-span-1"
+        >
+          <option value="">{t("form.anyTier")}</option>
+          {tierOptions.map((kind) => (
+            <option key={kind} value={kind}>
+              {kind === "double_king"
+                ? tierKindLabel(kind, locale)
+                : t("form.tierAtLeast", { tier: tierKindLabel(kind, locale) })}
+            </option>
+          ))}
+        </SelectField>
+      )}
       {submit === "inside" && (
         <Button type="submit" size="lg" className="col-span-4 lg:col-span-1 lg:self-stretch">
           {t("form.submit")}

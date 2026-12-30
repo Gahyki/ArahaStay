@@ -1,95 +1,76 @@
 # Araha Stay
 
-The direct-booking site for Araha Stay: spacious apartment stays in Chatan, Okinawa, for guests from Japan, China, Taiwan, Korea and beyond. Next.js 16 (App Router), TypeScript, Tailwind CSS 4 and next-intl 4 in English, Simplified Chinese, Traditional Chinese, Japanese and Korean. Bookings, rooms, prices and guest data come from the [TheHotel](https://github.com/Gahyki/TheHotel) library, pinned to a commit in `package.json`; [docs/architecture.md](docs/architecture.md) says how the two meet.
+The direct-booking site for Araha Stay: spacious apartment stays in Okinawa for guests from Japan, China, Taiwan, Korea and beyond. Guests search by region, dates, guests, rooms and minimum room tier, pick a room (Double King is always the top tier), and book in three steps with a mocked card, Alipay, WeChat Pay or Kakao Pay payment, in English, Simplified Chinese, Traditional Chinese, Japanese or Korean. Prices are in yen with tax included.
 
-## Run
+Next.js 16 (App Router), TypeScript, Tailwind CSS 4, next-intl 4, Postgres through Prisma 8. Bookings, rooms, prices, cancellation rules and guest profiles come from the [TheHotel](https://github.com/Gahyki/TheHotel) library, pinned to a commit in `package.json`.
 
-Node 24 and a Postgres database (17 works; any empty database you own).
+There is no login: guests book without an account. Finding or cancelling a booking later (the spec's scenario 10) is deferred until an auth library exists; until then staff cancel from the admin pages, which open only on a local machine.
+
+## Run it
+
+Node 24 and an empty Postgres database (17 works).
 
 ```sh
-cp .env.example .env            # then set DATABASE_URL
+cp .env.example .env    # then set DATABASE_URL
 npm install && npm run db:push && npm run seed && npm run dev   # http://127.0.0.1:3000
-npm run build && npm run start  # production build
 ```
 
-Servers listen on 127.0.0.1 only. `HOST` and `PORT` in the shell override that (`PORT=4000 npm run dev`). `.env` is read by Next.js, the Prisma CLI and the seed; a variable set in the shell wins. A throwaway local database:
+Prisma 8 has no `prisma db push` (it fails with `CLI.V7_COMMAND`), so `npm run db:push` names its replacement, `prisma db update --no-advance-ref`. A throwaway database:
 
 ```sh
 docker run --rm -d --name arahastay-pg -e POSTGRES_PASSWORD=<password> -p 127.0.0.1:5432:5432 postgres:17-alpine
 # DATABASE_URL=postgres://postgres:<password>@127.0.0.1:5432/postgres
 ```
 
-## Database
+Servers listen on 127.0.0.1 only; `PORT=4000 npm run dev` picks another port. `npm run build && npm run start` runs the production build. `ADMIN_LOCAL_ACCESS=1 npm run dev` also opens the staff pages at `/en/admin` (through `ssh -L`, forward the same port number: `ssh -L 3000:127.0.0.1:3000`).
 
-The tables are TheHotel's: its Prisma 8 contract and migrations ship inside the installed package, and `prisma.config.ts` points the Prisma CLI at them. Nothing is generated. Prisma 8 has no `prisma db push` (it fails with `CLI.V7_COMMAND`), so `npm run db:push` is a name for its replacement.
+## Environment
 
-| Command              | What it runs                                                                                          |
-| -------------------- | ----------------------------------------------------------------------------------------------------- |
-| `npm run db:push`    | `prisma db update --no-advance-ref`: makes a local or preview database match the contract, no history |
-| `npm run db:migrate` | `prisma db migrate --no-advance-ref`: applies TheHotel's migrations (production, CI)                  |
-| `npm run db:verify`  | `prisma db verify`: checks a database against the contract                                            |
-| `npm run seed`       | Fills an empty database with the demo data (`src/seed/`, plain Node 24); refuses otherwise            |
+`.env.example` lists every variable with a placeholder. `.env` is read by Next.js, the Prisma CLI and the seed; the shell wins over it.
 
-The schema changes only when the TheHotel pin moves. `GET /api/hotel/health` answers `{"data":{"ok":true,"properties":<n>,...}}` once the app reaches the database.
+| Variable                                  | What it does                                                                                   |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                            | Postgres for the app, the CLI and the seed (on Vercel: Neon's pooled string)                   |
+| `HOTEL_CLIENT_KEY_SECRET`                 | Key of the per-client hold cap; 32 or more random characters, required on Vercel               |
+| `CRON_SECRET`                             | Bearer token for `POST /api/jobs` (16 or more characters); unset, the route refuses everything |
+| `MAIL_TRANSPORT`, `MAIL_DIR`, `MAIL_FROM` | `file` (local default: one `.txt`, `.html` and `.json` per email in `MAIL_DIR`) or `log`       |
+| `MAP_TILE_URL`, `MAP_TILE_ATTRIBUTION`    | Map tiles; OpenStreetMap by default, which allows light use only                               |
+| `MOCK_PAYMENT_CONTROLS=1`                 | Local only: `?mockPayment=success\|decline\|timeout\|…` on the booking page forces the outcome |
+| `ADMIN_LOCAL_ACCESS=1`                    | Local only: opens `/admin` on a 127.0.0.1 server                                               |
+| `HOTEL_HOLD_MINUTES`                      | Local only: shorter holds (the E2E server uses 1)                                              |
+| `SEED_TODAY`                              | The seed's "today" (YYYY-MM-DD), default today in Asia/Tokyo                                   |
+
+The four local-only switches do nothing on a Vercel deployment.
+
+## Demo data
+
+`npm run seed` fills an empty database (it refuses otherwise): three properties with different tier ladders, inventory from today through the next 29 February in the booking horizon (2028-02-29), a fully booked night, a one-room night, fixture bookings with `example.com` guests, and 15 reviews. The reviews are SAMPLE content (`source: 'sample'`) and the site says so; replace them with real, verified guest reviews before going live, and never hard-code reviews or ratings. The photos in `public/photos/` are openly licensed placeholders ([ATTRIBUTION.md](public/photos/ATTRIBUTION.md)); replace them with the property's own.
 
 ## Checks
 
-| Command               | What it runs                                                                                                                                                                                                     |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run lint`        | Biome (lint and format check; `npm run format` fixes)                                                                                                                                                            |
-| `npm run typecheck`   | `next typegen`, then `tsc`                                                                                                                                                                                       |
-| `npm test`            | Vitest unit tests (`src/**/*.test.ts`); database tests (`*.db.test.ts`) clone the migrated template database `TEST_DATABASE_URL` names, skip when it is unset and fail in CI                                     |
-| `npm run test:e2e`    | Playwright on desktop and phone Chromium against `npm run start` on `E2E_PORT` (default 3100), with `DATABASE_URL` migrated and seeded; run `npm run build` first, or set `E2E_BASE_URL` to a server you started |
-| `npm run check:leaks` | The leak guard (below)                                                                                                                                                                                           |
-| `npm run test:leaks`  | The leak guard's own tests                                                                                                                                                                                       |
+| Command               | What it runs                                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run typecheck`   | `next typegen`, then `tsc`                                                                                                                        |
+| `npm run lint`        | Biome (lint and format; `npm run format` fixes)                                                                                                   |
+| `npm test`            | Vitest; database tests (`*.db.test.ts`) clone the migrated template database in `TEST_DATABASE_URL`, skip locally when it is unset and fail in CI |
+| `npm run test:e2e`    | Playwright on desktop and phone Chromium against `npm run start`: run `npm run build` first, on a freshly migrated and seeded `DATABASE_URL`      |
+| `npm run check:leaks` | Fails on anything in tracked files or history that names a real machine, a secret or a real address                                               |
+| `npm run test:leaks`  | The leak guard's own tests                                                                                                                        |
 
-`@playwright/test` is pinned to 1.66.0 (Chromium build 1259); `npx playwright install chromium` if it isn't cached. The smoke test fails on characters drawn as empty boxes, so it needs CJK system fonts: macOS and Windows have them, on Linux install Noto CJK. CI gets fonts from `playwright install --with-deps`.
+Playwright starts three production servers (ports 3100, 3101 and 3102, or `E2E_PORT`, `E2E_ADMIN_PORT`, `E2E_VERCEL_PORT`): the main one with the force switch and one-minute holds, one with the admin opt-in, and one that runs as on Vercel. A run books rooms, so re-seed a fresh database before the next full run. `npx playwright install chromium` gets the browser; the smoke test fails on characters drawn as empty boxes, so Linux needs Noto CJK fonts (CI gets them from `playwright install --with-deps`). Every binary file is pinned in `scripts/binary-files.sha256`; patterns only this machine should know go in `.git/leak-patterns`, never in the work tree.
 
-## Layout
+## How it converts
 
-| Path                                                   | What it holds                                                                          |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `src/app/[locale]/`                                    | Pages; `layout.tsx` sets `<html lang>`, header, footer and the mobile bottom bar       |
-| `src/components/ui/`                                   | Primitives: Button, Card, Badge, Price, AmenityIcon, MobileBottomBar, Container        |
-| `src/components/layout/`, `src/components/hero/`       | Header, footer, language switcher, logo; the hero layout                               |
-| `src/i18n/`                                            | Locales and routing, message loading, typed navigation                                 |
-| `messages/<locale>/<area>.json`                        | Translations, one file per area so work on different areas never touches the same file |
-| `src/lib/photos.ts`, `public/photos/`                  | Photo manifest (size, blur placeholder, credit) and the optimized photos               |
-| `src/proxy.ts`, `src/lib/security/csp.ts`              | Locale detection and the Content Security Policy                                       |
-| `src/server/`, `src/app/api/`                          | TheHotel wired in: database, clock, settings, jobs; the booking API and `/api/jobs`    |
-| `src/lib/stay-query.ts`                                | The stay in URLs: `?checkIn&checkOut&guests&rooms&tier`                                |
-| `src/payments/`, `src/email/`, `src/lib/admin-access/` | Mock payments, booking emails, the admin guard                                         |
-| `src/seed/`                                            | Demo data for `npm run seed`                                                           |
-| `vercel.json`                                          | Function region and the 15-minute job schedule                                         |
-| `docs/ui.md`                                           | The visual system and conversion patterns                                              |
+- **Above the fold**: a full-bleed photo, the date picker and "Check availability", then the rating and three guest quotes from stored reviews, labelled "sample" while they are.
+- **Real prices first**: every price is the tax-inclusive yen total for the whole stay, shown on search results, room cards, the review and the confirmation. "Only N left" appears only where TheHotel's inventory says so.
+- **Rooms**: tier ladder with Double King on top, large lifestyle photos, amenities with icons and names, each rate plan's free-cancellation deadline in Japan time.
+- **Three steps**: dates, room, details and payment, with a step indicator on each page. On phones a bottom bar keeps the dates, the total and Book (then Pay) under the thumb, next to the language switcher.
+- **Trust**: "Book direct – best rate" in the header and bar, direct-booking perks, names in any script with their Latin form, phone numbers for +81, +82, +86, +886 and the rest, and the cancellation policy in the guest's language at review, confirmation and in the email.
+- **Location**: a plain list of nearby places with minutes on foot or by car, which always renders, and a map that loads only when it comes into view.
+- **Speed**: no web fonts or third-party scripts, AVIF/WebP images sized per device, the hero image fetched first. Lighthouse (mobile) scores about 1.00 on the home and property pages.
 
-## Languages
+## Docs
 
-URLs always carry the locale (`/en`, `/zh-CN`, `/zh-TW`, `/ja`, `/ko`). On a first visit to `/`, the browser's Accept-Language picks the locale (zh-HK and zh-Hant go to zh-TW, other Chinese to zh-CN, anything unsupported to English). Choosing a language in the switcher saves it in the `NEXT_LOCALE` cookie for a year, and that choice wins on later visits. The switcher sits in the header on desktop and in the bottom bar on phones.
-
-Messages are split by area (`common`, `photos`, `home`, `search`, `stays`, `booking`, `admin`, and `email`, which only the server reads), listed in `src/i18n/messages.ts`. English is the source of keys: `src/types/next-intl.d.ts` types every `t()` call from it, and a unit test fails when another locale lacks a key, has an empty value, or uses different placeholders. Dates and times use Asia/Tokyo.
-
-## Security headers
-
-`src/proxy.ts` gives every page request a fresh nonce and a Content Security Policy that allows only same-origin scripts carrying that nonce (`'strict-dynamic'`), same-origin styles, images and fonts, map tile images from the tile host, and no framing. Next.js adds the nonce to its own scripts, so every page renders per request. A feature that needs another origin (a payment provider) must add it in `src/lib/security/csp.ts`.
-
-## Map tiles
-
-The location map uses Leaflet with OpenStreetMap's tile server by default, which is free but best effort and for light use only: its [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) requires the attribution on the map, an accurate `Referer` (the site's referrer policy sends its origin) and no bulk or offline downloading, and it may block heavy users without notice. For real traffic, set `MAP_TILE_URL` (an `https` template with `{z}`, `{x}`, `{y}` and a fixed host; the CSP follows it) and `MAP_TILE_ATTRIBUTION` to another provider. A plain list of nearby places always renders, with or without tiles. Other headers (nosniff, referrer policy, frame denial, HSTS, permissions policy) are in `next.config.ts`.
-
-## Leak guard
-
-The repo is public. `scripts/check-no-leaks.sh` fails when tracked or about-to-be-added files, file names, any earlier version of a file, commit messages, authors or tags name something about a real machine: home or temp paths, private addresses, internal hosts or package registries, the running machine's user, host and domain names, secrets or real email addresses. Lockfiles may only resolve packages from registry.npmjs.org or GitHub. Patterns that only this machine should know go one regex per line in `.git/leak-patterns` (or the file `ARAHASTAY_LEAK_PATTERNS` names), never in the work tree. Every binary file must be pinned in `scripts/binary-files.sha256`; after adding or changing a photo:
-
-```sh
-(cd public/photos && sha256sum *.jpg | sed 's#  #  public/photos/#') > scripts/binary-files.sha256
-```
-
-## Deploy
-
-Vercel (Hobby) and Neon (Free); the details are in [docs/architecture.md](docs/architecture.md#deployment-vercel-hobby-and-neon-free). Set `DATABASE_URL` (Neon's pooled connection string), `HOTEL_CLIENT_KEY_SECRET` (32 or more random characters; without it the build and every request fail), `CRON_SECRET` (16 or more), `MAIL_TRANSPORT=log` and `MAIL_FROM`, and keep "Enable access to System Environment Variables" on: the app reads `VERCEL` to take the client IP from `x-real-ip`. Run `npm run db:migrate` against the database from a trusted machine before deploying a pin with new migrations; builds never migrate.
-
-## Before launch
-
-- The photos in `public/photos/` are placeholders under open licenses ([ATTRIBUTION.md](public/photos/ATTRIBUTION.md)), credited on `/<locale>/credits`. Replace them with the property's own photos.
-- `npm run seed` writes SAMPLE reviews (`source: 'sample'`). Replace them with real, verified guest reviews before going live, and never hard-code reviews or ratings.
+- [docs/architecture.md](docs/architecture.md): how the site uses TheHotel, the booking flow, payments, email, admin, demo data and tests (leap years, JST cancellation windows and inventory locking live in TheHotel; this page says where the site relies on them)
+- [docs/deploy.md](docs/deploy.md): Vercel Hobby and Neon Free, step by step
+- [docs/ui.md](docs/ui.md): the visual system and conversion patterns

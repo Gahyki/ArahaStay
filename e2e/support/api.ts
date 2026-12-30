@@ -4,6 +4,7 @@ import type { GuestInput } from "@gahyki/thehotel/client";
 import type { PaymentMethod } from "@gahyki/thehotel/payments";
 import { type APIRequestContext, expect } from "@playwright/test";
 import { type ForcedOutcome, forceHeaders } from "./force";
+import { SLUGS } from "./plan";
 
 // Sets up holds and bookings through the site's JSON API (TheHotel's contract), as the booking pages do.
 
@@ -64,25 +65,60 @@ async function data<T>(response: Awaited<ReturnType<APIRequestContext["get"]>>):
   return ((await response.json()) as { data: T }).data;
 }
 
+type Offer = {
+  tier: { kind: string };
+  availableRooms: number;
+  ratePlans: { ratePlanId: string; refundable: boolean }[];
+};
+
+async function offersAt(request: APIRequestContext, slug: string, stay: Stay, adults: number): Promise<Offer[]> {
+  const query = new URLSearchParams({ ...stay, adults: String(adults), children: "0", rooms: "1" });
+  return (await data<{ offers: Offer[] }>(await request.get(`/api/hotel/properties/${slug}?${query}`))).offers;
+}
+
+async function hold(
+  request: APIRequestContext,
+  offer: Offer | undefined,
+  stay: Stay,
+  adults: number,
+  locale: Locale = "en",
+): Promise<{ holdId: string; totalYen: number }> {
+  const plan = offer?.ratePlans.find((ratePlan) => ratePlan.refundable);
+  if (!plan) throw new Error(`no refundable offer for ${stay.checkIn}`);
+  const held = await data<{ id: string; quote: { totalYen: number } }>(
+    await request.post(`/api/hotel/holds?locale=${locale}`, {
+      data: { ratePlanId: plan.ratePlanId, ...stay, adults, children: 0, rooms: 1 },
+    }),
+  );
+  return { holdId: held.id, totalYen: held.quote.totalYen };
+}
+
+/** A hold on one property's offer, top tier first. With `page.request` the page's browser gets the hold cookie. */
 export async function holdRoom(
   request: APIRequestContext,
   input: { slug: string; stay: Stay; adults?: number /** Which offer, top tier first. */; offer?: number },
 ): Promise<{ holdId: string; totalYen: number }> {
   const adults = input.adults ?? 2;
-  const query = new URLSearchParams({ ...input.stay, adults: String(adults), rooms: "1" });
-  const detail = await data<{ offers: Array<{ ratePlans: Array<{ ratePlanId: string; refundable: boolean }> }> }>(
-    await request.get(`/api/hotel/properties/${input.slug}?${query}`),
-  );
+  const offers = await offersAt(request, input.slug, input.stay, adults);
   // Offers list only room types with rooms left, so on a reused database an index wraps to one that has some.
-  const offer = detail.offers[(input.offer ?? 0) % Math.max(1, detail.offers.length)];
-  const plan = offer?.ratePlans.find((ratePlan) => ratePlan.refundable);
-  if (!plan) throw new Error(`no refundable offer at ${input.slug} for ${input.stay.checkIn}`);
-  const hold = await data<{ id: string; quote: { totalYen: number } }>(
-    await request.post("/api/hotel/holds", {
-      data: { ratePlanId: plan.ratePlanId, ...input.stay, adults, children: 0, rooms: 1 },
-    }),
-  );
-  return { holdId: hold.id, totalYen: hold.quote.totalYen };
+  return hold(request, offers[(input.offer ?? 0) % Math.max(1, offers.length)], input.stay, adults);
+}
+
+/**
+ * A hold on run `run`'s room type among those with two or more rooms left at every property, so a run never takes a
+ * room type's last room and runs sharing a night take different room types.
+ */
+export async function holdAnyRoom(
+  request: APIRequestContext,
+  stay: Stay,
+  run: number,
+  locale?: Locale,
+): Promise<string> {
+  const offers = (await Promise.all(Object.values(SLUGS).map((slug) => offersAt(request, slug, stay, 2)))).flat();
+  const usable = offers
+    .filter((offer) => offer.availableRooms >= 2)
+    .sort((a, b) => b.availableRooms - a.availableRooms);
+  return (await hold(request, usable[run % usable.length], stay, 2, locale)).holdId;
 }
 
 export async function placeBooking(

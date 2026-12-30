@@ -16,10 +16,11 @@ import { StepIndicator } from "@/components/booking/StepIndicator";
 import { Container } from "@/components/ui/Container";
 import { redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
+import { firstParam } from "@/lib/stay-query";
 import { hotel } from "@/server/hotel";
 import { findBooking, findHold } from "../_lib/load";
 import { UsedPanel } from "../_lib/panels";
-import { firstParam, holdPageState, pendingAnswer } from "../_lib/state";
+import { holdPageState, pendingAnswer } from "../_lib/state";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/book/[holdId]">): Promise<Metadata> {
   const { locale } = await params;

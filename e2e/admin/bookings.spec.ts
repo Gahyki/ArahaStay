@@ -1,13 +1,14 @@
 import type { IsoDate } from "@gahyki/thehotel";
 import { formatHotelDate } from "@gahyki/thehotel/client";
 import { addDays, todayInHotelZone } from "@gahyki/thehotel/dates";
-import { type APIRequestContext, expect, test } from "@playwright/test";
+import type { APIRequestContext } from "@playwright/test";
 import { formatYen } from "../../src/lib/price";
 import { holdRoom, placeBooking } from "../support/api";
 import { watchForErrors } from "../support/errors";
 import { waitForEmail } from "../support/mail";
 import { openStay, SLUGS } from "../support/plan";
 import { adminBaseURL } from "../support/servers";
+import { expect, test } from "../support/test";
 
 test.use({ baseURL: adminBaseURL });
 

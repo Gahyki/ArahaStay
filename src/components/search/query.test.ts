@@ -76,6 +76,21 @@ describe("field errors", () => {
     });
   });
 
+  it("puts searchProperties' own field names on the same fields", () => {
+    expect(
+      issuesByField([
+        { path: "adults", code: "OCCUPANCY_INVALID" },
+        { path: "minTier", code: "VALIDATION_FAILED" },
+        { path: "area", code: "VALIDATION_FAILED" },
+        { path: "children", code: "OCCUPANCY_INVALID" },
+      ]),
+    ).toEqual({
+      guests: [{ path: "adults", code: "OCCUPANCY_INVALID" }],
+      tier: [{ path: "minTier", code: "VALIDATION_FAILED" }],
+      region: [{ path: "area", code: "VALIDATION_FAILED" }],
+    });
+  });
+
   it.each([
     ["checkIn", "DATE_MISSING", "checkInMissing"],
     ["checkOut", "DATE_MISSING", "checkOutMissing"],
@@ -88,7 +103,11 @@ describe("field errors", () => {
     ["rooms", "OCCUPANCY_INVALID", "roomsInvalid"],
     ["tier", "VALIDATION_FAILED", "tierInvalid"],
     ["region", "VALIDATION_FAILED", "regionInvalid"],
-    ["other", "INTERNAL", null],
+    ["adults", "OCCUPANCY_INVALID", "guestsInvalid"],
+    ["minTier", "VALIDATION_FAILED", "tierInvalid"],
+    ["area", "VALIDATION_FAILED", "regionInvalid"],
+    ["checkIn", "INTERNAL", "invalid"],
+    ["other", "INTERNAL", "invalid"],
   ] as const)("%s %s shows %s", (path, code, message) => {
     expect(issueMessage({ path, code })).toBe(message);
   });

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  errorMessage,
   formatHotelDate,
   type IsoDate,
   type Locale,
@@ -86,8 +85,7 @@ export function SearchForm({
     if (key === "tooFar") return t("errors.tooFar", { last: formatHotelDate(addDays(today, horizonDays), locale) });
     if (key === "tooLong") return t("errors.tooLong", { max: maxNights });
     if (key === "roomsInvalid") return t("errors.roomsInvalid", { max: maxRooms });
-    if (key) return t(`errors.${key}`);
-    return issue.code === "DATE_MISSING" ? t("errors.checkInMissing") : errorMessage(issue.code, locale);
+    return t(`errors.${key}`);
   };
   const errorId = (field: SearchField) => (errors[field] ? `${formId}-${field}-error` : undefined);
 

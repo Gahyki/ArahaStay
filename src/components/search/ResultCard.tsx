@@ -11,7 +11,8 @@ import type { ResultCard as Card, UnavailableCard } from "./results";
 
 const blurBySrc = new Map(Object.values(photos).map((photo) => [photo.src, photo.blurDataURL]));
 
-export const CARD_IMAGE_SIZES = "(min-width: 1024px) 384px, (min-width: 768px) 40vw, 100vw";
+// Two fifths of the card from md up; the container stops growing at 72rem.
+export const CARD_IMAGE_SIZES = "(min-width: 1152px) 436px, (min-width: 768px) 40vw, 100vw";
 
 export function CardPhoto({
   photo,

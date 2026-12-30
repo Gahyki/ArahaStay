@@ -89,9 +89,13 @@ for (const locale of locales) {
       await places.scrollIntoViewIfNeeded();
       await expect(places).toBeVisible();
       await expect(places.locator("li").first()).toBeVisible();
-      await expect(places.locator("li").first()).toContainText(localize(place?.name ?? { en: "", ja: "", zhCN: "", zhTW: "", ko: "" }, locale));
       await expect(places.locator("li").first()).toContainText(
-        text(locale, "search", place?.mode === "drive" ? "location.drive" : "location.walk", { minutes: place?.minutes ?? 0 }),
+        localize(place?.name ?? { en: "", ja: "", zhCN: "", zhTW: "", ko: "" }, locale),
+      );
+      await expect(places.locator("li").first()).toContainText(
+        text(locale, "search", place?.mode === "drive" ? "location.drive" : "location.walk", {
+          minutes: place?.minutes ?? 0,
+        }),
       );
       await expect(panel.locator("[data-map-state]")).toHaveAttribute("data-map-state", "failed");
       await expect(panel.getByText(text(locale, "search", "location.tilesFailed"))).toBeVisible();

@@ -70,7 +70,8 @@
     "guestsInvalid": "Choose how many guests are coming.",
     "roomsInvalid": "Choose 1 to {max} rooms, and no more rooms than guests.",
     "tierInvalid": "Choose a room class from the list.",
-    "regionInvalid": "Choose a destination from the list."
+    "regionInvalid": "Choose a destination from the list.",
+    "invalid": "Please check this field."
   },
   "results": {
     "title": "Find your stay",

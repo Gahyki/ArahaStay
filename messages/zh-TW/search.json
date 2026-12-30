@@ -70,7 +70,8 @@
     "guestsInvalid": "請選擇入住人數。",
     "roomsInvalid": "請選擇1到{max}間房，且房間數不可多於人數。",
     "tierInvalid": "請從清單中選擇房型等級。",
-    "regionInvalid": "請從清單中選擇目的地。"
+    "regionInvalid": "請從清單中選擇目的地。",
+    "invalid": "請確認此欄位。"
   },
   "results": {
     "title": "搜尋住宿",

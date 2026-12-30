@@ -70,7 +70,8 @@
     "guestsInvalid": "ご宿泊の人数を選んでください。",
     "roomsInvalid": "部屋数は1～{max}室で、人数を超えないように選んでください。",
     "tierInvalid": "客室クラスを一覧から選んでください。",
-    "regionInvalid": "エリアを一覧から選んでください。"
+    "regionInvalid": "エリアを一覧から選んでください。",
+    "invalid": "入力内容をご確認ください。"
   },
   "results": {
     "title": "宿泊先を探す",

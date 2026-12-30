@@ -46,9 +46,9 @@ export function SocialProofSkeleton() {
     <div aria-hidden="true" className="flex flex-col gap-5 lg:flex-row lg:gap-8">
       <div className="h-12 w-56 animate-pulse rounded-xl bg-sand-100" />
       <div className="grid flex-1 gap-3 sm:grid-cols-3">
-        <div className="h-40 animate-pulse rounded-2xl bg-sand-100" />
-        <div className="hidden h-40 animate-pulse rounded-2xl bg-sand-100 sm:block" />
-        <div className="hidden h-40 animate-pulse rounded-2xl bg-sand-100 sm:block" />
+        <div className="h-48 animate-pulse rounded-2xl bg-sand-100" />
+        <div className="hidden h-48 animate-pulse rounded-2xl bg-sand-100 sm:block" />
+        <div className="hidden h-48 animate-pulse rounded-2xl bg-sand-100 sm:block" />
       </div>
     </div>
   );

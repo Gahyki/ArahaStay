@@ -29,7 +29,9 @@ for (const [index, locale] of locales.entries()) {
           await expect(tiers.first()).toHaveAttribute("data-tier", "double_king");
         }
       }
-      expect(formatYen(1000, locale)).toMatch({ en: /^¥/, ja: /^￥/, "zh-CN": /^JP¥/, "zh-TW": /^¥/, ko: /^JP¥/ }[locale]);
+      expect(formatYen(1000, locale)).toMatch(
+        { en: /^¥/, ja: /^￥/, "zh-CN": /^JP¥/, "zh-TW": /^¥/, ko: /^JP¥/ }[locale],
+      );
       await page.waitForLoadState("networkidle");
       expect(errors).toEqual([]);
     });

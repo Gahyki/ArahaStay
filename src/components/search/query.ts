@@ -49,13 +49,17 @@ export function searchHref(action: string, query: SearchQuery | StayQuery): stri
 
 export type SearchField = "dates" | "guests" | "rooms" | "tier" | "region";
 
+// URL parameters, and the names TheHotel's searchProperties uses for the same fields.
 const FIELDS: Record<string, SearchField> = {
   checkIn: "dates",
   checkOut: "dates",
   guests: "guests",
+  adults: "guests",
   rooms: "rooms",
   tier: "tier",
+  minTier: "tier",
   region: "region",
+  area: "region",
 };
 
 export function issuesByField(issues: readonly SearchIssue[]): Partial<Record<SearchField, SearchIssue[]>> {
@@ -78,10 +82,11 @@ export type IssueMessage =
   | "guestsInvalid"
   | "roomsInvalid"
   | "tierInvalid"
-  | "regionInvalid";
+  | "regionInvalid"
+  | "invalid";
 
-/** The search.errors message for an issue; null when only TheHotel's generic message fits. */
-export function issueMessage(issue: SearchIssue): IssueMessage | null {
+/** The search.errors message for an issue on one of the form's fields. */
+export function issueMessage(issue: SearchIssue): IssueMessage {
   switch (issue.code) {
     case "DATE_MISSING":
       return issue.path === "checkOut" ? "checkOutMissing" : "checkInMissing";
@@ -96,9 +101,6 @@ export function issueMessage(issue: SearchIssue): IssueMessage | null {
     case "STAY_TOO_FAR_AHEAD":
       return "tooFar";
   }
-  if (issue.path === "guests") return "guestsInvalid";
-  if (issue.path === "rooms") return "roomsInvalid";
-  if (issue.path === "tier") return "tierInvalid";
-  if (issue.path === "region") return "regionInvalid";
-  return null;
+  const field = FIELDS[issue.path];
+  return field === "dates" ? "invalid" : field ? (`${field}Invalid` as const) : "invalid";
 }

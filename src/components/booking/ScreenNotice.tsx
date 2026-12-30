@@ -19,7 +19,7 @@ type InlineProps = {
   headingRef: Ref<HTMLHeadingElement>;
   locale: Locale;
   methodName: string;
-  /** The automatic re-check has run: Check again is the guest's now. */
+  /** The automatic re-check has run. Pending shows Check again throughout; still processing only after it. */
   rechecked: boolean;
   busy: boolean;
   onCheckAgain: () => void;
@@ -48,7 +48,7 @@ export function ScreenNotice({
       {t("checkAgain")}
     </Button>
   );
-  const common = { headingRef, testId: `screen-${screen.kind}` };
+  const common = { headingRef, testId: `screen-${screen.kind}`, variant: "inline" as const };
 
   switch (screen.kind) {
     case "confirmed":
@@ -114,7 +114,7 @@ export function ScreenNotice({
           {...common}
           icon={rechecked ? <Hourglass aria-hidden="true" className="size-6" /> : spinner}
           title={t("pending.title")}
-          actions={rechecked && checkAgain}
+          actions={checkAgain}
         >
           <p>{t("pending.body")}</p>
           {!rechecked && <p role="status">{t("pending.checking")}</p>}

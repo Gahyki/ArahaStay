@@ -43,20 +43,22 @@ export function ReviewPanel({ hold, locale, policyText, freeUntil }: Props) {
         {t("heading")}
       </h2>
 
-      <dl className="grid grid-cols-2 gap-3">
+      <dl className="divide-y divide-sand-200 rounded-xl border border-sand-200">
         {(
           [
             ["checkIn", hold.stay.checkIn, t("from", { time: formatHotelTime(hold.property.checkInTime, locale) })],
             ["checkOut", hold.stay.checkOut, t("until", { time: formatHotelTime(hold.property.checkOutTime, locale) })],
           ] as const
         ).map(([key, date, time]) => (
-          <div key={key} className="rounded-xl border border-sand-200 bg-white p-3">
-            <dt className="flex items-center gap-1.5 text-sm text-ink-600">
+          <div key={key} className="flex items-start justify-between gap-3 px-3 py-2.5">
+            <dt className="flex shrink-0 items-center gap-1.5 text-sm text-ink-600">
               <CalendarDays aria-hidden="true" className="size-4 text-lagoon-700" strokeWidth={1.75} />
               {t(key)}
             </dt>
-            <dd className="mt-1 font-semibold text-ink-900">{formatHotelDate(date, locale)}</dd>
-            <dd className="text-sm text-ink-600">{time}</dd>
+            <dd className="text-right" data-testid={`review-${key}`}>
+              <span className="block font-semibold text-ink-900">{formatHotelDate(date, locale)}</span>
+              <span className="block text-sm text-ink-600">{time}</span>
+            </dd>
           </div>
         ))}
       </dl>

@@ -27,7 +27,7 @@ export function PaymentMethodPicker({ methods, value, disabled, onChange }: Prop
       </h2>
       <fieldset disabled={disabled} className="min-w-0">
         <legend className="mb-3 font-semibold text-ink-900">{t("legend")}</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3">
           {methods.map((method) => {
             const Icon = ICONS[method];
             const checked = method === value;

@@ -2,6 +2,7 @@ import { Mail } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Notice } from "@/components/booking/Notice";
 import { ButtonLink } from "@/components/ui/Button";
+import { MobileBottomBar } from "@/components/ui/MobileBottomBar";
 
 const mail = <Mail aria-hidden="true" className="size-6" strokeWidth={1.75} />;
 
@@ -19,17 +20,32 @@ export function UsedPanel() {
 export function CheckEmailPanel() {
   const t = useTranslations("booking");
   return (
-    <Notice
-      icon={mail}
-      title={t("checkEmail.title")}
-      testId="check-email"
-      actions={
-        <ButtonLink href="/" variant="secondary">
-          {t("confirmation.home")}
-        </ButtonLink>
-      }
-    >
-      <p>{t("checkEmail.body")}</p>
-    </Notice>
+    <>
+      <Notice
+        icon={mail}
+        title={t("checkEmail.title")}
+        testId="check-email"
+        actions={
+          <ButtonLink href="/" variant="secondary">
+            {t("confirmation.home")}
+          </ButtonLink>
+        }
+      >
+        <p>{t("checkEmail.body")}</p>
+      </Notice>
+      <HomeBar />
+    </>
+  );
+}
+
+/** After booking, the phone bar leads home instead of to another booking. */
+export function HomeBar() {
+  const t = useTranslations("booking.confirmation");
+  return (
+    <MobileBottomBar>
+      <ButtonLink href="/" variant="secondary" className="flex-1">
+        {t("home")}
+      </ButtonLink>
+    </MobileBottomBar>
   );
 }

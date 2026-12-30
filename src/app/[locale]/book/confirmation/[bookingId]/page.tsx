@@ -20,7 +20,7 @@ import { routing } from "@/i18n/routing";
 import { HOLD_COOKIE, readHoldIds } from "@/server/hold-cookie";
 import { hotel } from "@/server/hotel";
 import { findBooking, findHold } from "../../_lib/load";
-import { CheckEmailPanel } from "../../_lib/panels";
+import { CheckEmailPanel, HomeBar } from "../../_lib/panels";
 
 export async function generateMetadata({
   params,
@@ -152,9 +152,10 @@ export default async function ConfirmationPage({ params }: PageProps<"/[locale]/
       </Card>
 
       <p className="text-ink-600">{t("confirmation.help")}</p>
-      <ButtonLink href="/" variant="secondary">
+      <ButtonLink href="/" variant="secondary" className="hidden md:inline-flex">
         {t("confirmation.home")}
       </ButtonLink>
+      <HomeBar />
     </div>,
   );
 }

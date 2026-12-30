@@ -259,7 +259,9 @@ export function BookingFlow(props: Props) {
       ? t("payment.continueTo", { method: methodName })
       : t("payment.pay");
   const returning = Boolean(props.initialRequest);
-  const showPayment = !returning || (screen !== null && PAYABLE.has(screen.kind));
+  const payable = screen === null || PAYABLE.has(screen.kind);
+  // While a result is being settled (pending, QR, redirect…), the method picker gives way to it.
+  const showPayment = returning ? screen !== null && PAYABLE.has(screen.kind) : payable;
   const finishing = returning && screen === null;
   const hasErrors = Object.keys(errors).length > 0;
 
@@ -295,7 +297,7 @@ export function BookingFlow(props: Props) {
           </Card>
         )}
 
-        <Card className="space-y-6 p-5 [grid-area:payment] sm:p-6">
+        <Card className="flex flex-col gap-6 p-5 [grid-area:payment] sm:p-6" data-testid="pay-step">
           {finishing && <ReturnNotice />}
           {screen && screen.kind !== "fields" && (
             <ScreenNotice
@@ -346,13 +348,15 @@ export function BookingFlow(props: Props) {
         </Card>
       </div>
 
-      {showPayment && total !== null && (
+      {total !== null && (showPayment || bookingId !== null) && (
         <MobileBottomBar>
           <div className="min-w-0 leading-tight" data-testid="bar-total">
             <span className="sr-only">{t("payment.total")}</span>
             <Price amount={total} />
           </div>
-          <PayButton disabled={!canPay} busy={busy} label={busy ? t("payment.sending") : t("payment.pay")} compact />
+          {(showPayment || busy) && (
+            <PayButton disabled={!canPay} busy={busy} label={busy ? t("payment.sending") : t("payment.pay")} compact />
+          )}
         </MobileBottomBar>
       )}
     </form>

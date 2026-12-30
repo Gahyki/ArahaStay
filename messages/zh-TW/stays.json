@@ -50,7 +50,8 @@
       "queen": "{count}張加大雙人床",
       "double": "{count}張雙人床",
       "single": "{count}張單人床",
-      "sofa": "{count}張沙發床"
+      "sofa": "{count}張沙發床",
+      "doubleOrSemiDouble": "{count}張雙人床或小雙人床"
     },
     "onlyLeft": "只剩{count}間",
     "soldOut": "所選日期已客滿",

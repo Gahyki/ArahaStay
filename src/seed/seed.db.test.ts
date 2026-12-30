@@ -1,4 +1,6 @@
 import { createHotelDeps, type HotelDeps, type IsoDate, type Stay } from "@gahyki/thehotel";
+import { freeCancellationDeadline } from "@gahyki/thehotel/cancellation";
+import { formatHotelDateTime } from "@gahyki/thehotel/client";
 import { addDays, hotelLocalToInstant } from "@gahyki/thehotel/dates";
 import { renderPolicyText } from "@gahyki/thehotel/i18n";
 import { getPropertyDetail, listProperties, searchProperties } from "@gahyki/thehotel/search";
@@ -103,14 +105,18 @@ describeDb("the seed", (database) => {
     expect(offer?.ratePlans[0]?.quote).toMatchObject({ roomSubtotalYen: 69_091, taxYen: 6_909, totalYen: 76_000 });
   });
 
-  it("states the 14-day policy in the guest's language, with a free deadline 336 hours before check-in", async () => {
-    const [plan14] = (await offers(plan.open[0] as Stay))[0]?.ratePlans ?? [];
+  it("states the 14-day policy in the guest's language: free until 00:00 JST on the 14th day before check-in", async () => {
+    const stay = plan.open[0] as Stay;
+    const [plan14] = (await offers(stay))[0]?.ratePlans ?? [];
     expect(plan14).toMatchObject({
       refundable: true,
-      policy: { rules: [{ hoursBeforeCheckIn: 336, chargeBasisPoints: 0 }] },
+      policy: { rules: [{ hoursBeforeCheckIn: 351, chargeBasisPoints: 0 }] },
     });
+    const deadline = freeCancellationDeadline(plan14?.policy ?? (null as never));
+    expect(deadline).toEqual(hotelLocalToInstant(addDays(stay.checkIn, -14), "00:00"));
     const text = renderPolicyText(plan14?.policy ?? (null as never), "en");
-    expect(text).toMatch(/336 hours before check-in/);
+    expect(text).toContain(`Free cancellation until ${formatHotelDateTime(deadline as Date, "en")}.`);
+    expect(text).not.toMatch(/hours before check-in/);
     expect(text).toMatch(/costs 100% of the total price/);
     expect(roomOf("family-suite").ratePlan.refundable).toBe(true);
   });

@@ -67,7 +67,8 @@ const rooms = {
     ...beds({ double: 7, sofa: 1 }),
     maxGuests: 15,
   },
-  // One listing for two units whose beds differ: the count says four doubles, the description which is which.
+  // One listing for two units whose beds differ: the count is 602's four doubles, the bed line says "double or
+  // semi-double" (src/components/rooms/room-view.ts) and the description which is which.
   "large-family-suite": {
     description: t(
       "Apartment 402 or 602: two bedrooms, a kitchen, a living room and a balcony. 602 has four double beds; 402 has three double beds and a semi-double.",
@@ -94,14 +95,15 @@ const rooms = {
 
 const ratePlanName = t("Standard rate", "スタンダードプラン", "标准价", "標準價", "기본 요금");
 
-// The site's policy: free until 14 days (336 hours) before check-in, then 100%, no-shows included.
-export const FREE_UNTIL_HOURS = 14 * 24;
+// The site's "14日前100%" (no-shows included), read by the calendar as Japanese terms are: the whole 14th day before
+// the check-in date costs 100%. So cancelling is free until 00:00 JST that day, 14 days and 15 hours before 15:00.
+export const FREE_UNTIL_HOURS = 14 * 24 + 15;
 const policyName = t(
-  "Free cancellation until 14 days before check-in; after that, and for a no-show, 100% of the total",
-  "チェックイン14日前まで無料。それ以降のキャンセルと無断不泊は合計金額の100%",
-  "入住前14天之前可免费取消；之后取消或未入住，收取总价的100%",
-  "入住前14天之前可免費取消；之後取消或未入住，收取總價的100%",
-  "체크인 14일 전까지 무료 취소, 이후 취소 및 노쇼는 총 금액의 100%",
+  "Free cancellation up to 15 days before the check-in date; from 14 days before, and for a no-show, 100% of the total",
+  "チェックイン日の15日前まで無料。14日前からのキャンセルと無断不泊は合計金額の100%",
+  "截至入住日前15天可免费取消；自入住日前14天起取消或未入住，收取总价的100%",
+  "截至入住日前15天可免費取消；自入住日前14天起取消或未入住，收取總價的100%",
+  "체크인 15일 전까지 무료 취소, 체크인 14일 전부터 취소 및 노쇼는 총 금액의 100%",
 );
 
 function build(): PropertyFixture {
@@ -158,7 +160,7 @@ function build(): PropertyFixture {
   return {
     ...fixture,
     roomTypes: fixture.roomTypes.map((room) => ({ ...room, code: tierCode(room.tierId) ?? room.code })),
-    policy: { ...fixture.policy, code: "free-until-14-days", name: policyName },
+    policy: { ...fixture.policy, code: "full-from-14-days-before", name: policyName },
     ratePlans: fixture.ratePlans
       .filter((plan) => plan.refundable)
       .map((plan) => ({ ...plan, code: "standard", name: ratePlanName })),

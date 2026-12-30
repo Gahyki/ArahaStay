@@ -50,7 +50,8 @@
       "queen": "クイーンベッド{count}台",
       "double": "ダブルベッド{count}台",
       "single": "シングルベッド{count}台",
-      "sofa": "ソファベッド{count}台"
+      "sofa": "ソファベッド{count}台",
+      "doubleOrSemiDouble": "ダブルまたはセミダブルベッド{count}台"
     },
     "onlyLeft": "残り{count}室",
     "soldOut": "この日程は満室です",

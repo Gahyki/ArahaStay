@@ -1,5 +1,6 @@
 import { createHotelDeps, type HotelDeps, type IsoDate, type Stay } from "@gahyki/thehotel";
-import { hotelLocalToInstant } from "@gahyki/thehotel/dates";
+import { formatHotelDateTime } from "@gahyki/thehotel/client";
+import { addDays, hotelLocalToInstant } from "@gahyki/thehotel/dates";
 import { getPropertyDetail } from "@gahyki/thehotel/search";
 import { createTestClock } from "@gahyki/thehotel/testing";
 import { describeDb } from "@gahyki/thehotel/testing/vitest";
@@ -43,15 +44,11 @@ describeDb("room cards over the demo seed", (database) => {
     ]);
   });
 
-  it("says 'Only 1 left' wherever one unit is left: the single units always, the Large Family Suite on the one-left night", async () => {
+  it("says 'Only 1 left' only where a unit was taken: the Large Family Suite on the one-left night, never a one-unit listing", async () => {
     const scarcity = (list: Awaited<ReturnType<typeof cards>>) =>
       list.map((card) => (card.availability.kind === "open" ? card.availability.scarcity : card.availability.kind));
-    expect(scarcity(await cards(SLUGS.arahaStay, plan.oneLeft))).toEqual(["Only 1 left", "Only 1 left", "Only 1 left"]);
-    expect(scarcity(await cards(SLUGS.arahaStay, plan.open[0] as Stay))).toEqual([
-      "Only 1 left",
-      "Only 2 left",
-      "Only 1 left",
-    ]);
+    expect(scarcity(await cards(SLUGS.arahaStay, plan.oneLeft))).toEqual([null, "Only 1 left", null]);
+    expect(scarcity(await cards(SLUGS.arahaStay, plan.open[0] as Stay))).toEqual([null, null, null]);
   });
 
   it("shows every room sold out on the fully booked night, with nothing to select", async () => {
@@ -65,14 +62,16 @@ describeDb("room cards over the demo seed", (database) => {
     expect(list.map((card) => card.availability.kind)).toEqual(["sold_out", "open", "open"]);
   });
 
-  it("gives the one rate plan a tax-inclusive total and a JST deadline 14 days before check-in", async () => {
-    const { detail, cards: list } = await detailAndCards(SLUGS.arahaStay, plan.open[0] as Stay);
+  it("gives the one rate plan a tax-inclusive total and a free deadline at 00:00 JST on the 14th day before check-in", async () => {
+    const stay = plan.open[0] as Stay;
+    const { detail, cards: list } = await detailAndCards(SLUGS.arahaStay, stay);
     const [top] = list;
     if (top?.availability.kind !== "open") throw new Error("the top tier should be open");
     const [standard, ...others] = top.availability.ratePlans;
     expect(others).toEqual([]);
     expect(standard?.refundable).toBe(true);
-    expect(standard?.cancellation).toMatch(/^Free cancellation until \w{3}, \w{3} \d{1,2}, \d{4}, 15:00 JST$/);
+    const deadline = hotelLocalToInstant(addDays(stay.checkIn, -14), "00:00");
+    expect(standard?.cancellation).toBe(`Free cancellation until ${formatHotelDateTime(deadline, "en")}`);
 
     // Every price is TheHotel's total with tax, never an amount before tax.
     const quotes = new Map(detail.offers?.flatMap((offer) => offer.ratePlans.map((p) => [p.ratePlanId, p.quote])));

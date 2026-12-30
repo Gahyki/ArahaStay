@@ -41,18 +41,22 @@ export interface RoomCardContext {
 
 const BED_KINDS = ["king", "queen", "double", "single", "sofa"] as const;
 
+// Listings (property slug/room type code) that sell either of two units whose beds differ, kept as the one with more
+// doubles: 602's four doubles, while 402 has three and a semi-double. Their line holds for both.
+export const DOUBLE_OR_SEMI_DOUBLE = new Set(["araha-stay/large-family-suite"]);
+
 /** The property's top tier first, then down the ladder; ties by room code. */
 export function roomCards(
-  detail: Pick<PropertyDetail, "roomTypes" | "offers">,
+  detail: Pick<PropertyDetail, "slug" | "roomTypes" | "offers">,
   context: RoomCardContext,
 ): RoomCardView[] {
   const offers = new Map((detail.offers ?? []).map((offer) => [offer.roomTypeId, offer]));
   return [...detail.roomTypes]
     .sort((a, b) => a.tier.rank - b.tier.rank || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))
-    .map((room) => roomCard(room, detail.offers === null ? null : (offers.get(room.id) ?? null), context));
+    .map((room) => roomCard(detail.slug, room, detail.offers === null ? null : (offers.get(room.id) ?? null), context));
 }
 
-function roomCard(room: RoomTypeView, offer: RoomOffer | null, context: RoomCardContext): RoomCardView {
+function roomCard(slug: string, room: RoomTypeView, offer: RoomOffer | null, context: RoomCardContext): RoomCardView {
   const { locale, t } = context;
   const name = localize(room.name, locale);
   const tierName = localize(room.tier.name, locale);
@@ -65,7 +69,9 @@ function roomCard(room: RoomTypeView, offer: RoomOffer | null, context: RoomCard
     description: localize(room.description, locale),
     tier: { top, badge: top ? t("rooms.topTier", { tier: tierName }) : tierName },
     photo: photo ? sitePhoto(photo, locale) : null,
-    beds: bedsText(room.beds, t),
+    beds: DOUBLE_OR_SEMI_DOUBLE.has(`${slug}/${room.code}`)
+      ? t("rooms.beds.doubleOrSemiDouble", { count: room.beds.double })
+      : bedsText(room.beds, t),
     sleeps: t("rooms.sleeps", { count: room.maxGuests }),
     amenities: room.amenities.map((amenity) => ({
       code: amenity.code,

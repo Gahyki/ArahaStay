@@ -59,9 +59,9 @@ describeDb("the booking pages' reads", (database) => {
     expect(reviewLines(hold.quote).reduce((sum, line) => sum + line.amountYen, 0)).toBe(hold.quote.totalYen);
     expect(hold.quote.lines.some((line) => line.kind === "consumption_tax")).toBe(true);
 
-    // Araha Stay: free until 14 days (336 hours) before the 15:00 check-in, Japan time.
+    // Araha Stay: free until 00:00 JST on the 14th day before check-in, 351 hours before the 15:00 check-in.
     const deadline = freeCancellationDeadline(hold.policy);
-    expect(deadline?.getTime()).toBe(hotelLocalToInstant(stay.checkIn, "15:00").getTime() - 336 * 3_600_000);
+    expect(deadline?.getTime()).toBe(hotelLocalToInstant(stay.checkIn, "15:00").getTime() - 351 * 3_600_000);
     expect(renderPolicyText(hold.policy, "ja")).toContain(formatHotelDateTime(deadline as Date, "ja"));
     expect(renderPolicyText(hold.policy, "en")).toContain("JST");
   });

@@ -34,8 +34,8 @@
     }
   },
   "stays": {
-    "title": "Our apartments",
-    "intro": "Whole apartments with a kitchen, a washer and a dryer, and room for everyone, a short drive from the sea.",
+    "title": "Our buildings",
+    "intro": "Each building has whole apartments with a kitchen, a washer and a dryer, and room for everyone.",
     "see": "See rooms and prices",
     "roomsTitle": "Our rooms",
     "roomsIntro": "Each one is a whole apartment with a full kitchen, a washer and a dryer, with room for the whole group.",
@@ -44,6 +44,6 @@
   "location": {
     "title": "Live like a local",
     "intro": "Pick up snacks at the convenience store down the street, drive five minutes to Araha Beach for the sunset, and share the trip with family and friends. Here is what's nearby.",
-    "tabsLabel": "Choose an apartment"
+    "tabsLabel": "Choose a building"
   }
 }

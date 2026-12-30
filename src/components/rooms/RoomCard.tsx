@@ -153,15 +153,17 @@ function RatePlan({ plan, room }: { plan: RatePlanSummary; room: string }) {
           <span className="block" data-total={plan.totalYen}>
             <Price amount={plan.totalYen} unit="total" size="lg" />
           </span>
-          <span className="block text-sm text-ink-600" data-per-night={plan.perNightYen}>
-            {plan.rooms > 1 ? (
-              <>
-                <Price amount={plan.perNightYen} /> · {t("perNightRooms", { rooms: plan.rooms })}
-              </>
-            ) : (
-              <Price amount={plan.perNightYen} unit="night" />
-            )}
-          </span>
+          {plan.perNightYen !== null && (
+            <span className="block text-sm text-ink-600" data-per-night={plan.perNightYen}>
+              {plan.rooms > 1 ? (
+                <>
+                  <Price amount={plan.perNightYen} /> · {t("perNightRooms", { rooms: plan.rooms })}
+                </>
+              ) : (
+                <Price amount={plan.perNightYen} unit="night" />
+              )}
+            </span>
+          )}
           <span className="block text-sm text-ink-600">
             {t("stayLength", { nights: plan.nights, rooms: plan.rooms })}
           </span>

@@ -6,19 +6,20 @@ import { bookingOf } from "../support/db";
 import { adminBaseURL } from "../support/servers";
 import { expect, test } from "../support/test";
 
-// The building's policy: free until 14 days (336 hours) before check-in, then 100%. Check-in is 15:00 in Japan
-// (UTC+9, no daylight saving), whatever zone the staff's browser is in.
+// The building's policy: 100% from the 14th day before check-in, free before it, by the calendar in Japan (UTC+9, no
+// daylight saving): free until 00:00 JST that day, 351 hours before the 15:00 check-in, whatever zone the staff's
+// browser is in.
 test.use({ baseURL: adminBaseURL, timezoneId: "America/Los_Angeles" });
 
 const HOUR = 3_600_000;
 const checkInAt = (date: IsoDate) => Date.parse(`${date}T15:00:00+09:00`);
-const FREE_UNTIL = 14 * 24;
+const FREE_UNTIL = 14 * 24 + 15;
 const chargeAt = (hours: number) => (hours >= FREE_UNTIL ? 0 : 10_000);
 
 test("staff cancel at the fee the window in Japan time gives, 13 to 15 days out", async ({ page, request }) => {
   test.setTimeout(60_000);
   const today = todayInHotelZone(new Date());
-  // Day 13 is always inside the 14 days, day 15 always outside; day 14 is either, by the time of day in Tokyo.
+  // Today in Tokyo is the 14th day before a check-in 14 days out: 100% all day. 15 days out is free all day.
   for (const days of [13, 14, 15]) {
     const checkIn = addDays(today, days);
     const hours = (checkInAt(checkIn) - Date.now()) / HOUR;
@@ -34,6 +35,7 @@ test("staff cancel at the fee the window in Japan time gives, 13 to 15 days out"
     await expect.poll(async () => (await bookingOf(id)).payment.paidYen).toBe(totalYen);
 
     const bp = chargeAt(hours);
+    expect(bp, `${days} days out`).toBe(days <= 14 ? 10_000 : 0);
     const feeYen = Math.floor((totalYen * bp) / 10_000);
     const before = (checkInAt(checkIn) - Date.now()) / HOUR;
     await page.goto(`/en/admin/bookings/${id}/cancel`);

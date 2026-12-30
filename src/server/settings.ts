@@ -8,7 +8,7 @@ export const VERCEL_CLIENT_IP_HEADER = "x-real-ip";
 // .env.example's placeholder is public: it would let anyone sign the hold cookie.
 const PLACEHOLDER = /^development-only/;
 
-// "Only 1 left" only: with TheHotel's default (2), the two Large Family Suites read "Only 2 left" on every open night.
+// The label says only "Only 1 left" (docs/ui.md). TheHotel marks an offer scarce only once some of its rooms are taken.
 export const SCARCITY_THRESHOLD = 1;
 
 export function hotelSettings(env: Env = process.env): Partial<HotelSettings> {

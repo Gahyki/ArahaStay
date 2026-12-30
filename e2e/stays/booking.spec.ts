@@ -8,7 +8,8 @@ import { BUILDING, openStay, plan, roomCard, topTierName } from "../support/plan
 import { expect, test } from "../support/test";
 import { stayUrl } from "./support";
 
-// The top tier, the Royal Family Suite, is one unit (501 and 502 together): every open night it is the last one.
+// The top tier, the Royal Family Suite, is one unit (501 and 502 together): every open night it is the last one, and
+// it never says "Only 1 left", since no unit of it was taken.
 const topRoom = (page: Page) => page.locator(roomCard("royal-family-suite"));
 const cardBook = (page: Page) => topRoom(page).locator("[data-rate-plan]").first().getByRole("button");
 const barBook = (page: Page) => page.locator('[data-bottom-bar="page"]').getByRole("button", { name: /予約する|Book/ });
@@ -30,7 +31,8 @@ test("last room: two guests book at once; one goes on to step 3, the other is to
     const errors = await Promise.all(pages.map((page) => watchForErrors(page)));
     for (const page of pages) {
       await page.goto(stayUrl("en", BUILDING, stay));
-      await expect(topRoom(page)).toContainText("Only 1 left");
+      await expect(topRoom(page).locator("[data-rate-plan]")).not.toHaveCount(0);
+      await expect(topRoom(page)).not.toContainText(/Only \d+ left/);
       // The notice's live region is in the accessibility tree before anything lands in it.
       await expect(page.locator("#rooms").getByRole("status")).toHaveCount(1);
     }
@@ -93,7 +95,7 @@ test("Back from step 3, then Book again: the guest goes on with their own hold, 
   const stay = plan.lastRoom[8 + (isMobile ? 1 : 0)];
   if (!stay) throw new Error("no last-room night");
   await page.goto(stayUrl("en", BUILDING, stay));
-  await expect(topRoom(page)).toContainText("Only 1 left");
+  await expect(topRoom(page).locator("[data-rate-plan]")).not.toHaveCount(0);
   const first = await cardPlan(page);
   await cardBook(page).click();
   await page.waitForURL(/\/en\/book\/[0-9a-f-]{36}$/);

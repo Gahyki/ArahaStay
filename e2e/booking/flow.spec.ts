@@ -141,7 +141,7 @@ test("same-day booking: tonight, from 15:00 JST, past the free cancellation wind
   try {
     await page.goto(`/${locale}/book/${holdId}`);
     await expect(page.getByTestId("review-checkIn")).toContainText(formatHotelDate(plan.today, locale));
-    // The free window ends 14 days before check-in: tonight it has long ended.
+    // The free window ends on the 14th day before check-in: tonight it has long ended.
     await expectFreeCancellation(page, holdId, locale, "ended");
     await expect(page.getByTestId("summary-cancellation")).toHaveText(
       text(locale, "booking", "summary.cancellationFee"),
@@ -160,7 +160,7 @@ test("same-day booking: tonight, from 15:00 JST, past the free cancellation wind
 test("the leap stay, 27 February to 1 March across the 29th: three nights", async ({ page }, testInfo) => {
   const locale = ownLocale(testInfo, "zh-CN", "en");
   const leap = plan.leapDay as IsoDate;
-  // Its free cancellation must still be open: until 14 days before check-in.
+  // Its free cancellation must still be open: until the 14th day before check-in.
   test.skip(!plan.leapDay || addDays(leap, -17) < plan.today, "needs a leap day more than 17 days ahead");
   const errors = await watchForErrors(page);
   expect(plan.leapStay).toEqual({ checkIn: addDays(leap, -2), checkOut: addDays(leap, 1) });

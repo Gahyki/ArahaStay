@@ -1,6 +1,7 @@
 import { evaluateCancellation, freeCancellationDeadline } from "@gahyki/thehotel/cancellation";
 import { formatHotelDateTime, type Locale, localize } from "@gahyki/thehotel/client";
 import { renderPolicyText } from "@gahyki/thehotel/i18n";
+import { consumptionTax, type PriceQuote } from "@gahyki/thehotel/pricing";
 import type { RatePlanOffer } from "@gahyki/thehotel/search";
 import type { StaysTranslator } from "./translator";
 
@@ -10,8 +11,8 @@ export interface RatePlanSummary {
   refundable: boolean;
   /** Tax-inclusive, whole yen. */
   totalYen: number;
-  /** The total spread over the nights, rounded to the yen. */
-  perNightYen: number;
+  /** A night of the rooms with its own tax, when every night costs the same; null when the nights differ. */
+  perNightYen: number | null;
   nights: number;
   rooms: number;
   /** Free cancellation until a JST deadline, what cancelling costs now, or non-refundable. */
@@ -46,11 +47,19 @@ export function ratePlanSummary(
     name: localize(plan.name, locale),
     refundable: plan.refundable,
     totalYen: quote.totalYen,
-    perNightYen: Math.round(quote.totalYen / quote.nights),
+    perNightYen: nightlyPriceYen(quote),
     nights: quote.nights,
     rooms: quote.rooms,
     cancellation,
     freeNow,
     policyText: renderPolicyText(policy, locale),
   };
+}
+
+// Not total / nights: TheHotel taxes the stay once, so a total can be a yen above its nights' prices.
+export function nightlyPriceYen(quote: PriceQuote): number | null {
+  const rates = new Set(quote.lines.filter((line) => line.kind === "room_night").map((line) => line.unitYen));
+  if (rates.size !== 1) return null;
+  const [rate = 0] = rates;
+  return (rate + consumptionTax(rate, quote.taxBasisPoints)) * quote.rooms;
 }

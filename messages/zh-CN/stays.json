@@ -50,7 +50,8 @@
       "queen": "{count}张加大双人床",
       "double": "{count}张双人床",
       "single": "{count}张单人床",
-      "sofa": "{count}张沙发床"
+      "sofa": "{count}张沙发床",
+      "doubleOrSemiDouble": "{count}张双人床或小双人床"
     },
     "onlyLeft": "仅剩{count}间",
     "soldOut": "所选日期已订满",

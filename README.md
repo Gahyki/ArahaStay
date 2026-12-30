@@ -86,7 +86,7 @@ Where the site differs from the original spec, by the owner's decisions:
 
 - **One building**, not several properties: the multi-building paths are kept but stay off until a second building exists.
 - **Each building names its own tiers.** The top one is the real top unit, the Royal Family Suite, not a "Double King" (no bed in the building is king-size). TheHotel ranks every building's ladder and compares buildings by class.
-- **The building's own cancellation policy**: free until 14 days before check-in, then 100%, no-shows included, instead of the spec's 48-hour example. Its two-night minimum and free stays for young children are not adopted.
+- **The building's own cancellation policy**: 100% from the 14th day before check-in (by the calendar in Japan, so free until 00:00 JST that day), no-shows included, free before it, instead of the spec's 48-hour example. Its two-night minimum and free stays for young children are not adopted.
 
 ## Photos
 

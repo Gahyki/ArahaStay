@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { DEFAULT_SETTINGS, type IsoDate, type Stay } from "@gahyki/thehotel";
 import { addDays, assertBookableStay, eachNight, hotelLocalToInstant } from "@gahyki/thehotel/dates";
 import { describe, expect, it } from "vitest";
+import { DOUBLE_OR_SEMI_DOUBLE } from "@/components/rooms/room-view";
 import { buildSeed, type SeedData } from "./build.ts";
 import { keptNights, LAST_ROOM_LANES, OPEN_LANES, SLUGS, seedPlan, seedToday } from "./plan.ts";
 import { FREE_UNTIL_HOURS, roomOf, type TierCode, UNITS } from "./properties.ts";
@@ -138,9 +139,13 @@ describe("buildSeed", () => {
       { code: "large-family-suite", name: "Large Family Suite", guests: 8, beds: [0, 0, 4, 0, 0] },
       { code: "family-suite", name: "Family Suite", guests: 6, beds: [0, 0, 3, 0, 0] },
     ]);
-    // One listing, two units whose beds differ: the description says which has the semi-double.
+    // One listing, two units whose beds differ: the description says which has the semi-double, and the bed line
+    // ("4 double or semi-double beds") holds for both.
     expect(roomOf("large-family-suite").roomType.description.en).toMatch(/602 has four double beds; 402 has three/);
     expect(roomOf("large-family-suite").roomType.description.ja).toContain("セミダブル");
+    expect(DOUBLE_OR_SEMI_DOUBLE).toEqual(
+      new Set([`${SLUGS.arahaStay}/${roomOf("large-family-suite").roomType.code}`]),
+    );
     expect(UNITS).toEqual({ "royal-family-suite": 1, "large-family-suite": 2, "family-suite": 1 });
     for (const room of building?.roomTypes ?? []) {
       expect(seed.inventory.filter((range) => range.roomTypeId === room.id)).toEqual([
@@ -149,10 +154,15 @@ describe("buildSeed", () => {
     }
   });
 
-  it("sells one refundable plan per unit: free until 14 days before check-in, then 100%, and no fees", () => {
-    expect(FREE_UNTIL_HOURS).toBe(336);
-    expect(building?.policy.rules).toEqual([{ hoursBeforeCheckIn: 336, chargeBasisPoints: 0 }]);
-    expect(building?.policy.name.en).toMatch(/14 days before check-in.*100%/);
+  it("sells one refundable plan per unit: 100% from the 14th day before check-in (JST), free before, and no fees", () => {
+    // 00:00 JST on the 14th day before the 15:00 check-in: 14 days and 15 hours.
+    expect(FREE_UNTIL_HOURS).toBe(351);
+    expect(building?.property.checkInTime).toBe("15:00");
+    expect(building?.policy.rules).toEqual([{ hoursBeforeCheckIn: 351, chargeBasisPoints: 0 }]);
+    expect(building?.policy.name.en).toMatch(/15 days before the check-in date; from 14 days before.*100%/);
+    expect(building?.policy.name.ja).toBe(
+      "チェックイン日の15日前まで無料。14日前からのキャンセルと無断不泊は合計金額の100%",
+    );
     expect(building?.ratePlans.map((plan) => [plan.roomTypeId, plan.refundable, plan.cancellationPolicyId])).toEqual(
       building?.roomTypes.map((room) => [room.id, true, building.policy.id]),
     );

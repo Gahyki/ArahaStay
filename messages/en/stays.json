@@ -50,7 +50,8 @@
       "queen": "{count, plural, one {# queen bed} other {# queen beds}}",
       "double": "{count, plural, one {# double bed} other {# double beds}}",
       "single": "{count, plural, one {# single bed} other {# single beds}}",
-      "sofa": "{count, plural, one {# sofa bed} other {# sofa beds}}"
+      "sofa": "{count, plural, one {# sofa bed} other {# sofa beds}}",
+      "doubleOrSemiDouble": "{count, plural, one {# double or semi-double bed} other {# double or semi-double beds}}"
     },
     "onlyLeft": "Only {count} left",
     "soldOut": "Sold out for these dates",

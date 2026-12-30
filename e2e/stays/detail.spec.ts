@@ -62,6 +62,11 @@ test("a seeded night with one Large Family Suite left shows 'Only 1 left' there,
   const large = page.locator(roomCard("large-family-suite"));
   await expect(large.getByRole("heading", { level: 3 })).toHaveText(tierName("large-family-suite", "en"));
   await expect(large).toContainText("Only 1 left");
+  // The one-unit listings are free that night: no unit of theirs was taken, so no label.
+  for (const code of ["royal-family-suite", "family-suite"] as const) {
+    expect(offers.find((offer) => offer.code === code)).toMatchObject({ availableRooms: 1, scarce: false });
+    await expect(page.locator(roomCard(code))).not.toContainText(/Only \d+ left/);
+  }
   for (const offer of offers) {
     const card = page.locator(roomCard(offer.code as Parameters<typeof roomCard>[0]));
     if (offer.scarce) await expect(card).toContainText(`Only ${offer.availableRooms} left`);

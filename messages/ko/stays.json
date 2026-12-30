@@ -50,7 +50,8 @@
       "queen": "퀸 침대 {count}개",
       "double": "더블 침대 {count}개",
       "single": "싱글 침대 {count}개",
-      "sofa": "소파 베드 {count}개"
+      "sofa": "소파 베드 {count}개",
+      "doubleOrSemiDouble": "더블 또는 세미더블 침대 {count}개"
     },
     "onlyLeft": "남은 객실 {count}개",
     "soldOut": "선택하신 날짜는 만실입니다",

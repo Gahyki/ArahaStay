@@ -63,3 +63,10 @@ describe.each([...messageAreas, ...serverMessageAreas])("messages/<locale>/%s.js
 it("every photo has alt text", () => {
   expect(Object.keys(read("en", "photos")).sort()).toEqual(Object.keys(photos).sort());
 });
+
+it("names buildings, not apartments, where each card or tab is a building (two or more buildings)", () => {
+  const home = flatten(read("en", "home"));
+  for (const key of ["stays.title", "stays.intro", "location.tabsLabel", "socialProof.across"]) {
+    expect(home[key], key).toMatch(/building/);
+  }
+});

@@ -25,6 +25,7 @@
   "credits": {
     "title": "Photo credits",
     "intro": "The photos on this site and the license each one is used under.",
+    "ownPhotos": "Photos of our apartments and their neighborhood are Araha Stay's own. These are the other photos on this site and the license each one is used under.",
     "by": "Photo by {name}",
     "source": "Source",
     "license": "License",

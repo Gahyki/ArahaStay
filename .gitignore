@@ -10,3 +10,5 @@ playwright-report/
 coverage/
 .vercel
 .neon
+# The property's own photos: never in git (the repo is public); see README, Photos.
+/public/photos/site/

@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
@@ -10,11 +11,18 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
 ];
 
+// The property's own photos (git-ignored; `npm run photos:import`) when this clone has them, else the placeholders.
+const ownPhotos = "./public/photos/site/manifest.json";
+const sitePhotosManifest = existsSync(ownPhotos) ? ownPhotos : "./src/lib/site-photos/none.json";
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // `next dev` would otherwise write an AGENTS.md into every checkout.
   agentRules: false,
   experimental: { agentUpgrade: false },
+  turbopack: { resolveAlias: { "site-photos-manifest": sitePhotosManifest } },
+  // Pages get the manifest from the bundle and the photos from public/, so no function needs to carry them.
+  outputFileTracingExcludes: { "/*": ["./public/photos/site/**"] },
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [75],

@@ -13,6 +13,7 @@ import { SearchForm } from "@/components/search/SearchForm";
 import { StayCard } from "@/components/search/StayCard";
 import { Container } from "@/components/ui/Container";
 import type { Locale } from "@/i18n/routing";
+import { withOwnCover } from "@/lib/site-photos";
 import { occupancyOf, param, readStayQuery, type StayQuery } from "@/lib/stay-query";
 import { hotel } from "@/server/hotel";
 
@@ -55,7 +56,9 @@ export default async function SearchPage({ searchParams }: PageProps<"/[locale]/
         : isHotelError(searched)
           ? fromError(searched, locale)
           : { kind: "results", result: searched };
-  const listed = listing.properties.filter((property) => !query.region || property.region.code === query.region);
+  const listed = listing.properties
+    .filter((property) => !query.region || property.region.code === query.region)
+    .map((property) => withOwnCover(property));
   const stayQuery: StayQuery = { stay: query.stay, guests: query.guests, rooms: query.rooms, tier: query.tier };
 
   return (
@@ -114,7 +117,7 @@ async function Results({
   locale: Locale;
 }) {
   const t = await getTranslations("search.results");
-  const cards = result.hits.map((hit) => resultCard(hit, locale));
+  const cards = result.hits.map((hit) => resultCard(withOwnCover(hit), locale));
   const unavailable = unavailableCards(listed, cards, locale);
   const nights = nightsBetween(result.stay.checkIn, result.stay.checkOut);
   return (

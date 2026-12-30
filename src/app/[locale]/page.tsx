@@ -1,5 +1,6 @@
+import { type Locale, localize } from "@gahyki/thehotel/client";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { type ReactNode, Suspense } from "react";
 import { HeroLayout } from "@/components/hero/HeroLayout";
 import { DirectPerks } from "@/components/home/DirectPerks";
@@ -11,6 +12,7 @@ import { SearchForm } from "@/components/search/SearchForm";
 import { Button } from "@/components/ui/Button";
 import { ClientMessages } from "@/i18n/ClientMessages";
 import { photos } from "@/lib/photos";
+import { sitePhotos } from "@/lib/site-photos";
 import { readStayQuery } from "@/lib/stay-query";
 import { hotel } from "@/server/hotel";
 
@@ -28,6 +30,8 @@ const phrase = (chunks: ReactNode) => <span className="inline-block">{chunks}</s
 export default async function HomePage({ searchParams }: PageProps<"/[locale]">) {
   const t = await getTranslations("home.hero");
   const alt = await getTranslations("photos");
+  const own = sitePhotos.hero;
+  const locale = (await getLocale()) as Locale;
   const now = hotel.clock.now();
   const bounds = searchBounds(now, hotel.settings);
   // A stay in the URL (e.g. after switching language) fills the form; anything invalid is just left out.
@@ -35,8 +39,9 @@ export default async function HomePage({ searchParams }: PageProps<"/[locale]">)
   return (
     <>
       <HeroLayout
-        photo={photos.arahaBeach}
-        alt={alt("arahaBeach")}
+        photo={own ? { ...own.photo, position: own.position } : photos.arahaBeach}
+        alt={own ? localize(own.photo.alt, locale) : alt("arahaBeach")}
+        deepScrim={own !== null}
         title={t.rich("title", { w: phrase })}
         subtitle={t.rich("subtitle", { w: phrase })}
         datePicker={

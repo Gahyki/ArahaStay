@@ -1,11 +1,13 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { Container } from "@/components/ui/Container";
-import type { Photo } from "@/lib/photos";
 
 type Props = {
-  photo: Photo;
+  /** position: CSS object-position, for a photo whose subject is off center. */
+  photo: { src: string; blurDataURL: string; position?: string };
   alt: string;
+  /** Darker higher up, for the property's own photo: its bright walls drop phone text below WCAG AA otherwise. */
+  deepScrim?: boolean;
   title: ReactNode;
   subtitle?: ReactNode;
   // The search panel (#search): dates first, then the primary CTA.
@@ -14,7 +16,7 @@ type Props = {
   socialProof: ReactNode;
 };
 
-export function HeroLayout({ photo, alt, title, subtitle, datePicker, cta, socialProof }: Props) {
+export function HeroLayout({ photo, alt, title, subtitle, datePicker, cta, socialProof, deepScrim = false }: Props) {
   return (
     <section aria-labelledby="hero-title">
       <div className="relative isolate flex min-h-[36rem] items-end overflow-hidden md:min-h-[42rem]">
@@ -28,10 +30,11 @@ export function HeroLayout({ photo, alt, title, subtitle, datePicker, cta, socia
           placeholder="blur"
           blurDataURL={photo.blurDataURL}
           className="-z-10 object-cover"
+          style={photo.position ? { objectPosition: photo.position } : undefined}
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-linear-to-t from-ink-900/90 via-ink-900/55 to-ink-900/10"
+          className={`absolute inset-0 -z-10 bg-linear-to-t ${deepScrim ? "from-ink-900/90 via-ink-900/70 via-60% to-ink-900/40" : "from-ink-900/90 via-ink-900/55 to-ink-900/10"}`}
         />
         <Container className="on-dark pt-28 pb-8 text-white [text-shadow:0_1px_16px_rgb(29_43_47/0.45)] md:pb-12">
           <h1 id="hero-title" className="max-w-3xl text-4xl leading-tight font-bold text-balance md:text-6xl">

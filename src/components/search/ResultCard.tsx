@@ -6,10 +6,8 @@ import { RatingBadge } from "@/components/reviews/RatingBadge";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Price } from "@/components/ui/Price";
-import { photos } from "@/lib/photos";
+import { blurDataURLOf } from "@/lib/site-photos";
 import type { ResultCard as Card, UnavailableCard } from "./results";
-
-const blurBySrc = new Map(Object.values(photos).map((photo) => [photo.src, photo.blurDataURL]));
 
 // Two fifths of the card from md up; the container stops growing at 72rem.
 export const CARD_IMAGE_SIZES = "(min-width: 1152px) 436px, (min-width: 768px) 40vw, 100vw";
@@ -28,7 +26,7 @@ export function CardPhoto({
 }) {
   const locale = useLocale() as Locale;
   if (!photo) return <div aria-hidden="true" className={`bg-sand-100 ${className}`} />;
-  const blur = blurBySrc.get(photo.src);
+  const blur = blurDataURLOf(photo.src) ?? undefined;
   return (
     <div className={`relative overflow-hidden bg-sand-100 ${className}`}>
       <Image

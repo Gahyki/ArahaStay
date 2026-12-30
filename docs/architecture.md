@@ -113,7 +113,7 @@ src/payments/
 
 ## Demo data (`src/seed/`)
 
-`npm run seed` (`node src/seed/index.ts`: Node 24 runs TypeScript itself, so seed files import each other with `.ts` extensions) fills an empty database (it refuses otherwise) with TheHotel's fixture builders (`buildPropertyFixture`, `insertPropertyFixture`, `insertInventory`, `insertAmenities`, `insertPropertyContent`, `insertBookingFixture`, then `findInventoryDrift` must be empty), relative to today in Asia/Tokyo or `SEED_TODAY=YYYY-MM-DD`. Copy is original and in all five languages; photos are the site's placeholders.
+`npm run seed` (`node src/seed/index.ts`: Node 24 runs TypeScript itself, so seed files import each other with `.ts` extensions) fills an empty database (it refuses otherwise) with TheHotel's fixture builders (`buildPropertyFixture`, `insertPropertyFixture`, `insertAmenities`, `insertPropertyContent`, `insertInventory`, then `insertBookingFixture` priced by `quoteRatePlan`, then `findInventoryDrift` must be empty), relative to today in Asia/Tokyo or `SEED_TODAY=YYYY-MM-DD`. `buildSeed(today)` (`build.ts`) is the whole seed as plain data, the same for the same day; `writeSeed` (`write.ts`) writes it. Copy is original and in all five languages; photos are the site's placeholders, with the alt text of `messages/<locale>/photos.json`; addresses use block number 0, which no real address has.
 
 | Property            | Region / area       | Tiers, best first                                     | Cancellation                                                 |
 | ------------------- | ------------------- | ----------------------------------------------------- | ------------------------------------------------------------ |
@@ -121,12 +121,18 @@ src/payments/
 | By American Village | okinawa / chatan    | Double King, Junior Suite, Superior Double            | free until 7 days, 30% until 72 h, 50% until 24 h, then 100% |
 | Miyakojima          | miyako / miyakojima | Double King, Deluxe Double, Standard Twin             | free until 72 h, then 100%                                   |
 
-- Every room type has a flexible and a non-refundable plan, and rooms from today (same-day booking) through the last night a stay starting at the horizon can use (`bookingHorizonDays` + `maxStayNights`), which takes in the next 29 February (`nextLeapDay(today)`) while it is inside the horizon: 2028-02-29 from today.
-- Built so far (`src/seed/properties.ts`): the three properties with their regions, areas, tier ladders, room types, plans, fee, policies, addresses and check-in and check-out times, named in all five languages, and their rooms. The rest of this list (amenities, photos, reviews, nearby places, fully booked nights, the E2E dates) comes with the re-pin onto TheHotel's implementation: `quoteRatePlan`, which booking fixtures need, is not implemented at the current pin.
-- Fully booked nights, made of booking fixtures so admin lists them: the Araha Beach Double King on 29 February 2028 (its other tiers and the other properties stay open, so 27 February to 1 March 2028 is bookable), and the American Village property tonight.
-- Dates of their own for the E2E tests (one-room nights for the last-room race, open nights for each payment path), so parallel tests never share rooms. `src/seed/plan.ts` gives every such date as a pure function of today, for the seed and the tests.
-- SAMPLE reviews in all five languages, from guests from Taiwan, China, Korea, Japan and elsewhere. While a sample review counts (`includesSamples`), ratings say "sample reviews", never "verified". Replace them with real, verified reviews before launch.
-- Fixture guests use `example.com` addresses.
+- Every room type has a flexible and a non-refundable plan (10% less), and every stay a cleaning fee and 10% consumption tax. Each night has 2 Double King rooms and 3 of every other type, from today (same-day booking) through the last night a stay starting at the horizon can use (`bookingHorizonDays` + `maxStayNights`), which takes in the next 29 February (`nextLeapDay(today)`) while it is inside the horizon: 2028-02-29 from today.
+- Amenities use `AmenityIcon` names as their icons. Nearby places (supermarkets, beaches, American Village, the airports) have walking or driving minutes and a `kind` of `beach`, `supermarket`, `shopping` or `airport`.
+- Fully booked nights, made of confirmed booking fixtures so admin lists them: the Araha Beach Double King on 29 February 2028 (its other tiers and the other properties stay open, so 27 February to 1 March 2028 is bookable), and every room of the American Village property tonight. The others arrive between tomorrow and three weeks out; together the guests come from Taiwan, China, Hong Kong, Korea, Japan, the US and Australia, pay with all four methods, and one has booked twice.
+- `src/seed/plan.ts` gives every date the seed books or reserves as a pure function of today, `seedPlan(seedToday())`, for the seed and the E2E tests:
+  - `today`, `leapDay`, `leapStay` and `soldOut`, as above;
+  - `oneLeft`: a night with one Araha Beach Double King left ("Only 1 left"), which no test books;
+  - `lastRoom`: 8 one-night stays on which Araha Beach has a single Double King room, one per last-room race;
+  - `open`: 64 one-night stays with nothing booked at any property, one per test that holds or books, so parallel tests never share rooms.
+
+  These nights start 100 days out and skip the three nights either side of 29 February. A test that needs another kind of date gets it added here.
+- 15 SAMPLE reviews (`source: 'sample'`) in all five languages, from guests from Taiwan, China, Korea, Japan and elsewhere. While a sample review counts (`includesSamples`), ratings say "sample reviews", never "verified". Replace them with real, verified reviews before launch.
+- Fixture guests use `example.com` addresses; booking references run from `SEED000001`.
 
 ## Deployment: Vercel Hobby and Neon Free
 

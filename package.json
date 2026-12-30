@@ -23,7 +23,7 @@
     "test:leaks": "bash scripts/check-no-leaks.test.sh"
   },
   "dependencies": {
-    "@gahyki/thehotel": "github:Gahyki/TheHotel#740ad09f7bc24f51bce2a93b35b9f376d9706571a1e891204845ba2afe432215",
+    "@gahyki/thehotel": "github:Gahyki/TheHotel#0aecfb54c20b448398e984f74c856462e9520ddb0a43d2d5c182bd21d606ee6a",
     "@prisma/orm-family-sql": "8.0.1",
     "@prisma/orm-framework": "8.0.1",
     "@prisma/orm-postgres": "8.0.1",

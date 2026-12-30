@@ -28,7 +28,7 @@ The tables are TheHotel's: its Prisma 8 contract and migrations ship inside the 
 | `npm run db:push`    | `prisma db update --no-advance-ref`: makes a local or preview database match the contract, no history |
 | `npm run db:migrate` | `prisma db migrate --no-advance-ref`: applies TheHotel's migrations (production, CI)                  |
 | `npm run db:verify`  | `prisma db verify`: checks a database against the contract                                            |
-| `npm run seed`       | Fills an empty database with the demo properties (`src/seed/`, plain Node 24); refuses otherwise      |
+| `npm run seed`       | Fills an empty database with the demo data (`src/seed/`, plain Node 24); refuses otherwise            |
 
 The schema changes only when the TheHotel pin moves. `GET /api/hotel/health` answers `{"data":{"ok":true,"properties":<n>,...}}` once the app reaches the database.
 
@@ -92,4 +92,4 @@ Vercel (Hobby) and Neon (Free); the details are in [docs/architecture.md](docs/a
 ## Before launch
 
 - The photos in `public/photos/` are placeholders under open licenses ([ATTRIBUTION.md](public/photos/ATTRIBUTION.md)), credited on `/<locale>/credits`. Replace them with the property's own photos.
-- Reviews and ratings must come from real, verified guest reviews. Never hard-code them.
+- `npm run seed` writes SAMPLE reviews (`source: 'sample'`). Replace them with real, verified guest reviews before going live, and never hard-code reviews or ratings.

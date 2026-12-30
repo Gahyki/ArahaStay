@@ -5,15 +5,11 @@ import {
   type PropertyFixtureOptions,
   type TierOption,
 } from "@gahyki/thehotel/testing";
+import { SLUGS } from "./plan.ts";
+import { t } from "./text.ts";
 
 // The demo's properties: structure and names in all five languages. SAMPLE data, not a real listing.
-const t = (en: string, ja: string, zhCN: string, zhTW: string, ko: string): LocalizedText => ({
-  en,
-  ja,
-  zhCN,
-  zhTW,
-  ko,
-});
+// Addresses use block number 0, which no real address has.
 
 const places = {
   okinawa: {
@@ -34,7 +30,7 @@ const places = {
   },
 };
 
-const doubleKing = t("Double King", "ダブルキング", "双特大床", "雙特大床", "더블 킹");
+const doubleKing = t("Double King", "ダブルキング", "双特大床房", "雙特大床房", "더블 킹");
 const tiers = {
   familySuite: {
     code: "family_suite",
@@ -176,6 +172,8 @@ const cleaningFee = t("Cleaning fee", "清掃料", "清洁费", "清潔費", "�
 interface PropertyInput {
   n: number;
   slug: string;
+  /** Tax-exclusive flexible rate per tier code; the non-refundable plan is 10% less. */
+  rates: Record<string, number>;
   region: typeof places.okinawa;
   area: typeof places.chatan;
   lowerTiers: Required<TierOption>[];
@@ -191,7 +189,7 @@ function build(input: PropertyInput): PropertyFixture {
     roomTypes: Object.fromEntries(
       ["double_king", ...input.lowerTiers.map((tier) => tier.code)].map((code) => [
         code,
-        rooms[code as keyof typeof rooms],
+        { ...rooms[code as keyof typeof rooms], nightlyRateYen: input.rates[code] },
       ]),
     ),
   });
@@ -209,7 +207,8 @@ function build(input: PropertyInput): PropertyFixture {
 export const demoProperties: PropertyFixture[] = [
   build({
     n: 1,
-    slug: "araha-beach",
+    slug: SLUGS.arahaBeach,
+    rates: { double_king: 36_000, family_suite: 30_000, deluxe_twin: 21_000, standard_twin: 15_000 },
     region: places.okinawa,
     area: places.chatan,
     lowerTiers: [tiers.familySuite, tiers.deluxeTwin, tiers.standardTwin],
@@ -249,15 +248,16 @@ export const demoProperties: PropertyFixture[] = [
       postalCode: "904-0116",
       prefecture: "沖縄県",
       municipality: "中頭郡北谷町",
-      streetAddress: "北前1-1-1",
-      romanizedAddress: "1-1-1 Kitamae, Chatan, Nakagami District, Okinawa",
+      streetAddress: "北前0-3-12",
+      romanizedAddress: "0-3-12 Kitamae, Chatan, Nakagami District, Okinawa 904-0116",
       latitude: 26.3055,
       longitude: 127.7593,
     },
   }),
   build({
     n: 2,
-    slug: "american-village",
+    slug: SLUGS.americanVillage,
+    rates: { double_king: 34_000, junior_suite: 24_000, superior_double: 17_000 },
     region: places.okinawa,
     area: places.chatan,
     lowerTiers: [tiers.juniorSuite, tiers.superiorDouble],
@@ -298,15 +298,16 @@ export const demoProperties: PropertyFixture[] = [
       postalCode: "904-0115",
       prefecture: "沖縄県",
       municipality: "中頭郡北谷町",
-      streetAddress: "美浜1-1-1",
-      romanizedAddress: "1-1-1 Mihama, Chatan, Nakagami District, Okinawa",
+      streetAddress: "美浜0-8-5",
+      romanizedAddress: "0-8-5 Mihama, Chatan, Nakagami District, Okinawa 904-0115",
       latitude: 26.3164,
       longitude: 127.7573,
     },
   }),
   build({
     n: 3,
-    slug: "miyakojima",
+    slug: SLUGS.miyakojima,
+    rates: { double_king: 40_000, deluxe_double: 24_000, standard_twin: 16_000 },
     region: places.miyako,
     area: places.miyakojima,
     lowerTiers: [tiers.deluxeDouble, tiers.standardTwin],
@@ -343,8 +344,8 @@ export const demoProperties: PropertyFixture[] = [
       postalCode: "906-0000",
       prefecture: "沖縄県",
       municipality: "宮古島市",
-      streetAddress: "平良1-1-1",
-      romanizedAddress: "1-1-1 Hirara, Miyakojima, Okinawa",
+      streetAddress: "平良0-2-7",
+      romanizedAddress: "0-2-7 Hirara, Miyakojima, Okinawa 906-0000",
       latitude: 24.8055,
       longitude: 125.2811,
       checkInTime: "16:00",

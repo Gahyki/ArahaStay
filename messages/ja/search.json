@@ -1,1 +1,124 @@
-{}
+{
+  "meta": {
+    "title": "宿泊先を探す"
+  },
+  "form": {
+    "label": "宿泊先を検索",
+    "checkIn": "チェックイン",
+    "checkOut": "チェックアウト",
+    "addDate": "日付を選択",
+    "guests": "人数",
+    "rooms": "部屋数",
+    "tier": "客室クラス",
+    "anyTier": "指定なし",
+    "tierAtLeast": "{tier}以上",
+    "region": "エリア",
+    "anyRegion": "すべてのエリア",
+    "submit": "検索",
+    "fieldNames": {
+      "dates": "日程",
+      "guests": "人数",
+      "rooms": "部屋数",
+      "tier": "客室クラス",
+      "region": "エリア"
+    }
+  },
+  "picker": {
+    "dialog": "日程を選択",
+    "previous": "前の月",
+    "next": "次の月",
+    "month": "{year}年{month}",
+    "months": {
+      "jan": "1月",
+      "feb": "2月",
+      "mar": "3月",
+      "apr": "4月",
+      "may": "5月",
+      "jun": "6月",
+      "jul": "7月",
+      "aug": "8月",
+      "sep": "9月",
+      "oct": "10月",
+      "nov": "11月",
+      "dec": "12月"
+    },
+    "weekdays": {
+      "sun": "日",
+      "mon": "月",
+      "tue": "火",
+      "wed": "水",
+      "thu": "木",
+      "fri": "金",
+      "sat": "土"
+    },
+    "today": "今日",
+    "chooseCheckIn": "チェックイン日を選んでください",
+    "chooseCheckOut": "チェックアウト日を選んでください（最長{max}泊）",
+    "nights": "{count}泊",
+    "note": "日付は日本時間です。",
+    "clear": "クリア",
+    "done": "完了"
+  },
+  "errors": {
+    "checkInMissing": "チェックイン日を選んでください。",
+    "checkOutMissing": "チェックアウト日を選んでください。",
+    "dateInvalid": "存在しない日付です。カレンダーから日付を選んでください。",
+    "checkOutNotAfterCheckIn": "チェックアウト日はチェックイン日の翌日以降にしてください。",
+    "inPast": "過去の日付はチェックイン日に選べません。日本時間の今日は{today}です。",
+    "tooLong": "一度にご予約いただけるのは最長{max}泊です。",
+    "tooFar": "チェックイン日は{last}までご予約いただけます。",
+    "guestsInvalid": "ご宿泊の人数を選んでください。",
+    "roomsInvalid": "部屋数は1～{max}室で、人数を超えないように選んでください。",
+    "tierInvalid": "客室クラスを一覧から選んでください。",
+    "regionInvalid": "エリアを一覧から選んでください。",
+    "invalid": "入力内容をご確認ください。"
+  },
+  "results": {
+    "title": "宿泊先を探す",
+    "checkFields": "上の入力内容をご確認ください。",
+    "pickDates": "日程を選ぶと税込料金が表示されます",
+    "seeStay": "アパートメントを見る",
+    "count": "空室のある宿泊先：{count}件",
+    "none": "この日程と条件に合う空室はありません。日程や部屋数、客室クラスを変えてお試しください。",
+    "summary": "{checkIn}～{checkOut} · {nights}泊 · {guests}名 · {rooms}室",
+    "tiersLabel": "空室のある客室クラス",
+    "tierFrom": "最安 <price></price>",
+    "onlyLeft": "残り{count}室",
+    "totalFor": "{nights}泊・{guests}名の合計",
+    "seeRooms": "客室を見る",
+    "unavailableTitle": "検索条件に合う空室はありません"
+  },
+  "rating": {
+    "outOf": "（10点満点）",
+    "words": {
+      "exceptional": "最高",
+      "excellent": "素晴らしい",
+      "veryGood": "とても良い",
+      "good": "良い"
+    },
+    "sample": "サンプルレビュー{count}件",
+    "verified": "認証済みレビュー{count}件"
+  },
+  "reviews": {
+    "outOf": "（10点満点）",
+    "sampleBadge": "サンプルレビュー",
+    "translated": "{language}から翻訳",
+    "showOriginal": "原文を表示",
+    "languages": {
+      "en": "英語",
+      "ja": "日本語",
+      "zhCN": "中国語（簡体字）",
+      "zhTW": "中国語（繁体字）",
+      "ko": "韓国語"
+    },
+    "none": "まだレビューはありません。",
+    "sampleNote": "これはデモ用のサンプルレビューです。実際にご宿泊いただいたゲストの認証済みレビューに置き換わります。"
+  },
+  "location": {
+    "placesLabel": "{name}周辺のスポット",
+    "walk": "徒歩{minutes}分",
+    "drive": "車で{minutes}分",
+    "mapLabel": "{name}と周辺スポットの地図",
+    "tilesFailed": "地図を読み込めませんでした。周辺スポットと所要時間は一覧でご確認いただけます。"
+  }
+}

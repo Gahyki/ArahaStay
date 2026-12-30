@@ -1,0 +1,90 @@
+import { readFileSync } from "node:fs";
+import { DEFAULT_SETTINGS, type IsoDate, type Locale } from "@gahyki/thehotel";
+import { formatHotelDate } from "@gahyki/thehotel/client";
+import { assertBookableStay } from "@gahyki/thehotel/dates";
+import { createTranslator, NextIntlClientProvider } from "next-intl";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { DEFAULT_STAY_QUERY } from "@/lib/stay-query";
+import type { SearchIssue } from "./query";
+import { SearchForm, type SearchFormProps } from "./SearchForm";
+
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push() {} }), Link: () => null }));
+
+// 00:30 on 30 December 2026 in Tokyo.
+const now = new Date("2026-12-29T15:30:00Z");
+const today = "2026-12-30" as IsoDate;
+const search = (locale: Locale) => JSON.parse(readFileSync(`messages/${locale}/search.json`, "utf8"));
+const decode = (html: string) => html.replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
+
+function render(locale: Locale, props: Partial<SearchFormProps> = {}) {
+  return decode(
+    renderToStaticMarkup(
+      <NextIntlClientProvider locale={locale} messages={{ search: search(locale) }} timeZone="Asia/Tokyo">
+        <SearchForm
+          id="t"
+          action="/search"
+          defaults={DEFAULT_STAY_QUERY}
+          today={today}
+          horizonDays={DEFAULT_SETTINGS.bookingHorizonDays}
+          maxNights={DEFAULT_SETTINGS.maxStayNights}
+          maxRooms={DEFAULT_SETTINGS.maxRoomsPerHold}
+          {...props}
+        />
+      </NextIntlClientProvider>,
+    ),
+  );
+}
+
+const t = (locale: Locale) => createTranslator({ locale, messages: { search: search(locale) }, namespace: "search" });
+
+function roomOptions(html: string) {
+  const select = html.match(/<select id="t-rooms"[^>]*>(.*?)<\/select>/)?.[1] ?? "";
+  return [...select.matchAll(/<option value="(\d+)"([^>]*)>/g)].map(([, value, attributes]) => ({
+    value: Number(value),
+    disabled: attributes?.includes("disabled") ?? false,
+    selected: attributes?.includes("selected") ?? false,
+  }));
+}
+
+describe("SearchForm", () => {
+  it("names the last check-in TheHotel accepts when the stay is too far ahead", () => {
+    const context = { now, settings: DEFAULT_SETTINGS };
+    const last = "2028-06-22" as IsoDate;
+    expect(() => assertBookableStay({ checkIn: last, checkOut: "2028-06-23" as IsoDate }, context)).not.toThrow();
+    expect(() =>
+      assertBookableStay({ checkIn: "2028-06-23" as IsoDate, checkOut: "2028-06-24" as IsoDate }, context),
+    ).toThrow(expect.objectContaining({ code: "STAY_TOO_FAR_AHEAD" }));
+    const issues: SearchIssue[] = [{ path: "checkIn", code: "STAY_TOO_FAR_AHEAD" }];
+    for (const locale of ["en", "ja"] as const) {
+      expect(render(locale, { issues })).toContain(t(locale)("errors.tooFar", { last: formatHotelDate(last, locale) }));
+    }
+  });
+
+  it("puts today in Japan, the night limit and the room limit into their messages", () => {
+    const issues: SearchIssue[] = [
+      { path: "checkIn", code: "STAY_IN_PAST" },
+      { path: "checkOut", code: "STAY_TOO_LONG" },
+      { path: "rooms", code: "OCCUPANCY_INVALID" },
+    ];
+    const html = render("en", { issues, maxNights: 14, maxRooms: 6 });
+    expect(html).toContain(t("en")("errors.inPast", { today: formatHotelDate(today, "en") }));
+    expect(html).toContain(t("en")("errors.tooLong", { max: 14 }));
+    expect(html).toContain(t("en")("errors.roomsInvalid", { max: 6 }));
+  });
+
+  it("offers 1 to maxRooms rooms and greys out more rooms than guests", () => {
+    const options = roomOptions(render("en", { defaults: { ...DEFAULT_STAY_QUERY, guests: 2 }, maxRooms: 6 }));
+    expect(options.map((option) => option.value)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(options.filter((option) => option.disabled).map((option) => option.value)).toEqual([3, 4, 5, 6]);
+    const one = roomOptions(render("en", { defaults: { ...DEFAULT_STAY_QUERY, guests: 1 } }));
+    expect(one.filter((option) => !option.disabled).map((option) => option.value)).toEqual([1]);
+    expect(one.find((option) => option.selected)?.value).toBe(1);
+  });
+
+  it("starts the calendar's weeks on Monday in zh-CN and on Sunday in ja", () => {
+    const headers = (html: string) => [...html.matchAll(/<th scope="col"[^>]*>([^<]*)<\/th>/g)].map(([, day]) => day);
+    expect(headers(render("zh-CN")).slice(0, 7)).toEqual(["一", "二", "三", "四", "五", "六", "日"]);
+    expect(headers(render("ja")).slice(0, 7)).toEqual(["日", "月", "火", "水", "木", "金", "土"]);
+  });
+});

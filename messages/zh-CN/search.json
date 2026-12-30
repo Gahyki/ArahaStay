@@ -1,1 +1,124 @@
-{}
+{
+  "meta": {
+    "title": "查找住宿"
+  },
+  "form": {
+    "label": "搜索住宿",
+    "checkIn": "入住",
+    "checkOut": "退房",
+    "addDate": "选择日期",
+    "guests": "人数",
+    "rooms": "房间数",
+    "tier": "房型等级",
+    "anyTier": "不限",
+    "tierAtLeast": "{tier}及以上",
+    "region": "目的地",
+    "anyRegion": "所有目的地",
+    "submit": "搜索",
+    "fieldNames": {
+      "dates": "日期",
+      "guests": "人数",
+      "rooms": "房间数",
+      "tier": "房型等级",
+      "region": "目的地"
+    }
+  },
+  "picker": {
+    "dialog": "选择日期",
+    "previous": "上个月",
+    "next": "下个月",
+    "month": "{year}年{month}",
+    "months": {
+      "jan": "1月",
+      "feb": "2月",
+      "mar": "3月",
+      "apr": "4月",
+      "may": "5月",
+      "jun": "6月",
+      "jul": "7月",
+      "aug": "8月",
+      "sep": "9月",
+      "oct": "10月",
+      "nov": "11月",
+      "dec": "12月"
+    },
+    "weekdays": {
+      "sun": "日",
+      "mon": "一",
+      "tue": "二",
+      "wed": "三",
+      "thu": "四",
+      "fri": "五",
+      "sat": "六"
+    },
+    "today": "今天",
+    "chooseCheckIn": "请选择入住日期",
+    "chooseCheckOut": "请选择退房日期（最多{max}晚）",
+    "nights": "{count}晚",
+    "note": "日期均为日本时间。",
+    "clear": "清除",
+    "done": "完成"
+  },
+  "errors": {
+    "checkInMissing": "请选择入住日期。",
+    "checkOutMissing": "请选择退房日期。",
+    "dateInvalid": "该日期不存在，请在日历中选择日期。",
+    "checkOutNotAfterCheckIn": "退房日期须比入住日期至少晚一晚。",
+    "inPast": "入住日期不能早于今天。日本时间今天是{today}。",
+    "tooLong": "每次最多可预订{max}晚。",
+    "tooFar": "目前可预订的入住日期最晚为{last}。",
+    "guestsInvalid": "请选择入住人数。",
+    "roomsInvalid": "请选择1至{max}间房，且房间数不能多于人数。",
+    "tierInvalid": "请从列表中选择房型等级。",
+    "regionInvalid": "请从列表中选择目的地。",
+    "invalid": "请检查此项。"
+  },
+  "results": {
+    "title": "查找住宿",
+    "checkFields": "请检查上方标出的项目。",
+    "pickDates": "选择日期后即可查看含税价格",
+    "seeStay": "查看公寓",
+    "count": "共有{count}处住宿有空房",
+    "none": "没有符合所选日期和条件的空房。请尝试更换日期、调整房间数或将房型等级设为不限。",
+    "summary": "{checkIn} – {checkOut} · {nights}晚 · {guests}位住客 · {rooms}间房",
+    "tiersLabel": "有空房的房型等级",
+    "tierFrom": "最低 <price></price>",
+    "onlyLeft": "仅剩{count}间",
+    "totalFor": "{nights}晚、{guests}位住客总价",
+    "seeRooms": "查看房型",
+    "unavailableTitle": "没有符合搜索条件的空房"
+  },
+  "rating": {
+    "outOf": "（满分10分）",
+    "words": {
+      "exceptional": "超赞",
+      "excellent": "很棒",
+      "veryGood": "很好",
+      "good": "好"
+    },
+    "sample": "{count}条示例评价",
+    "verified": "{count}条已验证评价"
+  },
+  "reviews": {
+    "outOf": "（满分10分）",
+    "sampleBadge": "示例评价",
+    "translated": "译自{language}",
+    "showOriginal": "查看原文",
+    "languages": {
+      "en": "英语",
+      "ja": "日语",
+      "zhCN": "简体中文",
+      "zhTW": "繁体中文",
+      "ko": "韩语"
+    },
+    "none": "暂无评价。",
+    "sampleNote": "以上为本演示网站的示例评价，之后将替换为经过验证的真实住客评价。"
+  },
+  "location": {
+    "placesLabel": "{name}附近的地点",
+    "walk": "步行{minutes}分钟",
+    "drive": "驾车{minutes}分钟",
+    "mapLabel": "{name}及周边地点地图",
+    "tilesFailed": "地图未能加载。列表中列出了附近地点及所需时间。"
+  }
+}

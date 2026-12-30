@@ -1,0 +1,129 @@
+import { hotelLocalToInstant } from "@gahyki/thehotel/dates";
+import { devices, expect, type Locator, type Page, test } from "@playwright/test";
+import { formatYen } from "../../src/lib/price.ts";
+import { SLUGS } from "../../src/seed/plan.ts";
+import { HOLD_ID, message, plan, reportCspViolations, stayUrl, watchForErrors } from "./support";
+
+reportCspViolations();
+
+const doubleKing = (page: Page) => page.locator("#room-double_king_room");
+const cardBook = (page: Page) => doubleKing(page).locator("[data-rate-plan]").first().getByRole("button");
+const barBook = (page: Page) => page.locator('[data-bottom-bar="page"]').getByRole("button", { name: /予約する|Book/ });
+
+test("last room: two guests book at once; one goes on to step 3, the other is told it was just booked", async ({
+  browser,
+  isMobile,
+}, testInfo) => {
+  // One last-room night per project and retry, so no two runs race for the same room.
+  const lane = (testInfo.project.name === "mobile" ? 4 : 0) + Math.min(testInfo.retry, 3);
+  const stay = plan.lastRoom[lane];
+  if (!stay) throw new Error(`no last-room night ${lane}`);
+  const device = devices[isMobile ? "Pixel 7" : "Desktop Chrome"];
+  const contexts = await Promise.all(
+    [0, 1].map(() => browser.newContext({ ...device, baseURL: testInfo.project.use.baseURL })),
+  );
+  try {
+    const pages = await Promise.all(contexts.map((context) => context.newPage()));
+    const errors = pages.map(watchForErrors);
+    for (const page of pages) {
+      await page.goto(stayUrl("en", SLUGS.arahaBeach, stay));
+      await expect(doubleKing(page)).toContainText("Only 1 left");
+    }
+    // On phones one guest books from the bottom bar (its default is Double King) and the other from the card.
+    const buttons: Locator[] = isMobile ? [barBook(pages[0] as Page), cardBook(pages[1] as Page)] : pages.map(cardBook);
+    const plans = isMobile
+      ? [await chosenPlan(pages[0] as Page), await cardPlan(pages[1] as Page)]
+      : await Promise.all(pages.map(cardPlan));
+    await Promise.all(buttons.map((button) => button.click()));
+
+    const state = async (page: Page) =>
+      /^\/en\/book\/[0-9a-f-]{36}$/.test(new URL(page.url()).pathname)
+        ? "held"
+        : (await page.locator('[data-notice="just_booked"]').isVisible())
+          ? "just_booked"
+          : "pending";
+    await expect
+      .poll(async () => (await Promise.all(pages.map(state))).sort(), { timeout: 20_000 })
+      .toEqual(["held", "just_booked"]);
+    const winner = (await state(pages[0] as Page)) === "held" ? 0 : 1;
+    const [held, refused] = [pages[winner] as Page, pages[1 - winner] as Page];
+
+    // The winner's hold is real and is for the plan it chose.
+    const holdId = new URL(held.url()).pathname.split("/").at(-1) ?? "";
+    expect(holdId).toMatch(HOLD_ID);
+    const hold = await held.request.get(`/api/hotel/holds/${holdId}`);
+    expect(hold.status()).toBe(200);
+    expect((await hold.json()).data).toMatchObject({ status: "active", ratePlanId: plans[winner], stay });
+
+    // The other guest reads why, and the offers have reloaded: Double King is gone, the other rooms are still on sale.
+    const notice = refused.locator('[data-notice="just_booked"]');
+    await expect(notice).toContainText(message("en", "notices.justBooked.title"));
+    await expect(notice).toContainText(message("en", "notices.justBooked.room", { room: "Double King" }));
+    await expect(doubleKing(refused).locator("[data-unavailable]")).toHaveText(message("en", "rooms.soldOut"));
+    await expect(doubleKing(refused).locator("[data-rate-plan]")).toHaveCount(0);
+    await expect(refused.locator("#room-family_suite_room [data-rate-plan]")).not.toHaveCount(0);
+    if (isMobile) {
+      const bar = refused.locator('[data-bottom-bar="page"]');
+      await expect(bar).toContainText(formatYen(await selectedTotal(refused), "en"));
+    }
+    // The refused hold is a 409, which Chrome logs as a failed resource.
+    expect(errors[1 - winner]?.filter((error) => !error.includes("status of 409"))).toEqual([]);
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
+  }
+});
+
+test("the phone's bottom bar keeps the dates, the selected total and Book within thumb reach", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "phones only");
+  const errors = watchForErrors(page);
+  const stay = plan.open.at(-2) ?? plan.oneLeft;
+  await page.goto(stayUrl("ja", SLUGS.arahaBeach, stay));
+  const bar = page.locator('[data-bottom-bar="page"]');
+  await expect(bar).toBeVisible();
+  await expect(page.locator('[data-bottom-bar="default"]')).toBeHidden();
+
+  const short = (date: string) =>
+    new Intl.DateTimeFormat("ja", { month: "short", day: "numeric", timeZone: "Asia/Tokyo" }).format(
+      hotelLocalToInstant(date as never, "12:00"),
+    );
+  await expect(bar).toContainText(`${short(stay.checkIn)}〜${short(stay.checkOut)}`);
+  await expect(bar).toContainText(formatYen(await selectedTotal(page), "ja"));
+
+  // Choosing another plan moves the bar's total with it.
+  const other = page.locator("#room-standard_twin_room [data-rate-plan]").first();
+  await other.locator("label").click();
+  await expect(other.locator('input[type="radio"]')).toBeChecked();
+  const total = Number(await other.locator("[data-total]").getAttribute("data-total"));
+  await expect(bar).toContainText(formatYen(total, "ja"));
+
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error("no viewport");
+  const book = barBook(page);
+  await expect(book).toBeVisible();
+  const box = await book.boundingBox();
+  if (!box) throw new Error("Book has no box");
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.y).toBeGreaterThan(viewport.height * 0.75);
+  expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+  // The bar stays put while the guest scrolls through the rooms.
+  await page.mouse.wheel(0, 2000);
+  await expect(book).toBeInViewport();
+  await page.waitForLoadState("networkidle");
+  expect(errors).toEqual([]);
+});
+
+async function cardPlan(page: Page): Promise<string | null> {
+  return doubleKing(page).locator("[data-rate-plan]").first().getAttribute("data-rate-plan");
+}
+
+async function chosenPlan(page: Page): Promise<string | null> {
+  return page.locator("[data-rate-plan]:has(input:checked)").getAttribute("data-rate-plan");
+}
+
+async function selectedTotal(page: Page): Promise<number> {
+  return Number(await page.locator("[data-rate-plan]:has(input:checked) [data-total]").getAttribute("data-total"));
+}

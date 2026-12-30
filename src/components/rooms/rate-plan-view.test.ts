@@ -68,7 +68,10 @@ describe("prices", () => {
     expect(summary(true, new Date(0))).toMatchObject({ totalYen: 82_500, perNightYen: 41_250, nights: 2, rooms: 1 });
   });
 
-  it("rounds the per-night price to whole yen", () => {
+  it("rounds the per-night price to the nearest yen", () => {
+    const half = ratePlan(true, 82_501);
+    expect(ratePlanSummary(half, { ...en, now: new Date(0) }).perNightYen).toBe(41_251);
+
     const plan = ratePlan(true, 100_000, { quote: quote(100_000, 3, 2) });
     expect(ratePlanSummary(plan, { ...en, now: new Date(0) })).toMatchObject({
       totalYen: 100_000,

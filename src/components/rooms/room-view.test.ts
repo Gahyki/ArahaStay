@@ -130,6 +130,9 @@ describe("availability", () => {
       { ...context, occupancy: { adults: 3, children: 0, rooms: 2 } },
     );
     expect(twoRooms?.availability.kind).toBe("sold_out");
+    // Exactly full is a fit, so a missing room that sleeps the whole party is sold out.
+    const [full] = roomCards({ roomTypes: [room], offers: [] }, context);
+    expect(full?.availability.kind).toBe("sold_out");
   });
 
   it("asks for dates when no stay was given", () => {

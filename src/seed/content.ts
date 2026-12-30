@@ -7,36 +7,77 @@ import zhCN from "../../messages/zh-CN/photos.json" with { type: "json" };
 import zhTW from "../../messages/zh-TW/photos.json" with { type: "json" };
 import { type PhotoId, photos } from "../lib/photos.ts";
 import { SLUGS } from "./plan.ts";
+import type { TierCode } from "./properties.ts";
 import { t } from "./text.ts";
 
-// Amenities, photos and nearby places. Photos are the site's placeholders (src/lib/photos.ts); icons are AmenityIcon names.
+// Amenities, photos and nearby places. Amenities and travel times are the building's own site's (araha-stay.jp,
+// 2026-12-30). Photos are the site's openly licensed placeholders (src/lib/photos.ts); the building's own replace
+// them where a clone has them (scripts/photos/plan.ts). Icons are AmenityIcon names.
 
 type Slug = (typeof SLUGS)[keyof typeof SLUGS];
 
 export const amenities: AmenityFixture[] = (
   [
     ["kitchen", "kitchen", t("Full kitchen", "フルキッチン", "全套厨房", "完整廚房", "풀 키친")],
-    ["kitchenette", "kitchen", t("Kitchenette", "ミニキッチン", "小厨房", "小廚房", "간이 주방")],
-    ["washer_dryer", "washerDryer", t("Washer-dryer", "洗濯乾燥機", "洗烘一体机", "洗烘衣機", "세탁 건조기")],
-    ["balcony", "balcony", t("Large balcony", "広いバルコニー", "宽敞阳台", "寬敞陽台", "넓은 발코니")],
-    ["free_parking", "parking", t("Free parking", "無料駐車場", "免费停车", "免費停車", "무료 주차")],
-    ["wifi", "wifi", t("Free Wi-Fi", "無料Wi-Fi", "免费 Wi-Fi", "免費 Wi-Fi", "무료 Wi-Fi")],
-    ["air_conditioning", "airConditioning", t("Air conditioning", "エアコン", "空调", "冷氣", "에어컨")],
+    [
+      "washer_dryer",
+      "washerDryer",
+      t("Washer and dryer", "洗濯機・乾燥機", "洗衣机和烘干机", "洗衣機和烘乾機", "세탁기와 건조기"),
+    ],
+    ["living_room", "livingRoom", t("Living room", "リビング", "客厅", "客廳", "거실")],
+    ["balcony", "balcony", t("Balcony", "ベランダ", "阳台", "陽台", "발코니")],
     ["bathtub", "bath", t("Bathtub", "バスタブ", "浴缸", "浴缸", "욕조")],
-    ["living_room", "livingRoom", t("Separate living room", "独立したリビング", "独立客厅", "獨立客廳", "별도 거실")],
-    ["sea_view", "beach", t("Sea view", "海が見える部屋", "海景", "海景", "바다 전망")],
+    [
+      "air_conditioning",
+      "airConditioning",
+      t("Air conditioning and heating", "冷暖房", "冷暖空调", "冷暖氣", "냉난방"),
+    ],
+    ["wifi", "wifi", t("Free Wi-Fi", "無料Wi-Fi", "免费 Wi-Fi", "免費 Wi-Fi", "무료 Wi-Fi")],
+    ["tv", "tv", t("TV", "テレビ", "电视", "電視", "TV")],
+    [
+      "toiletries",
+      "toiletries",
+      t("Towels and toiletries", "タオル・アメニティ", "毛巾和洗浴用品", "毛巾和盥洗用品", "수건과 세면용품"),
+    ],
+    ["free_parking", "parking", t("Free parking", "無料駐車場", "免费停车", "免費停車", "무료 주차")],
+    ["elevator", "elevator", t("Lift", "エレベーター", "电梯", "電梯", "엘리베이터")],
+    ["rooftop_terrace", "rooftopTerrace", t("Rooftop terrace", "屋上テラス", "屋顶露台", "屋頂露台", "옥상 테라스")],
+    ["self_check_in", "selfCheckIn", t("Self check-in", "セルフチェックイン", "自助入住", "自助入住", "셀프 체크인")],
+    [
+      "welcome_drinks",
+      "welcomeDrinks",
+      t(
+        "Free welcome drinks and snacks",
+        "無料のウェルカムドリンクと軽食",
+        "免费迎宾饮料和零食",
+        "免費迎賓飲料和點心",
+        "무료 웰컴 드링크와 간식",
+      ),
+    ],
+    [
+      "baby_chairs",
+      "babyChair",
+      t("Baby chairs to borrow", "ベビーチェアの貸し出し", "可借用儿童餐椅", "可借用兒童餐椅", "아기 의자 대여"),
+    ],
   ] as const
 ).map(([code, icon, name], index) => ({ id: fixtureId("amenity", index + 1), code, icon, name, sortOrder: index }));
 
-/** By tier code. */
-export const roomAmenityCodes: Record<string, string[]> = {
-  double_king: ["kitchen", "washer_dryer", "balcony", "living_room", "bathtub", "air_conditioning", "wifi"],
-  family_suite: ["kitchen", "washer_dryer", "balcony", "living_room", "air_conditioning", "wifi"],
-  junior_suite: ["kitchenette", "air_conditioning", "wifi"],
-  deluxe_twin: ["balcony", "air_conditioning", "wifi"],
-  deluxe_double: ["sea_view", "air_conditioning", "wifi"],
-  superior_double: ["kitchenette", "air_conditioning", "wifi"],
-  standard_twin: ["air_conditioning", "wifi"],
+const IN_EVERY_UNIT = [
+  "kitchen",
+  "washer_dryer",
+  "living_room",
+  "balcony",
+  "air_conditioning",
+  "wifi",
+  "tv",
+  "toiletries",
+] as const;
+
+/** By tier code. A bathtub only where the site's photos show one: none for 602, so none for its listing. */
+export const roomAmenityCodes: Record<TierCode, string[]> = {
+  "royal-family-suite": [...IN_EVERY_UNIT, "bathtub"],
+  "large-family-suite": [...IN_EVERY_UNIT],
+  "family-suite": [...IN_EVERY_UNIT, "bathtub"],
 };
 
 const alts = { en, ja, zhCN, zhTW, ko };
@@ -54,23 +95,12 @@ type Nearby = Omit<NearbyPlaceFixture, "id" | "sortOrder">;
 
 const place = (
   code: string,
-  kind: "beach" | "supermarket" | "shopping" | "airport",
+  kind: "beach" | "convenience_store" | "shopping" | "bus_stop" | "airport",
   name: LocalizedText,
   [latitude, longitude]: [number, number],
   minutes: number,
   mode: Nearby["mode"],
 ): Nearby => ({ code, kind, name, latitude, longitude, minutes, mode });
-
-const supermarket = t("Supermarket", "スーパーマーケット", "超市", "超市", "슈퍼마켓");
-const arahaBeach = t("Araha Beach", "アラハビーチ", "安良波海滩", "安良波海灘", "아라하 비치");
-const americanVillage = t(
-  "American Village",
-  "美浜アメリカンビレッジ",
-  "美滨美国村",
-  "美濱美國村",
-  "미하마 아메리칸 빌리지",
-);
-const nahaAirport = t("Naha Airport", "那覇空港", "那霸机场", "那霸機場", "나하 공항");
 
 interface PropertyContentPlan {
   amenityCodes: string[];
@@ -81,78 +111,80 @@ interface PropertyContentPlan {
   nearby: Nearby[];
 }
 
+// Minutes are the site's, the longer end of a range (the convenience store is the nearer of its two); the
+// coordinates are OpenStreetMap's.
 export const contentBySlug: Record<Slug, PropertyContentPlan> = {
-  [SLUGS.arahaBeach]: {
-    amenityCodes: ["kitchen", "washer_dryer", "balcony", "free_parking", "wifi", "air_conditioning"],
-    photos: ["arahaBeach", "balconyFriendsDusk", "familyCooking", "beachStrollSunset"],
-    roomPhotos: {
-      double_king: "livingRoomWhite",
-      family_suite: "familyBreakfast",
-      deluxe_twin: "balconySeaViewSunset",
-      standard_twin: "livingRoomTeal",
-    },
-    nearby: [
-      place("supermarket", "supermarket", supermarket, [26.3063, 127.7611], 4, "on_foot"),
-      place("araha-beach", "beach", arahaBeach, [26.3017, 127.7566], 9, "on_foot"),
-      place("american-village", "shopping", americanVillage, [26.3164, 127.7573], 5, "drive"),
-      place("naha-airport", "airport", nahaAirport, [26.2058, 127.6461], 40, "drive"),
+  [SLUGS.arahaStay]: {
+    amenityCodes: [
+      "kitchen",
+      "washer_dryer",
+      "free_parking",
+      "elevator",
+      "rooftop_terrace",
+      "wifi",
+      "self_check_in",
+      "welcome_drinks",
+      "baby_chairs",
     ],
-  },
-  [SLUGS.americanVillage]: {
-    amenityCodes: ["kitchen", "washer_dryer", "wifi", "air_conditioning"],
-    photos: ["chatanSeawall", "terraceFriendsSunset", "okinawaReefSunset", "familyBreakfast"],
+    photos: ["arahaBeach", "familyCooking", "terraceFriendsSunset", "beachStrollSunset"],
     roomPhotos: {
-      double_king: "livingRoomTeal",
-      junior_suite: "livingRoomWhite",
-      superior_double: "balconySeaViewSunset",
+      "royal-family-suite": "livingRoomWhite",
+      "large-family-suite": "livingRoomTeal",
+      "family-suite": "familyBreakfast",
     },
     nearby: [
-      place("american-village", "shopping", americanVillage, [26.3159, 127.7558], 3, "on_foot"),
       place(
-        "sunset-beach",
-        "beach",
-        t("Sunset Beach", "サンセットビーチ", "日落海滩", "日落海灘", "선셋 비치"),
-        [26.3171, 127.7538],
-        5,
+        "convenience-store",
+        "convenience_store",
+        t("Convenience store", "コンビニエンスストア", "便利店", "便利商店", "편의점"),
+        [26.2963, 127.7603],
+        3,
         "on_foot",
       ),
-      place("supermarket", "supermarket", supermarket, [26.3149, 127.7601], 5, "on_foot"),
-      place("araha-beach", "beach", arahaBeach, [26.3017, 127.7566], 6, "drive"),
-      place("naha-airport", "airport", nahaAirport, [26.2058, 127.6461], 40, "drive"),
-    ],
-  },
-  [SLUGS.miyakojima]: {
-    amenityCodes: ["kitchen", "washer_dryer", "balcony", "free_parking", "wifi", "air_conditioning", "bathtub"],
-    photos: ["miyakoIslandBeach", "okinawaReefSunset", "familyCooking", "balconyFriendsDusk"],
-    roomPhotos: {
-      double_king: "balconySeaViewSunset",
-      deluxe_double: "livingRoomWhite",
-      standard_twin: "livingRoomTeal",
-    },
-    nearby: [
-      place("supermarket", "supermarket", supermarket, [24.8048, 125.2826], 5, "on_foot"),
       place(
-        "sunayama-beach",
-        "beach",
-        t("Sunayama Beach", "砂山ビーチ", "砂山海滩", "砂山海灘", "스나야마 비치"),
-        [24.8336, 125.2856],
-        10,
+        "kitamae-bus-stop",
+        "bus_stop",
+        t(
+          "Kitamae bus stop (bus 120 from Naha Airport)",
+          "北前バス停（那覇空港から120番バス）",
+          "北前公交站（从那霸机场乘120路）",
+          "北前公車站（從那霸機場搭120號）",
+          "기타마에 버스 정류장(나하 공항에서 120번 버스)",
+        ),
+        [26.2982, 127.7601],
+        3,
+        "on_foot",
+      ),
+      place(
+        "hamby-town",
+        "shopping",
+        t("San-A Hamby Town", "サンエー ハンビータウン", "San-A Hamby Town", "San-A Hamby Town", "산에이 함비 타운"),
+        [26.3016, 127.7602],
+        3,
         "drive",
       ),
       place(
-        "yonaha-maehama-beach",
+        "araha-beach",
         "beach",
-        t("Yonaha Maehama Beach", "与那覇前浜ビーチ", "与那霸前滨海滩", "與那霸前濱海灘", "요나하 마에하마 비치"),
-        [24.7357, 125.262],
-        20,
+        t("Araha Beach", "アラハビーチ", "安良波海滩", "安良波海灘", "아라하 비치"),
+        [26.3043, 127.7585],
+        5,
         "drive",
       ),
       place(
-        "miyako-airport",
+        "american-village",
+        "shopping",
+        t("American Village", "美浜アメリカンビレッジ", "美滨美国村", "美濱美國村", "미하마 아메리칸 빌리지"),
+        [26.3165, 127.756],
+        8,
+        "drive",
+      ),
+      place(
+        "naha-airport",
         "airport",
-        t("Miyako Airport", "宮古空港", "宫古机场", "宮古機場", "미야코 공항"),
-        [24.7828, 125.295],
-        12,
+        t("Naha Airport", "那覇空港", "那霸机场", "那霸機場", "나하 공항"),
+        [26.2065, 127.651],
+        45,
         "drive",
       ),
     ],

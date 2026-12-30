@@ -1,6 +1,17 @@
 import type { Locale } from "@gahyki/thehotel/client";
 import type { NearbyPlaceView } from "@gahyki/thehotel/search";
-import { Car, Footprints, type LucideIcon, MapPin, Plane, ShoppingBag, ShoppingCart, Waves } from "lucide-react";
+import {
+  Bus,
+  Car,
+  Footprints,
+  type LucideIcon,
+  MapPin,
+  Plane,
+  ShoppingBag,
+  ShoppingCart,
+  Store,
+  Waves,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type MapTiles, mapTiles, OSM_ATTRIBUTION } from "@/lib/map-tiles";
 import { LazyMap } from "./LazyMap";
@@ -19,7 +30,9 @@ type Props = {
 const PLACE_ICONS: Record<string, LucideIcon> = {
   beach: Waves,
   supermarket: ShoppingCart,
+  convenience_store: Store,
   shopping: ShoppingBag,
+  bus_stop: Bus,
   airport: Plane,
 };
 

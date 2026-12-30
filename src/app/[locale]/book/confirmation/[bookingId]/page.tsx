@@ -1,5 +1,5 @@
 import { toPublicBookingView } from "@gahyki/thehotel/booking";
-import { formatHotelDate, formatHotelTime, localize, tierKindLabel } from "@gahyki/thehotel/client";
+import { formatHotelDate, formatHotelTime, localize } from "@gahyki/thehotel/client";
 import { CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -108,9 +108,9 @@ export default async function ConfirmationPage({ params }: PageProps<"/[locale]/
               <dt className="text-sm text-ink-600">{t("confirmation.room")}</dt>
               <dd className="mt-1 font-semibold text-ink-900">{localize(hold.property.name, locale)}</dd>
               <dd className="mt-1 flex flex-wrap items-center gap-2 text-ink-900">
-                <Badge>{tierKindLabel(hold.roomType.tier.kind, locale)}</Badge>
+                <Badge>{localize(hold.roomType.tier.name, locale)}</Badge>
                 {[localize(hold.roomType.name, locale), localize(hold.ratePlan.name, locale)]
-                  .filter((part) => part !== tierKindLabel(hold.roomType.tier.kind, locale))
+                  .filter((part) => part !== localize(hold.roomType.tier.name, locale))
                   .join(" · ")}
               </dd>
             </div>

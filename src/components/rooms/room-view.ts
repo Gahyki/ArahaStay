@@ -1,5 +1,5 @@
 import type { Occupancy } from "@gahyki/thehotel";
-import { type Locale, localize, tierKindLabel } from "@gahyki/thehotel/client";
+import { type Locale, localize } from "@gahyki/thehotel/client";
 import type { PropertyDetail, RoomOffer, RoomTypeView } from "@gahyki/thehotel/search";
 import { type SitePhoto, sitePhoto } from "@/components/property/photo";
 import { roomAnchor } from "@/components/property/property-view";
@@ -18,14 +18,14 @@ export interface RoomCardView {
   name: string;
   description: string;
   tier: {
+    /** The property's top tier (rank 0). */
     top: boolean;
+    /** The tier's own name, marked as the top tier on top. */
     badge: string;
-    /** The property's tier name, shown only when the room's own name does not already say it. */
-    name: string | null;
   };
   photo: SitePhoto | null;
   beds: string;
-  size: string;
+  // No size: the building does not publish its units' floor areas (src/seed/properties.ts).
   sleeps: string;
   amenities: { code: string; icon: string; name: string }[];
   availability: RoomAvailability;
@@ -41,7 +41,7 @@ export interface RoomCardContext {
 
 const BED_KINDS = ["king", "queen", "double", "single", "sofa"] as const;
 
-/** Top tier first (Double King), then down the ladder; ties by room code. */
+/** The property's top tier first, then down the ladder; ties by room code. */
 export function roomCards(
   detail: Pick<PropertyDetail, "roomTypes" | "offers">,
   context: RoomCardContext,
@@ -56,23 +56,16 @@ function roomCard(room: RoomTypeView, offer: RoomOffer | null, context: RoomCard
   const { locale, t } = context;
   const name = localize(room.name, locale);
   const tierName = localize(room.tier.name, locale);
-  const top = room.tier.kind === "double_king";
+  const top = room.tier.rank === 0;
   const photo = room.photos[0];
   return {
     id: room.id,
     anchor: roomAnchor(room.code),
     name,
     description: localize(room.description, locale),
-    tier: {
-      top,
-      badge: top
-        ? t("rooms.topTier", { tier: tierKindLabel("double_king", locale) })
-        : tierKindLabel(room.tier.kind, locale),
-      name: name.includes(tierName) ? null : tierName,
-    },
+    tier: { top, badge: top ? t("rooms.topTier", { tier: tierName }) : tierName },
     photo: photo ? sitePhoto(photo, locale) : null,
     beds: bedsText(room.beds, t),
-    size: t("rooms.size", { size: room.sizeSqm }),
     sleeps: t("rooms.sleeps", { count: room.maxGuests }),
     amenities: room.amenities.map((amenity) => ({
       code: amenity.code,

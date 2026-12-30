@@ -31,9 +31,8 @@ for (const [index, locale] of LOCALES.entries()) {
         const tiers = card.locator("[data-tier]");
         // Each tier's price is the whole stay's, like the card's total.
         for (const tier of await tiers.all()) await expect(tier).toContainText(text(locale, "common", "price.total"));
-        if (hit.offers.some((offer) => offer.tier.kind === "double_king")) {
-          await expect(tiers.first()).toHaveAttribute("data-tier", "double_king");
-        }
+        const top = hit.offers.find((offer) => offer.tier.rank === 0);
+        if (top) await expect(tiers.first()).toHaveAttribute("data-tier", top.tier.code);
       }
       expect(formatYen(1000, locale)).toMatch(
         { en: /^¥/, ja: /^￥/, "zh-CN": /^JP¥/, "zh-TW": /^¥/, ko: /^JP¥/ }[locale],

@@ -4,11 +4,19 @@ import { placeBooking } from "@gahyki/thehotel/booking";
 import { addDays, hotelLocalToInstant } from "@gahyki/thehotel/dates";
 import { createHold, getHold } from "@gahyki/thehotel/inventory";
 import { getPropertyDetail } from "@gahyki/thehotel/search";
-import { createFakePaymentPort, createTestAdmin, createTestClock, expireHoldNow } from "@gahyki/thehotel/testing";
+import {
+  createFakePaymentPort,
+  createTestAdmin,
+  createTestClock,
+  expireHoldNow,
+  fixtureId,
+  sameText,
+} from "@gahyki/thehotel/testing";
 import { describeDb } from "@gahyki/thehotel/testing/vitest";
 import { beforeAll, expect, it } from "vitest";
 import { buildSeed } from "@/seed/build";
 import { SLUGS } from "@/seed/plan";
+import { roomOf, type TierCode } from "@/seed/properties";
 import { writeSeed } from "@/seed/write";
 import { releaseReplacedHolds } from "./hold-replace";
 import { findRoomTypeOfPlan } from "./load";
@@ -20,9 +28,28 @@ const couple = { adults: 2, children: 0, rooms: 1 };
 describeDb("the holds a new hold replaces", (database) => {
   let deps: HotelDeps;
 
+  // The seed sells one plan per unit; these tests need a second plan on the same room.
+  const SECOND_PLAN: Record<string, string> = {};
+
   beforeAll(async () => {
     await writeSeed(database().db, seed);
     deps = createHotelDeps({ db: database().db, clock: createTestClock(hotelLocalToInstant(TODAY, "09:00")) });
+    const codes: TierCode[] = ["royal-family-suite", "large-family-suite"];
+    await database().db.orm.public.RatePlan.createAndCount(
+      codes.map((code, index) => {
+        const { roomType, ratePlan } = roomOf(code);
+        SECOND_PLAN[code] = fixtureId("ratePlan", 9_000 + index);
+        return {
+          id: SECOND_PLAN[code],
+          roomTypeId: roomType.id,
+          code: "nonref",
+          name: sameText("Non-refundable"),
+          refundable: false,
+          cancellationPolicyId: null,
+          nightlyRateYen: ratePlan.nightlyRateYen - 1_000,
+        };
+      }),
+    );
   });
 
   const nightAt = (n: number): Stay => {
@@ -30,15 +57,17 @@ describeDb("the holds a new hold replaces", (database) => {
     if (!stay) throw new Error(`no open night ${n}`);
     return stay;
   };
-  const roomsAt = async (stay: Stay) => {
-    const detail = await getPropertyDetail(deps, { slug: SLUGS.arahaBeach }, { stay, occupancy: couple });
-    const [top, next] = detail.offers ?? [];
-    const flexible = top?.ratePlans.find((plan) => plan.refundable);
-    const nonRefundable = top?.ratePlans.find((plan) => !plan.refundable);
-    const lower = next?.ratePlans[0];
-    if (!top || !flexible || !nonRefundable || !next || !lower) throw new Error("expected two rooms, two plans");
+  // The Large Family Suite has two units, so two holds fit on one night; the Family Suite is the other room.
+  const roomsAt = async (stay: Stay, code: TierCode = "large-family-suite") => {
+    const detail = await getPropertyDetail(deps, { slug: SLUGS.arahaStay }, { stay, occupancy: couple });
+    const room = detail.offers?.find((offer) => offer.tier.code === code);
+    const other = detail.offers?.find((offer) => offer.tier.code === "family-suite");
+    const flexible = room?.ratePlans.find((plan) => plan.refundable);
+    const nonRefundable = room?.ratePlans.find((plan) => plan.ratePlanId === SECOND_PLAN[code]);
+    const lower = other?.ratePlans[0];
+    if (!room || !flexible || !nonRefundable || !lower) throw new Error("expected two rooms, two plans");
     return {
-      roomTypeId: top.roomTypeId,
+      roomTypeId: room.roomTypeId,
       flexible: flexible.ratePlanId,
       nonRefundable: nonRefundable.ratePlanId,
       lower,
@@ -113,11 +142,11 @@ describeDb("the holds a new hold replaces", (database) => {
 
   it("keeps the hold when the new stay would be refused anyway, for a night it never covered", async () => {
     const leapDay = seed.plan.leapDay as IsoDate;
-    const before = { checkIn: addDays(leapDay, -1), checkOut: leapDay };
-    const rooms = await roomsAt(before);
-    // The seed leaves one Double King room the night before 29 February, and none on it.
+    const before = { checkIn: addDays(leapDay, -2), checkOut: addDays(leapDay, -1) };
+    const rooms = await roomsAt(before, "royal-family-suite");
+    // The seed books the top tier's one unit from the night before 29 February: free on the 27th, not the 28th.
     const last = await hold(rooms.flexible, before);
-    const across = { checkIn: before.checkIn, checkOut: addDays(leapDay, 1) };
+    const across = { checkIn: before.checkIn, checkOut: leapDay };
     expect(await releaseReplacedHolds(deps, [last.id], ask(rooms.flexible, across), null)).toBe(false);
     expect(await statusOf(last.id)).toBe("active");
     // The same night on another plan: only the guest's own hold stands in its way.

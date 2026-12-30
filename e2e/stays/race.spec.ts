@@ -7,13 +7,13 @@ import { expect, test } from "../support/test";
 // Many guests at once, each with their own connection, as separate browsers would be.
 const RACERS = 8;
 
-type Offer = { tier: { kind: string }; availableRooms: number; ratePlans: { ratePlanId: string }[] };
+type Offer = { tier: { rank: number }; availableRooms: number; ratePlans: { ratePlanId: string }[] };
 
 async function doubleKing(request: APIRequestContext, stay: { checkIn: string; checkOut: string }) {
   const query = new URLSearchParams({ ...stay, adults: "2", children: "0", rooms: "1" });
   const response = await request.get(`/api/hotel/properties/${SLUGS.arahaBeach}?${query}`);
   const offers = (await response.json()).data.offers as Offer[];
-  return offers.find((offer) => offer.tier.kind === "double_king") ?? null;
+  return offers.find((offer) => offer.tier.rank === 0) ?? null;
 }
 
 test("the last room: of many holds sent at once, exactly one wins", async ({ playwright, request }, testInfo) => {

@@ -1,4 +1,4 @@
-import { formatHotelDate, tierKindLabel } from "@gahyki/thehotel/client";
+import { formatHotelDate } from "@gahyki/thehotel/client";
 import type { Page, TestInfo } from "@playwright/test";
 import { formatYen } from "../../src/lib/price.ts";
 import { chooseMethod, expectConfirmation, fillGuest, pay } from "../booking/helpers";
@@ -7,7 +7,7 @@ import { bookingOf, cancelBookingsOf } from "../support/db";
 import { watchForErrors } from "../support/errors";
 import { waitForEmail } from "../support/mail";
 import { text } from "../support/messages";
-import { LOCALES, type Locale, openStay, SLUGS } from "../support/plan";
+import { LOCALES, type Locale, openStay, SLUGS, topTierName } from "../support/plan";
 import { expect, test } from "../support/test";
 
 // The whole booking as a guest makes it, from the home page's date picker to the confirmation email, in every
@@ -54,7 +54,7 @@ for (const [index, locale] of LOCALES.entries()) {
     await expect(page).toHaveURL(new RegExp(`/${locale}/stays/${slug}\\?checkIn=${stay.checkIn}&`));
     await expectStep(page, locale, "room");
     const doubleKing = page.locator("article[data-room]").first();
-    await expect(doubleKing.getByRole("heading", { level: 3 })).toHaveText(tierKindLabel("double_king", locale));
+    await expect(doubleKing.getByRole("heading", { level: 3 })).toHaveText(topTierName(locale));
     const ratePlan = doubleKing.locator("[data-rate-plan]").first();
     const totalYen = Number(await ratePlan.locator("[data-total]").getAttribute("data-total"));
     if (testInfo.project.name === "mobile") {

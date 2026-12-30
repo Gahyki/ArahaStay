@@ -30,7 +30,7 @@ function offer(
   };
 }
 
-const doubleKing = { id: "dk", kind: "double_king" as const, rank: 0, name: "Double King" };
+const royal = { id: "rfs", kind: "suite" as const, rank: 0, name: "Royal Family Suite" };
 const suite = { id: "fs", kind: "suite" as const, rank: 1, name: "Family Suite" };
 const twin = { id: "st", kind: "standard" as const, rank: 2, name: "Standard Twin" };
 
@@ -41,7 +41,7 @@ function hit(
 ): PropertySearchHit {
   return {
     propertyId: "p1",
-    slug: "araha-beach",
+    slug: "araha-stay",
     name: text("Beachside"),
     tagline: text("Near the beach"),
     region: { code: "okinawa", name: text("Okinawa Island") },
@@ -55,24 +55,24 @@ function hit(
 
 describe("result card", () => {
   it("shows TheHotel's lowest tax-inclusive total for the stay", () => {
-    const card = resultCard(hit([offer(doubleKing, [120_000, 108_000]), offer(twin, [52_300, 47_070])]), "en");
+    const card = resultCard(hit([offer(royal, [120_000, 108_000]), offer(twin, [52_300, 47_070])]), "en");
     expect(card.totalYen).toBe(47_070);
     expect(resultCard(hit([offer(twin, [52_300])], 51_000), "en").totalYen).toBe(51_000);
   });
 
-  it("orders tiers Double King first, whatever order the offers come in", () => {
-    const card = resultCard(hit([offer(twin, [50_000]), offer(suite, [90_000]), offer(doubleKing, [120_000])]), "ja");
-    expect(card.tiers.map((tier) => tier.kind)).toEqual(["double_king", "suite", "standard"]);
-    expect(card.tiers[0]).toMatchObject({ name: "Double King (ja)", fromTotalYen: 120_000 });
+  it("orders tiers top first by rank, whatever order the offers come in", () => {
+    const card = resultCard(hit([offer(twin, [50_000]), offer(suite, [90_000]), offer(royal, [120_000])]), "ja");
+    expect(card.tiers.map((tier) => tier.code)).toEqual(["rfs", "fs", "st"]);
+    expect(card.tiers[0]).toMatchObject({ rank: 0, name: "Royal Family Suite (ja)", fromTotalYen: 120_000 });
   });
 
   it("gives each tier its own lowest total across its rooms and plans", () => {
     const tiers = tierSummaries([offer(suite, [95_000, 85_500]), offer(suite, [99_000, 80_000])], "en");
-    expect(tiers).toEqual([{ kind: "suite", rank: 1, name: "Family Suite", fromTotalYen: 80_000, roomsLeft: null }]);
+    expect(tiers).toEqual([{ code: "fs", rank: 1, name: "Family Suite", fromTotalYen: 80_000, roomsLeft: null }]);
   });
 
   it("shows rooms left only from offers marked scarce", () => {
-    const [top, lower] = tierSummaries([offer(doubleKing, [120_000], 1), offer(twin, [50_000], 3)], "en");
+    const [top, lower] = tierSummaries([offer(royal, [120_000], 1), offer(twin, [50_000], 3)], "en");
     expect(top?.roomsLeft).toBe(1);
     expect(lower?.roomsLeft).toBeNull();
     // Not scarce: no count, even with few rooms, because TheHotel decides what is scarce.
@@ -101,7 +101,7 @@ describe("result card", () => {
   it("lists the other properties as unavailable for the stay", () => {
     const { area, region } = hit([offer(twin, [50_000])]);
     const listed = [
-      { slug: "araha-beach", name: text("Beachside"), area, region },
+      { slug: "araha-stay", name: text("Beachside"), area, region },
       { slug: "american-village", name: text("Village"), area, region },
     ] as PropertySummary[];
     const shown = [resultCard(hit([offer(twin, [50_000])]), "en")];

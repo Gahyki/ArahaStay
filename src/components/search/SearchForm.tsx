@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  formatHotelDate,
-  type IsoDate,
-  type Locale,
-  TIER_KINDS,
-  type TierKind,
-  tierKindLabel,
-} from "@gahyki/thehotel/client";
+import { formatHotelDate, type IsoDate, type Locale } from "@gahyki/thehotel/client";
 import { addDays } from "@gahyki/thehotel/dates";
 import { CircleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -41,9 +34,14 @@ export type SearchFormProps = {
   /** The form's id. With `submit="outside"` a button elsewhere submits it: `<button type="submit" form={id}>`. */
   id?: string;
   submit?: "inside" | "outside";
-  /** The minimum tier field; a property page leaves it out and passes the URL's tier on unchanged. */
-  withTier?: boolean;
+  /**
+   * A building's ladder for the minimum tier field, top first, by its own names (PropertyDetail.tiers). The field
+   * shows with two or more; otherwise (a property page) the URL's tier passes on unchanged.
+   */
+  tiers?: readonly TierChoice[];
 };
+
+export type TierChoice = { id: string; name: string };
 
 const MAX_GUESTS = 16;
 
@@ -59,7 +57,7 @@ export function SearchForm({
   issues = [],
   id,
   submit = "inside",
-  withTier = true,
+  tiers = [],
 }: SearchFormProps) {
   const locale = useLocale() as Locale;
   const t = useTranslations("search");
@@ -75,7 +73,7 @@ export function SearchForm({
   );
   const [guests, setGuests] = useState(defaults.guests);
   const [rooms, setRooms] = useState(defaults.rooms);
-  const [tier, setTier] = useState<TierKind | null>(defaults.tier);
+  const [tier, setTier] = useState<string | null>(defaults.tier);
   const [region, setRegion] = useState<string | null>(defaults.region ?? null);
   const [shown, setShown] = useState<readonly SearchIssue[]>(issues);
   const errors = issuesByField(shown);
@@ -103,7 +101,9 @@ export function SearchForm({
   };
 
   const guestOptions = range1(Math.max(MAX_GUESTS, guests));
-  const tierOptions = TIER_KINDS.filter((kind) => kind !== "standard" || tier === "standard");
+  // The bottom tier "or better" is every room, so it is offered only when the URL already chose it.
+  const tierOptions = tiers.filter((option, index) => index < tiers.length - 1 || option.id === tier);
+  const withTier = tiers.length > 1;
   const withRegion = regions.length > 1;
 
   return (
@@ -201,18 +201,16 @@ export function SearchForm({
           label={t("form.tier")}
           value={tier ?? ""}
           onChange={(value) => {
-            setTier((TIER_KINDS as readonly string[]).includes(value) ? (value as TierKind) : null);
+            setTier(tiers.some((option) => option.id === value) ? value : null);
             clear("tier");
           }}
           errorId={errorId("tier")}
           className="col-span-2 lg:col-span-1"
         >
           <option value="">{t("form.anyTier")}</option>
-          {tierOptions.map((kind) => (
-            <option key={kind} value={kind}>
-              {kind === "double_king"
-                ? tierKindLabel(kind, locale)
-                : t("form.tierAtLeast", { tier: tierKindLabel(kind, locale) })}
+          {tierOptions.map((option, index) => (
+            <option key={option.id} value={option.id}>
+              {index === 0 ? option.name : t("form.tierAtLeast", { tier: option.name })}
             </option>
           ))}
         </SelectField>

@@ -1,14 +1,36 @@
 import type { Stay } from "@gahyki/thehotel";
+import { localize } from "@gahyki/thehotel/client";
 import type { TestInfo } from "@playwright/test";
-import { routing } from "../../src/i18n/routing";
-import { OPEN_LANES, SLUGS, seedPlan, seedToday } from "../../src/seed/plan";
+import { type Locale, routing } from "../../src/i18n/routing";
+import { OPEN_LANES, SLUGS as SEED_SLUGS, seedPlan, seedToday } from "../../src/seed/plan";
+import { TIERS } from "../../src/seed/properties";
 
 export const LOCALES = routing.locales;
 export type { Locale } from "../../src/i18n/routing";
 
 // The seed's dates, from the same SEED_TODAY (or today in Asia/Tokyo) the seed ran with.
-export const plan = seedPlan(seedToday());
-export { SLUGS };
+const seeded = seedPlan(seedToday());
+
+// The seed has one building now. Until the specs are rewritten for it, they keep the three-property demo's names:
+// araha-beach is the real building, the two fictional properties are gone (their pages 404, so specs that use
+// them fail), and their sold-out stays map to the building's.
+export const SLUGS = {
+  ...SEED_SLUGS,
+  arahaBeach: SEED_SLUGS.arahaStay,
+  americanVillage: "american-village",
+  miyakojima: "miyakojima",
+} as const;
+export const plan = {
+  ...seeded,
+  soldOut: {
+    ...seeded.soldOut,
+    americanVillage: seeded.soldOut.building,
+    arahaBeachDoubleKing: seeded.soldOut.topTier,
+  },
+};
+
+/** The building's top tier, by its own name. */
+export const topTierName = (locale: Locale) => localize(TIERS[0].name, locale);
 
 /**
  * Each area's slice of plan.open: one-night stays with every room free at every property. A test takes stay n of

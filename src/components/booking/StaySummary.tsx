@@ -1,4 +1,4 @@
-import { formatHotelDate, type Locale, localize, tierKindLabel } from "@gahyki/thehotel/client";
+import { formatHotelDate, type Locale, localize } from "@gahyki/thehotel/client";
 import type { HoldView } from "@gahyki/thehotel/inventory";
 import { BedDouble, CalendarDays, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -16,7 +16,7 @@ export function StaySummary({ hold, locale, free }: Props) {
   const bar = useTranslations("stays.bar");
   const { stay, occupancy, roomType, ratePlan } = hold;
   const guests = occupancy.adults + occupancy.children;
-  const tier = tierKindLabel(roomType.tier.kind, locale);
+  const tier = localize(roomType.tier.name, locale);
   const room = localize(roomType.name, locale);
   return (
     <section aria-labelledby="summary-heading" className="space-y-3">

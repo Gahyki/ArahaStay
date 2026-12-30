@@ -39,7 +39,7 @@ System fonts, chosen per locale by the `lang` attribute (`[lang="ja"]` and so on
 ## Primitives (`src/components/ui/`)
 
 - `Button`, `ButtonLink`: `primary` is the one action per view (book, check availability), `secondary` and `ghost` for the rest. Every size is at least 44 px high.
-- `Card`, `Badge`: tone `lagoon` for tier labels ("Double King"), `sand` neutral, `coral` only for truthful scarcity.
+- `Card`, `Badge`: tone `lagoon` for the top tier's label (its own name, e.g. "Royal Family Suite"), `sand` neutral, `coral` only for truthful scarcity.
 - `Price`: takes whole, tax-inclusive yen and shows the locale's form with "tax incl." (¥12,300 in English and Traditional Chinese, where ¥ reads as yen in Taiwan; ￥12,300 in Japanese; JP¥12,300 in Simplified Chinese and Korean, so it never reads as yuan or won). Optional `unit`: `night` or `total`. It throws on fractions or negatives.
 - `AmenityIcon`: decorative; always print the amenity's name next to it.
 - `MobileBottomBar`: fixed to the bottom on phones, with the language switcher on its left. The layout renders a default one (the "Book direct" CTA). A page that renders its own (for example, dates, total and "Book") hides the default automatically.
@@ -51,7 +51,7 @@ Focus is always visible: a 3 px ring in `lagoon-900`. Inside `.on-dark` (photos,
 
 1. **Above the fold**: the hero photo, a short promise, dates and the primary CTA with no scrolling, then social proof right under it. Ratings and quotes come from data only, never hard-coded.
 2. **Always the real price**: every price is the tax-inclusive total in yen, shown before the guest commits. Never show other currencies or estimates.
-3. **Rooms**: large lifestyle photo first, tier label (the top tier is always "Double King"), 3 to 5 amenity icons with names, price per night and total.
+3. **Rooms**: large lifestyle photo first, the tier's own name (the top one marked as the top tier), 3 to 5 amenity icons with names, price per night and total.
 4. **Three steps at most**: dates, then room, then guest details and payment. On phones the bottom bar keeps dates, total and the Book button in reach.
 5. **Trust**: the language switcher on every page, the guest's own language for policies and confirmations, prices stated as tax-included, the direct-booking perks named plainly.
 6. **Photos**: people living in the space (cooking, the balcony at dusk, the beach in the evening), not empty rooms. The property's own photos (README, Photos) show its real rooms and neighborhood, without people so far; ask the owner for lifestyle shots. Use `next/image` with an honest `sizes`, `preload` only on the hero, and the manifest's `blurDataURL` as the placeholder. Alt text comes from `messages/<locale>/photos.json`, or for the property's own photos from their manifest.

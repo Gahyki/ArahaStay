@@ -1,4 +1,4 @@
-import { type Locale, localize, type TierKind } from "@gahyki/thehotel/client";
+import { type Locale, localize } from "@gahyki/thehotel/client";
 import type {
   PhotoView,
   PlaceView,
@@ -9,7 +9,8 @@ import type {
 } from "@gahyki/thehotel/search";
 
 export interface TierSummary {
-  kind: TierKind;
+  code: string;
+  /** 0 is the property's top tier. */
   rank: number;
   name: string;
   /** The lowest tax-inclusive total for the stay in this tier. */
@@ -27,7 +28,7 @@ export interface ResultCard {
   rating: RatingSummary | null;
   /** The lowest tax-inclusive total for the whole stay. */
   totalYen: number;
-  /** Top tier (Double King) first. */
+  /** The property's top tier first. */
   tiers: TierSummary[];
 }
 
@@ -56,7 +57,7 @@ export function tierSummaries(offers: readonly RoomOffer[], locale: Locale): Tie
       const [{ tier }] = group as [RoomOffer, ...RoomOffer[]];
       const scarce = group.every((offer) => offer.scarce);
       return {
-        kind: tier.kind,
+        code: tier.code,
         rank: tier.rank,
         name: localize(tier.name, locale),
         fromTotalYen: lowestTotal(group),

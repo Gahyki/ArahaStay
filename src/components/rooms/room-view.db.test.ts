@@ -31,50 +31,53 @@ describeDb("room cards over the demo seed", (database) => {
     deps = createHotelDeps({ db: database().db, clock: createTestClock(now) });
   });
 
-  it("puts Double King first at every property and labels it", async () => {
-    for (const slug of Object.values(SLUGS)) {
-      const [first, ...rest] = await cards(slug, plan.open[0] as Stay, "ja");
-      expect(first).toMatchObject({ name: "ダブルキング", tier: { top: true, badge: "ダブルキング・最上級" } });
-      expect(rest.every((card) => !card.tier.top)).toBe(true);
-    }
+  it("puts the building's top tier first, by its own name, and labels it", async () => {
+    const [first, ...rest] = await cards(SLUGS.arahaStay, plan.open[0] as Stay, "ja");
+    expect(first).toMatchObject({
+      name: "ロイヤルファミリースイート",
+      tier: { top: true, badge: "ロイヤルファミリースイート・最上級" },
+    });
+    expect(rest.map((card) => [card.name, card.tier])).toEqual([
+      ["ラージファミリースイート", { top: false, badge: "ラージファミリースイート" }],
+      ["ファミリースイート", { top: false, badge: "ファミリースイート" }],
+    ]);
   });
 
-  it("says 'Only 1 left' on the one-left night, and only on Double King", async () => {
-    const list = await cards(SLUGS.arahaBeach, plan.oneLeft);
-    const doubleKing = list[0];
-    expect(doubleKing?.availability).toMatchObject({ kind: "open", scarcity: "Only 1 left" });
-    for (const card of list.slice(1)) {
-      if (card.availability.kind === "open" && card.availability.scarcity) {
-        expect(card.availability.scarcity).toMatch(/^Only [12] left$/);
-      }
-    }
+  it("says 'Only 1 left' wherever one unit is left: the single units always, the Large Family Suite on the one-left night", async () => {
+    const scarcity = (list: Awaited<ReturnType<typeof cards>>) =>
+      list.map((card) => (card.availability.kind === "open" ? card.availability.scarcity : card.availability.kind));
+    expect(scarcity(await cards(SLUGS.arahaStay, plan.oneLeft))).toEqual(["Only 1 left", "Only 1 left", "Only 1 left"]);
+    expect(scarcity(await cards(SLUGS.arahaStay, plan.open[0] as Stay))).toEqual([
+      "Only 1 left",
+      "Only 2 left",
+      "Only 1 left",
+    ]);
   });
 
-  it("shows every room of the property sold out tonight as sold out, with nothing to select", async () => {
-    const list = await cards(SLUGS.americanVillage, plan.soldOut.americanVillage);
+  it("shows every room sold out on the fully booked night, with nothing to select", async () => {
+    const list = await cards(SLUGS.arahaStay, plan.soldOut.building);
     expect(list.map((card) => card.availability.kind)).toEqual(["sold_out", "sold_out", "sold_out"]);
     expect(defaultPlanId(list)).toBeNull();
   });
 
-  it("keeps the other tiers open across 29 February when Double King is sold out on it", async () => {
-    const list = await cards(SLUGS.arahaBeach, plan.leapStay as Stay);
-    expect(list.map((card) => card.availability.kind)).toEqual(["sold_out", "open", "open", "open"]);
+  it("keeps the other tiers open across 29 February when the top tier is booked on it", async () => {
+    const list = await cards(SLUGS.arahaStay, plan.leapStay as Stay);
+    expect(list.map((card) => card.availability.kind)).toEqual(["sold_out", "open", "open"]);
   });
 
-  it("gives each rate plan a tax-inclusive total and a JST deadline from the seeded policy", async () => {
-    const { detail, cards: list } = await detailAndCards(SLUGS.arahaBeach, plan.open[0] as Stay);
-    const [doubleKing] = list;
-    if (doubleKing?.availability.kind !== "open") throw new Error("Double King should be open");
-    const [nonref, flex] = doubleKing.availability.ratePlans;
-    expect(nonref).toMatchObject({ refundable: false, cancellation: "No refund if you cancel" });
-    expect(flex?.refundable).toBe(true);
-    expect(flex?.cancellation).toMatch(/^Free cancellation until \w{3}, \w{3} \d{1,2}, \d{4}, 15:00 JST$/);
-    expect(flex?.totalYen).toBeGreaterThan(nonref?.totalYen ?? 0);
+  it("gives the one rate plan a tax-inclusive total and a JST deadline 14 days before check-in", async () => {
+    const { detail, cards: list } = await detailAndCards(SLUGS.arahaStay, plan.open[0] as Stay);
+    const [top] = list;
+    if (top?.availability.kind !== "open") throw new Error("the top tier should be open");
+    const [standard, ...others] = top.availability.ratePlans;
+    expect(others).toEqual([]);
+    expect(standard?.refundable).toBe(true);
+    expect(standard?.cancellation).toMatch(/^Free cancellation until \w{3}, \w{3} \d{1,2}, \d{4}, 15:00 JST$/);
 
-    // Every price is TheHotel's total with fees and tax, never an amount before tax.
+    // Every price is TheHotel's total with tax, never an amount before tax.
     const quotes = new Map(detail.offers?.flatMap((offer) => offer.ratePlans.map((p) => [p.ratePlanId, p.quote])));
     const shown = list.flatMap((card) => (card.availability.kind === "open" ? card.availability.ratePlans : []));
-    expect(shown.length).toBeGreaterThan(0);
+    expect(shown).toHaveLength(3);
     for (const ratePlan of shown) {
       const quote = quotes.get(ratePlan.id);
       expect(quote?.taxYen).toBeGreaterThan(0);

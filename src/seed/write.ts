@@ -27,13 +27,14 @@ export async function writeSeed(db: HotelDb, seed: SeedData): Promise<{ nights: 
   // Priced and given their policy text the way the booking flow does, from the rows just written.
   for (const booking of seed.bookings) {
     const fixture = seed.properties.find((entry) => entry.property.id === booking.propertyId);
-    if (!fixture) throw new Error(`no property ${booking.propertyId}`);
+    const { refundable } = fixture?.ratePlans.find((plan) => plan.id === booking.ratePlanId) ?? {};
+    if (!fixture || refundable === undefined) throw new Error(`no rate plan ${booking.ratePlanId}`);
     const { ratePlanId, stay, occupancy } = booking;
     const quote = await quoteRatePlan(db, { ratePlanId, stay, occupancy });
     const snapshot = buildPolicySnapshot({
-      refundable: booking.refundable,
-      policyCode: booking.refundable ? fixture.policy.code : null,
-      rules: booking.refundable ? fixture.policy.rules : [],
+      refundable,
+      policyCode: refundable ? fixture.policy.code : null,
+      rules: refundable ? fixture.policy.rules : [],
       checkIn: stay.checkIn,
       checkInTime: fixture.property.checkInTime,
     });

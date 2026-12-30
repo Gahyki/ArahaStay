@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Araha Stay – Spacious apartment stays in Okinawa",
-    "description": "Whole apartments with full kitchens near Araha Beach and American Village in Chatan, and on Miyakojima. Book direct for our best rate, with tax included."
+    "description": "Apartments for families and groups in Chatan, Okinawa, with full kitchens and free parking, a short drive from Araha Beach and American Village. Book direct for our best rate, with tax included."
   },
   "hero": {
     "title": "Your private Okinawa apartment",
@@ -34,12 +34,12 @@
   },
   "stays": {
     "title": "Our apartments",
-    "intro": "Whole apartments with a kitchen, a washer-dryer and room for everyone, close to the sea.",
+    "intro": "Whole apartments with a kitchen, a washer and a dryer, and room for everyone, a short drive from the sea.",
     "see": "See rooms and prices"
   },
   "location": {
     "title": "Live like a local",
-    "intro": "Pick up groceries around the corner, walk to the beach for sunset, and share the trip with family and friends. Here is what's near each apartment.",
+    "intro": "Pick up snacks at the convenience store down the street, drive five minutes to Araha Beach for the sunset, and share the trip with family and friends. Here is what's nearby.",
     "tabsLabel": "Choose an apartment"
   }
 }

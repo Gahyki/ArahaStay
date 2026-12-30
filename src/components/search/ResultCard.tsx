@@ -74,12 +74,8 @@ export function ResultCard({ card, href, nights, guests, first = false }: Props)
         <p className="text-ink-600">{card.tagline}</p>
         <ul aria-label={t("tiersLabel")} className="flex flex-col gap-2" data-tiers>
           {card.tiers.map((tier) => (
-            <li
-              key={`${tier.rank}-${tier.name}`}
-              className="flex flex-wrap items-center gap-x-3 gap-y-1"
-              data-tier={tier.kind}
-            >
-              {tier.kind === "double_king" ? (
+            <li key={tier.code} className="flex flex-wrap items-center gap-x-3 gap-y-1" data-tier={tier.code}>
+              {tier.rank === 0 ? (
                 <Badge tone="lagoon">{tier.name}</Badge>
               ) : (
                 <span className="font-semibold text-ink-900">{tier.name}</span>

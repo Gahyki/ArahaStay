@@ -1,10 +1,12 @@
-import type { IsoDate, Occupancy, Stay } from "@gahyki/thehotel";
+import type { Occupancy, Stay } from "@gahyki/thehotel";
 import { addDays, compareIsoDates, hotelLocalToInstant } from "@gahyki/thehotel/dates";
 import type { PaymentMethod } from "@gahyki/thehotel/payments";
 import type { BookingFixtureInput } from "@gahyki/thehotel/testing";
-import { type SeedPlan, SLUGS } from "./plan.ts";
+import { keptNights, type SeedPlan, stayFrom } from "./plan.ts";
+import type { TierCode } from "./properties.ts";
 
-// Confirmed bookings the seed writes: the fully booked nights, the "Only 1 left" night and a few more for admin.
+// Confirmed bookings the seed writes: the fully booked night, the "Only 1 left" night, the top tier on
+// 29 February and a few more for admin.
 
 type Guest = BookingFixtureInput["guest"];
 
@@ -12,11 +14,8 @@ const guests = {
   lin: guest("lin.yijun", "怡君", "林", "Yijun", "Lin", "+886912345678", "TW", "zh-TW"),
   park: guest("park.jiwoo", "지우", "박", "Jiwoo", "Park", "+821023456789", "KR", "ko"),
   wang: guest("wang.xiaoyu", "晓雨", "王", "Xiaoyu", "Wang", "+8613912345678", "CN", "zh-CN"),
-  liu: guest("liu.zihan", "子涵", "刘", "Zihan", "Liu", "+8618612345678", "CN", "zh-CN"),
   sato: guest("sato.misaki", "美咲", "佐藤", "Misaki", "Sato", "+819012345678", "JP", "ja"),
-  takahashi: guest("takahashi.ken", "健", "高橋", "Ken", "Takahashi", "+818023456789", "JP", "ja"),
   huang: guest("huang.kuanting", "冠廷", "黃", "Kuanting", "Huang", "+886987654321", "TW", "zh-TW"),
-  choi: guest("choi.seoyeon", "서연", "최", "Seoyeon", "Choi", "+821098765432", "KR", "ko"),
   chan: guest("chan.kayan", "嘉欣", "陳", "Ka Yan", "Chan", "+85251234567", "HK", "zh-TW"),
   carter: guest("emily.carter", "Emily", "Carter", "Emily", "Carter", "+14155550142", "US", "en"),
   nguyen: guest("liam.nguyen", "Liam", "Nguyen", "Liam", "Nguyen", "+61412345678", "AU", "en"),
@@ -38,9 +37,7 @@ function guest(
 
 export interface SeedBooking {
   n: number;
-  slug: (typeof SLUGS)[keyof typeof SLUGS];
-  tier: string;
-  refundable: boolean;
+  tier: TierCode;
   stay: Stay;
   occupancy: Occupancy;
   guest: Guest;
@@ -49,43 +46,45 @@ export interface SeedBooking {
 }
 
 export function seedBookings(plan: SeedPlan): SeedBooking[] {
-  const { today, leapDay } = plan;
+  const { today, leapDay, busy } = plan;
   const day = (offset: number) => addDays(today, offset);
-  const stay = (checkIn: IsoDate, nights: number): Stay => ({ checkIn, checkOut: addDays(checkIn, nights) });
-  const party = (adults: number, children = 0, rooms = 1): Occupancy => ({ adults, children, rooms });
+  const stay = (checkIn: Stay["checkIn"], nights: number): Stay => ({ checkIn, checkOut: addDays(checkIn, nights) });
+  const party = (adults: number, children = 0): Occupancy => ({ adults, children, rooms: 1 });
   const confirmed = (daysAgo: number) => hotelLocalToInstant(day(-daysAgo), "10:00");
-  const { arahaBeach, americanVillage, miyakojima } = SLUGS;
+  // Off every night the plan keeps, so they never touch an edge case or an E2E night.
+  const later = (from: number, nights: number) => stayFrom(day(from), nights, keptNights(plan));
+  const first = busy.checkIn;
+  const second = addDays(first, 1);
 
-  type Row = [SeedBooking["slug"], string, boolean, Stay, Occupancy, Guest, PaymentMethod, number];
+  type Row = [TierCode, Stay, Occupancy, Guest, PaymentMethod, number];
   const rows: Row[] = [
-    // American Village tonight: all 2 Double King, 3 Junior Suite and 3 Superior Double rooms.
-    [americanVillage, "double_king", true, stay(today, 3), party(4, 1), guests.lin, "card", 21],
-    [americanVillage, "double_king", false, stay(today, 1), party(2, 2), guests.park, "kakao_pay", 9],
-    [americanVillage, "junior_suite", true, stay(today, 2), party(5, 0, 2), guests.wang, "alipay", 14],
-    [americanVillage, "junior_suite", false, stay(today, 1), party(2, 1), guests.liu, "wechat_pay", 4],
-    [americanVillage, "superior_double", true, stay(today, 2), party(6, 0, 3), guests.sato, "card", 30],
-    // Araha Beach's one Double King booked, one left.
-    [arahaBeach, "double_king", true, plan.oneLeft, party(2, 2), guests.carter, "card", 6],
-    // More for the admin list: arriving tomorrow and in the coming days, a returning guest.
-    [arahaBeach, "family_suite", true, stay(day(1), 3), party(2, 2), guests.takahashi, "card", 12],
-    [miyakojima, "deluxe_double", false, stay(day(4), 4), party(2), guests.wang, "alipay", 3],
-    [americanVillage, "double_king", true, stay(day(5), 2), party(3, 1), guests.chan, "card", 8],
-    [miyakojima, "double_king", true, stay(day(10), 4), party(5), guests.nguyen, "card", 2],
+    // Every unit on busy's second night (soldOut.building): 501+502, both of 402 and 602, and 601.
+    ["royal-family-suite", stay(first, 3), party(10, 3), guests.lin, "card", 21],
+    ["large-family-suite", stay(first, 2), party(4, 2), guests.park, "kakao_pay", 9],
+    ["large-family-suite", stay(second, 2), party(6, 1), guests.wang, "alipay", 14],
+    ["family-suite", stay(second, 3), party(2, 2), guests.sato, "card", 30],
+    // One of the two Large Family Suites booked, one left.
+    ["large-family-suite", plan.oneLeft, party(5), guests.carter, "card", 6],
+    // More for the admin list: arrivals in the coming weeks, a returning guest.
+    ["large-family-suite", later(6, 3), party(6, 2), guests.chan, "card", 8],
+    ["family-suite", later(8, 2), party(3), guests.wang, "alipay", 3],
+    ["royal-family-suite", later(10, 4), party(9, 4), guests.nguyen, "card", 2],
   ];
   if (leapDay) {
-    // Araha Beach's two Double King rooms on 29 February.
+    // The top tier's one unit on 29 February (soldOut.topTier), from the night before when that is not past.
     const before = compareIsoDates(addDays(leapDay, -1), today) < 0 ? today : addDays(leapDay, -1);
-    const intoLeapDay = { checkIn: before, checkOut: addDays(leapDay, 1) };
-    rows.push(
-      [arahaBeach, "double_king", true, intoLeapDay, party(4, 1), guests.huang, "card", 45],
-      [arahaBeach, "double_king", false, stay(leapDay, 2), party(3, 2), guests.choi, "kakao_pay", 38],
-    );
+    rows.push([
+      "royal-family-suite",
+      { checkIn: before, checkOut: addDays(leapDay, 1) },
+      party(10, 2),
+      guests.huang,
+      "card",
+      45,
+    ]);
   }
-  return rows.map(([slug, tier, refundable, stay, occupancy, guest, paymentMethod, daysAgo], index) => ({
+  return rows.map(([tier, stay, occupancy, guest, paymentMethod, daysAgo], index) => ({
     n: index + 1,
-    slug,
     tier,
-    refundable,
     stay,
     occupancy,
     guest,

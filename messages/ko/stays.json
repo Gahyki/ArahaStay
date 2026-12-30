@@ -42,7 +42,6 @@
     "tooSmallAll": "일행 인원에 맞는 객실이 없습니다",
     "tooSmallAllHint": "객실 수를 늘려 나누어 묵으시거나 인원을 변경해 주세요.",
     "topTier": "{tier} · 최상위 등급",
-    "size": "{size}m²",
     "sleeps": "최대 {count}명",
     "beds": {
       "king": "킹 침대 {count}개",

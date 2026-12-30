@@ -28,10 +28,10 @@ describeDb("the booking pages' reads", (database) => {
 
   const flexiblePlan = async (stay = seed.plan.open[0]) => {
     if (!stay) throw new Error("no open night");
-    const detail = await getPropertyDetail(deps, { slug: SLUGS.arahaBeach }, { stay, occupancy: couple });
-    const offer = detail.offers?.find((room) => room.tier.kind === "double_king");
+    const detail = await getPropertyDetail(deps, { slug: SLUGS.arahaStay }, { stay, occupancy: couple });
+    const offer = detail.offers?.find((room) => room.tier.rank === 0);
     const plan = offer?.ratePlans.find((ratePlan) => ratePlan.refundable);
-    if (!plan) throw new Error("no flexible Double King plan");
+    if (!plan) throw new Error("no refundable plan in the top tier");
     return { stay, ratePlanId: plan.ratePlanId };
   };
 
@@ -59,9 +59,9 @@ describeDb("the booking pages' reads", (database) => {
     expect(reviewLines(hold.quote).reduce((sum, line) => sum + line.amountYen, 0)).toBe(hold.quote.totalYen);
     expect(hold.quote.lines.some((line) => line.kind === "consumption_tax")).toBe(true);
 
-    // Araha Beach: free until 48 hours before the 15:00 check-in, Japan time.
+    // Araha Stay: free until 14 days (336 hours) before the 15:00 check-in, Japan time.
     const deadline = freeCancellationDeadline(hold.policy);
-    expect(deadline?.getTime()).toBe(hotelLocalToInstant(stay.checkIn, "15:00").getTime() - 48 * 3_600_000);
+    expect(deadline?.getTime()).toBe(hotelLocalToInstant(stay.checkIn, "15:00").getTime() - 336 * 3_600_000);
     expect(renderPolicyText(hold.policy, "ja")).toContain(formatHotelDateTime(deadline as Date, "ja"));
     expect(renderPolicyText(hold.policy, "en")).toContain("JST");
   });
@@ -81,8 +81,12 @@ describeDb("the booking pages' reads", (database) => {
     const { stay, ratePlanId } = await flexiblePlan(seed.plan.open[8]);
     const created = await createHold(deps, { ratePlanId, stay, occupancy: couple, clientKey: null });
     const quoted = (await findHold(deps, created.id))?.quote.totalYen ?? 0;
+    // The seed may already price this night (off or top season): put its own rate back afterwards.
     const rates = database().db.orm.public.RateDay;
-    await rates.createAndCount([{ ratePlanId, date: stay.checkIn, nightlyRateYen: 99_000 }]);
+    const night = { ratePlanId, date: stay.checkIn };
+    const seeded = await rates.where(night).select("nightlyRateYen").first();
+    await rates.where(night).deleteAndCount();
+    await rates.createAndCount([{ ...night, nightlyRateYen: 99_000 }]);
     try {
       const moved = await findHold(deps, created.id);
       const totalYen = moved?.quote.totalYen ?? 0;
@@ -98,7 +102,8 @@ describeDb("the booking pages' reads", (database) => {
       expect(refused).toMatchObject({ status: "released", releaseReason: "price_changed" });
       expect(holdPageState(refused, null, now(), true)).toEqual({ kind: "price_changed", totalYen, holdId: null });
     } finally {
-      await rates.where({ ratePlanId, date: stay.checkIn }).deleteAndCount();
+      await rates.where(night).deleteAndCount();
+      if (seeded) await rates.createAndCount([{ ...night, nightlyRateYen: seeded.nightlyRateYen }]);
     }
   });
 

@@ -26,21 +26,23 @@ describe("address", () => {
 });
 
 describe("tier ladder", () => {
-  it("keeps TheHotel's order, Double King on top, and labels only it as the top tier", () => {
-    const doubleKing = roomType("double_king");
-    const ladder = tierLadder(
-      { tiers: [tier("double_king"), tier("suite"), tier("standard")], roomTypes: [doubleKing] },
-      "en",
-    );
+  it("keeps TheHotel's order, the top tier first, and labels only it as the top tier", () => {
+    const top = roomType("royal");
+    const ladder = tierLadder({ tiers: [tier("royal"), tier("suite"), tier("standard")], roomTypes: [top] }, "en");
     expect(ladder).toEqual([
-      { code: "double_king", name: "Double King", top: true, href: `#room-${doubleKing.code}` },
+      { code: "royal", name: "Royal Family Suite", top: true, href: `#room-${top.code}` },
       { code: "suite", name: "Family Suite", top: false, href: null },
       { code: "standard", name: "Standard Twin", top: false, href: null },
     ]);
   });
 
+  it("takes the top from the rank, not the class", () => {
+    const ladder = tierLadder({ tiers: [{ ...tier("deluxe"), rank: 0 }, tier("standard")], roomTypes: [] }, "en");
+    expect(ladder.map((step) => step.top)).toEqual([true, false]);
+  });
+
   it("names each tier in the guest's language", () => {
-    expect(tierLadder({ tiers: [tier("double_king")], roomTypes: [] }, "ja")[0]?.name).toBe("ダブルキング");
+    expect(tierLadder({ tiers: [tier("royal")], roomTypes: [] }, "ja")[0]?.name).toBe("ロイヤルファミリースイート");
   });
 });
 
@@ -53,7 +55,7 @@ describe("gallery photos", () => {
   });
 
   it("leads with the property's own photos, then each room's, each photo once", () => {
-    const room = roomType("double_king", {
+    const room = roomType("royal", {
       photos: [photo("/photos/living-room-white.jpg"), photo("/photos/araha-beach.jpg")],
     });
     const list = galleryPhotos(

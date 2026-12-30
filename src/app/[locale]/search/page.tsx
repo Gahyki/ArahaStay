@@ -1,7 +1,13 @@
 import { type HotelError, isHotelError, type Stay } from "@gahyki/thehotel";
 import { errorMessage, formatHotelDate, localize } from "@gahyki/thehotel/client";
 import { nightsBetween } from "@gahyki/thehotel/dates";
-import { listProperties, type PropertySummary, type SearchResult, searchProperties } from "@gahyki/thehotel/search";
+import {
+  getPropertyDetail,
+  listProperties,
+  type PropertySummary,
+  type SearchResult,
+  searchProperties,
+} from "@gahyki/thehotel/search";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { StepIndicator } from "@/components/booking/StepIndicator";
@@ -11,6 +17,7 @@ import { ResultCard, UnavailableResult } from "@/components/search/ResultCard";
 import { resultCard, unavailableCards } from "@/components/search/results";
 import { SearchForm } from "@/components/search/SearchForm";
 import { StayCard } from "@/components/search/StayCard";
+import { tierChoices } from "@/components/search/tiers";
 import { Container } from "@/components/ui/Container";
 import type { Locale } from "@/i18n/routing";
 import { withOwnCover } from "@/lib/site-photos";
@@ -38,8 +45,12 @@ export default async function SearchPage({ searchParams }: PageProps<"/[locale]/
 
   // The stay needs no database to check, so the search runs beside the listing (regions, fallback cards).
   const stay = readStayQuery(params, { now, settings: hotel.settings });
-  const [listing, searched] = await Promise.all([
-    listProperties(hotel),
+  const [{ listing, tiers }, searched] = await Promise.all([
+    listProperties(hotel).then(async (listing) => {
+      // The tier field offers the first building's own ladder; TheHotel matches other buildings by class.
+      const first = listing.properties[0];
+      return { listing, tiers: first ? (await getPropertyDetail(hotel, { id: first.id })).tiers : [] };
+    }),
     stay.query.stay && stay.issues.length === 0 ? search(stay.query.stay, stay.query, param(params, "region")) : null,
   ]);
   const regions = regionsOf(listing.properties, locale);
@@ -77,6 +88,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/[locale]/
               maxNights={bounds.maxNights}
               maxRooms={bounds.maxRooms}
               regions={regions}
+              tiers={tierChoices(tiers, locale)}
               issues={outcome.kind === "issues" ? outcome.issues : []}
             />
           </div>

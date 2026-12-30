@@ -6,6 +6,7 @@ import { issueMessage, issuesByField, readSearch, type SearchQuery, searchHref }
 // 00:30 on 30 December 2026 in Tokyo.
 const context = { now: new Date("2026-12-29T15:30:00Z"), settings: DEFAULT_SETTINGS };
 const regions = ["okinawa", "miyako"];
+const TIER = "019a0000-0000-7000-8000-000000001001";
 const read = (query: string | URLSearchParams) => {
   const params = new URLSearchParams(query);
   return readSearch(params, readStayQuery(params, context), regions);
@@ -17,21 +18,20 @@ describe("search URL", () => {
       stay: { checkIn: "2028-02-27", checkOut: "2028-03-01" } as SearchQuery["stay"],
       guests: 4,
       rooms: 2,
-      tier: "suite",
+      tier: TIER,
       region: "okinawa",
     };
     const href = searchHref("/search", query);
-    expect(href).toBe("/search?checkIn=2028-02-27&checkOut=2028-03-01&guests=4&rooms=2&tier=suite&region=okinawa");
+    expect(href).toBe(`/search?checkIn=2028-02-27&checkOut=2028-03-01&guests=4&rooms=2&tier=${TIER}&region=okinawa`);
     const back = read(new URL(href, "http://x").searchParams);
     expect(back).toEqual({ query, issues: [] });
   });
 
-  it("round-trips every tier class as the minimum tier", () => {
-    for (const tier of ["double_king", "suite", "deluxe", "superior", "standard"] as const) {
-      const href = searchHref("/search", { stay: null, guests: 2, rooms: 1, tier, region: null });
-      expect(href).toBe(`/search?guests=2&rooms=1&tier=${tier}`);
-      expect(read(href.split("?")[1] ?? "").query.tier).toBe(tier);
-    }
+  it("carries the minimum tier as a tier id, never as a class", () => {
+    const href = searchHref("/search", { stay: null, guests: 2, rooms: 1, tier: TIER, region: null });
+    expect(href).toBe(`/search?guests=2&rooms=1&tier=${TIER}`);
+    expect(read(href.split("?")[1] ?? "").query.tier).toBe(TIER);
+    expect(read("tier=suite")).toMatchObject({ query: { tier: null }, issues: [{ path: "tier" }] });
   });
 
   it("leaves out what is not chosen: no dates, every tier, every region", () => {
@@ -41,9 +41,9 @@ describe("search URL", () => {
   });
 
   it("writes a stay query for another page without a region", () => {
-    const stay = readStayQuery(new URLSearchParams("checkIn=2027-01-05&checkOut=2027-01-07&tier=deluxe"), context);
-    expect(searchHref("/stays/araha-beach", stay.query)).toBe(
-      "/stays/araha-beach?checkIn=2027-01-05&checkOut=2027-01-07&guests=2&rooms=1&tier=deluxe",
+    const stay = readStayQuery(new URLSearchParams(`checkIn=2027-01-05&checkOut=2027-01-07&tier=${TIER}`), context);
+    expect(searchHref("/stays/araha-stay", stay.query)).toBe(
+      `/stays/araha-stay?checkIn=2027-01-05&checkOut=2027-01-07&guests=2&rooms=1&tier=${TIER}`,
     );
   });
 

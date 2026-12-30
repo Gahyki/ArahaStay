@@ -149,7 +149,6 @@ export default async function StayPage({ params, searchParams }: Props) {
               horizonDays={bounds.horizonDays}
               maxNights={bounds.maxNights}
               maxRooms={bounds.maxRooms}
-              withTier={false}
             />
           }
         />

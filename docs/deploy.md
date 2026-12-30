@@ -81,7 +81,7 @@ done
 DATABASE_URL="$(npx neonctl@9.26.0 connection-string preview --ssl verify-full)" npm run seed
 ```
 
-`npm run seed` writes the demo: three properties, SAMPLE reviews and fixture bookings with `example.com` guests, and refuses a database that is not empty. Seed `main` the same way only for a demo; for a real launch, load the real properties and verified reviews instead.
+`npm run seed` writes the demo: the real building with its units and seasonal prices, SAMPLE reviews and fixture bookings with `example.com` guests, and refuses a database that is not empty. Seed `main` the same way only for a demo; for a real launch, load the real inventory and verified reviews instead.
 
 If the seed stops partway (a dropped connection), the branch keeps part of the demo and the seed refuses it from then on. Empty every table of that branch (never one with real bookings; the schema and the grants stay), then seed it again:
 

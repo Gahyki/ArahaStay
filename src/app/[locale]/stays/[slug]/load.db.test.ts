@@ -32,21 +32,21 @@ describeDb("the property page's data", (database) => {
   });
 
   it("reads the stay and guests from the URL and loads the live offers", async () => {
-    const data = await load(morning, SLUGS.arahaBeach, `${openStay}&guests=3`);
+    const data = await load(morning, SLUGS.arahaStay, `${openStay}&guests=3`);
     expect(data?.query).toMatchObject({ stay: open, guests: 3 });
     expect(data?.issues).toEqual([]);
     expect(data?.detail.offers?.length).toBeGreaterThan(0);
   });
 
   it("ignores a bad tier, which this page does not use, and keeps every other problem with the link", async () => {
-    expect((await load(morning, SLUGS.arahaBeach, `${openStay}&tier=bogus`))?.issues).toEqual([]);
-    expect((await load(morning, SLUGS.arahaBeach, `${openStay}&guests=0`))?.issues).toEqual(["OCCUPANCY_INVALID"]);
+    expect((await load(morning, SLUGS.arahaStay, `${openStay}&tier=bogus`))?.issues).toEqual([]);
+    expect((await load(morning, SLUGS.arahaStay, `${openStay}&guests=0`))?.issues).toEqual(["OCCUPANCY_INVALID"]);
   });
 
   it("shows the property without prices when the stay turns invalid at midnight in Tokyo", async () => {
-    const data = await load(acrossMidnight(), SLUGS.arahaBeach, tonight);
+    const data = await load(acrossMidnight(), SLUGS.arahaStay, tonight);
     expect(data).toMatchObject({ query: { stay: null }, issues: ["STAY_IN_PAST"] });
-    expect(data?.detail).toMatchObject({ slug: SLUGS.arahaBeach, offers: null });
+    expect(data?.detail).toMatchObject({ slug: SLUGS.arahaStay, offers: null });
   });
 
   it("has nothing (the 404 page) for an unknown property, at midnight too", async () => {

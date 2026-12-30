@@ -48,16 +48,39 @@ function roomOptions(html: string) {
 }
 
 describe("SearchForm", () => {
+  const tiers = [
+    { id: "019a0000-0000-7000-8000-000000001000", name: "Royal Family Suite" },
+    { id: "019a0000-0000-7000-8000-000000001001", name: "Large Family Suite" },
+    { id: "019a0000-0000-7000-8000-000000001002", name: "Family Suite" },
+  ];
+  const tierOptions = (html: string) => {
+    const select = html.match(/<select id="t-tier"[^>]*>(.*?)<\/select>/)?.[1] ?? "";
+    return [...select.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)<\/option>/g)].map(([, value, label]) => [
+      value,
+      label,
+    ]);
+  };
+
   it("leaves the tier field out on a property page, passing the URL's tier on", () => {
     const html = render("en", {
-      action: "/stays/araha-beach",
-      withTier: false,
-      defaults: { ...DEFAULT_STAY_QUERY, tier: "suite" },
+      action: "/stays/araha-stay",
+      defaults: { ...DEFAULT_STAY_QUERY, tier: tiers[1]?.id ?? null },
     });
     expect(html).not.toContain('id="t-tier"');
-    expect(html).toContain('<input type="hidden" name="tier" value="suite"/>');
-    expect(html).toContain('action="/en/stays/araha-beach"');
-    expect(render("en")).toContain('id="t-tier"');
+    expect(html).toContain(`<input type="hidden" name="tier" value="${tiers[1]?.id}"/>`);
+    expect(html).toContain('action="/en/stays/araha-stay"');
+    expect(render("en", { tiers: tiers.slice(0, 1) })).not.toContain('id="t-tier"');
+  });
+
+  it("offers the building's tiers by their own names, top first, each with its id", () => {
+    expect(tierOptions(render("en", { tiers }))).toEqual([
+      ["", "Any room"],
+      [tiers[0]?.id, "Royal Family Suite"],
+      [tiers[1]?.id, "Large Family Suite or better"],
+    ]);
+    // The bottom tier or better is every room: listed only when the URL chose it.
+    const chosen = render("ja", { tiers, defaults: { ...DEFAULT_STAY_QUERY, tier: tiers[2]?.id ?? null } });
+    expect(tierOptions(chosen).at(-1)).toEqual([tiers[2]?.id, t("ja")("form.tierAtLeast", { tier: "Family Suite" })]);
   });
 
   it("names the last check-in TheHotel accepts when the stay is too far ahead", () => {

@@ -42,7 +42,6 @@
     "tooSmallAll": "床位不足，无法容纳您的同行人数",
     "tooSmallAllHint": "可增加房间数分开入住，或调整入住人数。",
     "topTier": "{tier} · 最高等级",
-    "size": "{size}平方米",
     "sleeps": "最多可住{count}人",
     "beds": {
       "king": "{count}张特大床",

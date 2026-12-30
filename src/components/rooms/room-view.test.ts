@@ -8,7 +8,7 @@ import {
   scarcityText,
   selectablePlans,
 } from "./room-view";
-import { offer, ratePlan, roomType, staysT, text } from "./test-data";
+import { offer, ratePlan, roomType, staysT, text, tier } from "./test-data";
 
 const t = staysT("en");
 const couple = { adults: 2, children: 0, rooms: 1 };
@@ -20,9 +20,9 @@ const context: RoomCardContext = {
 };
 
 describe("tier order", () => {
-  it("puts Double King first and goes down the ladder, whatever order TheHotel lists them in", () => {
+  it("puts the top tier first and goes down the ladder, whatever order TheHotel lists them in", () => {
     const standard = roomType("standard");
-    const doubleKing = roomType("double_king", { maxGuests: 5 });
+    const doubleKing = roomType("royal", { maxGuests: 5 });
     const suite = roomType("suite");
     const deluxe = roomType("deluxe");
     const cards = roomCards(
@@ -32,7 +32,12 @@ describe("tier order", () => {
       },
       context,
     );
-    expect(cards.map((card) => card.name)).toEqual(["Double King", "Family Suite", "Deluxe Twin", "Standard Twin"]);
+    expect(cards.map((card) => card.name)).toEqual([
+      "Royal Family Suite",
+      "Family Suite",
+      "Deluxe Twin",
+      "Standard Twin",
+    ]);
   });
 
   it("orders room types of one tier by code", () => {
@@ -44,23 +49,26 @@ describe("tier order", () => {
     ]);
   });
 
-  it("labels the top tier Double King and the others by their tier class", () => {
-    const cards = roomCards({ roomTypes: [roomType("suite"), roomType("double_king")], offers: null }, context);
+  it("labels every room with its tier's own name, the top one as the top tier, never with a class", () => {
+    const cards = roomCards({ roomTypes: [roomType("suite"), roomType("royal")], offers: null }, context);
     expect(cards.map((card) => card.tier)).toEqual([
-      { top: true, badge: "Double King · Top tier", name: null },
-      { top: false, badge: "Suite", name: null },
+      { top: true, badge: "Royal Family Suite · Top tier" },
+      { top: false, badge: "Family Suite" },
     ]);
     const ja = roomCards(
-      { roomTypes: [roomType("double_king")], offers: null },
+      { roomTypes: [roomType("royal")], offers: null },
       { ...context, locale: "ja", t: staysT("ja") },
     );
-    expect(ja[0]?.tier.badge).toBe("ダブルキング・最上級");
-    expect(ja[0]?.name).toBe("ダブルキング");
+    expect(ja[0]?.tier.badge).toBe("ロイヤルファミリースイート・最上級");
+    expect(ja[0]?.name).toBe("ロイヤルファミリースイート");
   });
 
-  it("names the tier above the room only when the room's own name does not already say it", () => {
-    const room = roomType("double_king", { name: text("Ocean Penthouse") });
-    expect(roomCards({ roomTypes: [room], offers: null }, context)[0]?.tier.name).toBe("Double King");
+  it("takes the top from the rank, whatever class the property gives its top tier", () => {
+    const top = roomType("deluxe", { tier: { ...tier("deluxe"), rank: 0 } });
+    expect(roomCards({ roomTypes: [top], offers: null }, context)[0]?.tier).toEqual({
+      top: true,
+      badge: "Deluxe Twin · Top tier",
+    });
   });
 });
 
@@ -75,18 +83,16 @@ describe("beds and size", () => {
     );
   });
 
-  it("states size in square metres and how many the room sleeps", () => {
-    const [card] = roomCards(
-      { roomTypes: [roomType("double_king", { sizeSqm: 82, maxGuests: 5 })], offers: null },
-      context,
-    );
-    expect(card).toMatchObject({ size: "82 m²", sleeps: "Up to 5 guests" });
+  it("states how many the room sleeps, and no size, which the building does not publish", () => {
+    const [card] = roomCards({ roomTypes: [roomType("royal", { sizeSqm: 82, maxGuests: 5 })], offers: null }, context);
+    expect(card).toMatchObject({ sleeps: "Up to 5 guests" });
+    expect(JSON.stringify(card)).not.toMatch(/82|m²/);
     const [single] = roomCards({ roomTypes: [roomType("standard", { maxGuests: 1 })], offers: null }, context);
     expect(single?.sleeps).toBe("Up to 1 guest");
   });
 
   it("keeps every amenity with its icon and translated name", () => {
-    const room = roomType("double_king", {
+    const room = roomType("royal", {
       amenities: [{ code: "kitchen", icon: "kitchen", name: text("Full kitchen", "フルキッチン") }],
     });
     const [card] = roomCards({ roomTypes: [room], offers: null }, { ...context, locale: "ja", t: staysT("ja") });
@@ -95,7 +101,7 @@ describe("beds and size", () => {
 });
 
 describe("scarcity", () => {
-  const room = roomType("double_king");
+  const room = roomType("royal");
 
   it("says 'Only N left' when TheHotel marks the offer scarce", () => {
     expect(scarcityText(offer(room, { availableRooms: 1, scarce: true }), t)).toBe("Only 1 left");
@@ -117,7 +123,7 @@ describe("scarcity", () => {
 
 describe("availability", () => {
   it("shows a room type missing from the offers as sold out for those dates", () => {
-    const open = roomType("double_king", { maxGuests: 5 });
+    const open = roomType("royal", { maxGuests: 5 });
     const gone = roomType("suite", { maxGuests: 4 });
     const cards = roomCards({ roomTypes: [open, gone], offers: [offer(open)] }, context);
     expect(cards.map((card) => card.availability.kind)).toEqual(["open", "sold_out"]);
@@ -138,7 +144,7 @@ describe("availability", () => {
   });
 
   it("says why nothing is on sale: sold out, or no room sleeps the party", () => {
-    const big = roomType("double_king", { maxGuests: 5 });
+    const big = roomType("royal", { maxGuests: 5 });
     const small = roomType("suite", { maxGuests: 2 });
     const reason = (offers: ReturnType<typeof offer>[] | null, adults: number, occupancy = true) =>
       noRoomReason(
@@ -149,7 +155,7 @@ describe("availability", () => {
       );
     expect(reason([offer(big)], 2)).toBeNull();
     expect(reason([], 2)).toBe("sold_out");
-    // Double King would sleep 4 but is sold out, so other dates can help.
+    // The top tier would sleep 4 but is sold out, so other dates can help.
     expect(reason([], 4)).toBe("sold_out");
     expect(reason([], 6)).toBe("too_small");
     expect(reason(null, 2, false)).toBeNull();
@@ -157,12 +163,12 @@ describe("availability", () => {
   });
 
   it("asks for dates when no stay was given", () => {
-    const [card] = roomCards({ roomTypes: [roomType("double_king")], offers: null }, { ...context, occupancy: null });
+    const [card] = roomCards({ roomTypes: [roomType("royal")], offers: null }, { ...context, occupancy: null });
     expect(card?.availability).toEqual({ kind: "no_dates" });
   });
 
   it("lists every rate plan of an open room in TheHotel's order", () => {
-    const room = roomType("double_king");
+    const room = roomType("royal");
     const plans = [ratePlan(false, 74_580), ratePlan(true, 82_500)];
     const [card] = roomCards({ roomTypes: [room], offers: [offer(room, { ratePlans: plans })] }, context);
     expect(card?.availability.kind === "open" && card.availability.ratePlans.map((plan) => plan.totalYen)).toEqual([
@@ -172,7 +178,7 @@ describe("availability", () => {
 });
 
 describe("the selection", () => {
-  const doubleKing = roomType("double_king", { maxGuests: 5 });
+  const doubleKing = roomType("royal", { maxGuests: 5 });
   const suite = roomType("suite", { maxGuests: 4 });
 
   it("starts on the best open room's refundable plan", () => {
@@ -210,7 +216,7 @@ describe("the selection", () => {
       context,
     );
     expect(selectablePlans(cards)).toEqual([
-      { id: plan.ratePlanId, room: "Double King", plan: "Flexible", totalYen: 82_500 },
+      { id: plan.ratePlanId, room: "Royal Family Suite", plan: "Flexible", totalYen: 82_500 },
     ]);
   });
 });

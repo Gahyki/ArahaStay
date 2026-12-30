@@ -1,9 +1,9 @@
 import { DEFAULT_SETTINGS } from "@gahyki/thehotel";
-import { errorMessage, localize, tierKindLabel } from "@gahyki/thehotel/client";
+import { errorMessage, localize } from "@gahyki/thehotel/client";
 import { amenities, contentBySlug } from "../../src/seed/content.ts";
 import { watchForErrors } from "../support/errors";
 import { text } from "../support/messages";
-import { LOCALES, openStay, plan, SLUGS } from "../support/plan";
+import { LOCALES, openStay, plan, SLUGS, topTierName } from "../support/plan";
 import { expect, test } from "../support/test";
 import { stayUrl } from "./support";
 
@@ -18,7 +18,7 @@ for (const locale of LOCALES) {
     await page.goto(stayUrl(locale, SLUGS.arahaBeach, openNight(testInfo)));
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
 
-    const doubleKing = tierKindLabel("double_king", locale);
+    const doubleKing = topTierName(locale);
     const firstRoom = page.locator("article[data-room]").first();
     await expect(firstRoom.getByRole("heading", { level: 3 })).toHaveText(doubleKing);
     await expect(firstRoom).toContainText(text(locale, "stays", "rooms.topTier", { tier: doubleKing }));
@@ -79,7 +79,7 @@ test("without dates the rooms ask for dates and show no prices", async ({ page, 
   await expect(page.locator("[data-stay-summary]")).toHaveText(text("ja", "stays", "rooms.datesPrompt"));
   await expect(page.locator("[data-rate-plan]")).toHaveCount(0);
   await expect(page.locator("article[data-room]").first().getByRole("heading", { level: 3 })).toHaveText(
-    tierKindLabel("double_king", "ja"),
+    topTierName("ja"),
   );
   // Nothing is sold out or too small before there are dates.
   await expect(page.locator("[data-sold-out], [data-too-small]")).toHaveCount(0);

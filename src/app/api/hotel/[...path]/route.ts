@@ -6,11 +6,11 @@ import {
   errorResponse,
   type GuestAccess,
 } from "@gahyki/thehotel/http";
-import { isLocale, type Locale, negotiateLocale } from "@gahyki/thehotel/i18n";
 import { cookies } from "next/headers";
 import { after } from "next/server";
 import { adminGuard } from "@/lib/admin-access/guard";
 import { paymentsFor } from "@/payments";
+import { withApiLocale } from "@/server/api-locale";
 import { bookingRouteOf } from "@/server/api-paths";
 import { redactAnswer } from "@/server/booking-answers";
 import { allowsGuest } from "@/server/guest-access";
@@ -51,12 +51,6 @@ async function onChange(event: BookingApiEvent, request: Request): Promise<void>
   if (event.type === "booking_changed") after(() => settleBooking(event.bookingId));
 }
 
-// TheHotel's own choice: ?locale=, else Accept-Language.
-function localeOf(request: Request): Locale {
-  const asked = new URL(request.url).searchParams.get("locale");
-  return isLocale(asked) ? asked : negotiateLocale(request.headers.get("accept-language"));
-}
-
 const json = (data: unknown, status = 200) =>
   Response.json({ data }, { status, headers: { "cache-control": "no-store" } });
 
@@ -84,13 +78,14 @@ async function refusedForRoom(response: Response): Promise<boolean> {
   return typeof code === "string" && REPLACEABLE.has(code);
 }
 
-async function handle(request: Request): Promise<Response> {
+async function handle(incoming: Request): Promise<Response> {
+  const { request, locale } = withApiLocale(incoming);
   let current: BookingApi;
   try {
     current = bookingApi();
   } catch (error) {
     console.error("The booking API could not start:", error instanceof Error ? error.message : error);
-    return errorResponse(error, localeOf(request));
+    return errorResponse(error, locale);
   }
   const route = bookingRouteOf(request.method, new URL(request.url).pathname, BASE);
   const holdIds = route === "other" ? [] : await ownHoldIds();
@@ -101,7 +96,7 @@ async function handle(request: Request): Promise<Response> {
       if (own) return own;
     } catch (error) {
       console.error(`booking API POST holds check failed: ${error instanceof Error ? error.name : "unknown"}`);
-      return errorResponse(error, localeOf(request));
+      return errorResponse(error, locale);
     }
   }
   // Another plan, party or dates of a room this browser holds (Back from step 3): the new hold replaces the old one.

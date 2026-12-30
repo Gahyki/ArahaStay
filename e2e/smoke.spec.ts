@@ -40,16 +40,17 @@ for (const locale of LOCALES) {
   });
 }
 
+// Korean is neither the default nor the browser's language, so only the saved choice leads back to it.
 test("the language choice is kept for the next visit", async ({ page, isMobile }) => {
   await page.goto("/en");
   const bar = isMobile ? page.locator('[data-bottom-bar="default"]') : page.locator("header");
   await bar.getByRole("button", { name: /English/ }).click();
-  await page.getByRole("link", { name: "日本語" }).click();
-  await expect(page).toHaveURL(/\/ja$/);
-  await expect(page.locator("html")).toHaveAttribute("lang", "ja");
-  expect((await page.context().cookies()).find((c) => c.name === "NEXT_LOCALE")?.value).toBe("ja");
+  await page.getByRole("link", { name: "한국어" }).click();
+  await expect(page).toHaveURL(/\/ko$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+  expect((await page.context().cookies()).find((c) => c.name === "NEXT_LOCALE")?.value).toBe("ko");
   await page.goto("/");
-  await expect(page).toHaveURL(/\/ja$/);
+  await expect(page).toHaveURL(/\/ko$/);
 });
 
 test("language switcher and booking CTA stay within one thumb's reach on phones", async ({ page, isMobile }) => {

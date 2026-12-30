@@ -33,9 +33,9 @@ export async function BookingList({ locale, rows, properties }: Props) {
           const { property: propertyName, room } = names(row);
           return (
             <li key={row.id}>
+              {/* No aria-label: the card's text (reference, status, guest, stay, total) is the link's name. */}
               <Link
                 href={`/admin/bookings/${row.id}`}
-                aria-label={t("bookings.open", { reference: row.reference })}
                 className="block rounded-2xl border border-sand-200 bg-white p-4 shadow-soft hover:border-lagoon-700"
               >
                 <span className="flex items-center justify-between gap-3">

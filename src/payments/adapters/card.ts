@@ -78,7 +78,7 @@ function answer(
     if (input.decision === "cancel") {
       return declinedIntent(id, amountYen, "authentication_required", "The 3-D Secure check was not completed.");
     }
-    const action = pageAction(ctx, "redirect", { method: "card", session: id, amountYen, key: input.key });
+    const action = pageAction("redirect", { method: "card", session: id, amountYen, key: input.key });
     if (action?.type !== "redirect") return null;
     return actionRequired(
       action,

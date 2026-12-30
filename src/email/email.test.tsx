@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { Locale } from "@gahyki/thehotel";
-import { formatHotelDate } from "@gahyki/thehotel/client";
+import { formatHotelDate, formatHotelTime } from "@gahyki/thehotel/client";
 import type { BookingMessagePayload, MessageKind, OutboundMessageView } from "@gahyki/thehotel/outbox";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -75,8 +75,8 @@ function message(locale: Locale, kind: MessageKind = "booking_confirmation", roo
     taxYen: 4_200,
     totalYen: 46_200,
     policyText: POLICY,
-    cancellationFeeYen: kind === "booking_cancellation" ? 23_100 : null,
-    refundYen: kind === "booking_cancellation" ? 23_100 : null,
+    cancellationFeeYen: kind === "booking_cancellation" ? 13_860 : null,
+    refundYen: kind === "booking_cancellation" ? 32_340 : null,
   };
   return {
     id: "m1",
@@ -94,6 +94,11 @@ function message(locale: Locale, kind: MessageKind = "booking_confirmation", roo
 
 const render = async (input: OutboundMessageView) => (await renderBookingEmail(input)) as BookingEmailMessage;
 
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** The HTML has this label and value as one table row. */
+const htmlRow = (label: string, value: string) =>
+  new RegExp(`>${escapeRegExp(escapeHtml(label))}</td><td[^>]*>${escapeRegExp(escapeHtml(value))}</td>`);
+
 describe.each(LOCALES)("booking emails in %s", (locale) => {
   const messages = copy(locale);
 
@@ -110,9 +115,22 @@ describe.each(LOCALES)("booking emails in %s", (locale) => {
     expect(email.html).toContain(escapeHtml(formatYen(46_200, locale)));
     expect(email.html).toContain(escapeHtml(messages.price.total));
     expect(email.text).toContain(formatHotelDate("2028-02-29" as never, locale));
-    expect(email.text).toContain("15:00 JST");
-    expect(email.text).toContain("11:00 JST");
+    const stay = (template: string, date: string, time: string) =>
+      template
+        .replace("{date}", formatHotelDate(date as never, locale))
+        .replace("{time}", formatHotelTime(time as never, locale));
+    const checkIn = stay(messages.checkInAt, "2028-02-28", "15:00");
+    const checkOut = stay(messages.checkOutAt, "2028-03-01", "11:00");
+    expect(email.text).toContain(`\n${messages.checkIn}: ${checkIn}\n`);
+    expect(email.text).toContain(`\n${messages.checkOut}: ${checkOut}\n`);
+    expect(email.html).toMatch(htmlRow(messages.checkIn, checkIn));
+    expect(email.html).toMatch(htmlRow(messages.checkOut, checkOut));
+    expect(checkIn).toContain("15:00 JST");
     expect(email.text).toContain(messages.jst);
+    for (const output of [email.text, email.html]) {
+      expect(output).not.toContain(escapeHtml(messages.cancellation.money));
+      expect(output).not.toContain(escapeHtml(messages.cancellation.refundNote));
+    }
     expect(email.meta).toEqual({
       kind: "booking_confirmation",
       locale,
@@ -125,8 +143,10 @@ describe.each(LOCALES)("booking emails in %s", (locale) => {
     const email = await render(message(locale, "booking_cancellation"));
     expect(email.subject).toBe(messages.cancellation.subject.replace("{reference}", "AB12CD34"));
     expect(email.text).toContain(messages.cancellation.heading);
-    expect(email.text).toContain(`${messages.cancellation.fee}: ${formatYen(23_100, locale)}`);
-    expect(email.text).toContain(`${messages.cancellation.refund}: ${formatYen(23_100, locale)}`);
+    expect(email.text).toContain(`\n${messages.cancellation.fee}: ${formatYen(13_860, locale)}\n`);
+    expect(email.text).toContain(`\n${messages.cancellation.refund}: ${formatYen(32_340, locale)}\n`);
+    expect(email.html).toMatch(htmlRow(messages.cancellation.fee, formatYen(13_860, locale)));
+    expect(email.html).toMatch(htmlRow(messages.cancellation.refund, formatYen(32_340, locale)));
     expect(email.text).toContain(POLICY);
     expect(email.meta.kind).toBe("booking_cancellation");
   });

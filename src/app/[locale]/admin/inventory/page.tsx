@@ -1,7 +1,7 @@
 import type { IsoDate } from "@gahyki/thehotel";
 import { getInventoryCalendar, listPropertiesForAdmin } from "@gahyki/thehotel/admin";
-import { addDays, compareIsoDates, daysInMonth, todayInHotelZone } from "@gahyki/thehotel/dates";
-import { localize } from "@gahyki/thehotel/i18n";
+import { addDays, compareIsoDates, daysInMonth, isIsoDate, todayInHotelZone } from "@gahyki/thehotel/dates";
+import { formatHotelDate, localize } from "@gahyki/thehotel/i18n";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { AdminFrame } from "@/components/admin/AdminFrame";
@@ -23,13 +23,17 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
-/** The month to show (YYYY-MM): from the URL when valid, else the current month in Asia/Tokyo. */
-function monthOf(value: string, today: IsoDate): { month: string; from: IsoDate; to: IsoDate } {
-  const month = MONTH.test(value) ? value : today.slice(0, 7);
-  const from = `${month}-01` as IsoDate;
+/** A month (YYYY-MM) as its nights [from, to), or null when it is malformed or outside TheHotel's dates. */
+function monthNights(month: string): { month: string; from: IsoDate; to: IsoDate } | null {
+  const from = `${month}-01`;
+  if (!MONTH.test(month) || !isIsoDate(from)) return null;
   const [year, number] = month.split("-").map(Number) as [number, number];
-  return { month, from, to: addDays(from, daysInMonth(year, number)) };
+  const to = addDays(from, daysInMonth(year, number));
+  return isIsoDate(to) ? { month, from, to } : null;
 }
+
+// The inventory page's own refusal codes from setInventoryAction; other codes are TheHotel's.
+const OWN_ERRORS = ["nothing", "lastBeforeFirst", "tooManyNights", "totalOutOfRange"] as const;
 
 // A calendar month, not an instant: formatted at UTC midnight so no time zone can shift it.
 const monthTitle = (month: string, locale: string) =>
@@ -46,7 +50,10 @@ export default async function AdminInventoryPage({ params, searchParams }: PageP
   const roomTypes = properties.flatMap((property) => property.roomTypes.map((room) => ({ property, room })));
   const chosen = roomTypes.find(({ room }) => room.id === one(query, "roomType")) ?? roomTypes[0];
   const today = todayInHotelZone(hotel.clock.now());
-  const { month, from, to } = monthOf(one(query, "month"), today);
+  // The URL's month, else the current month in Asia/Tokyo.
+  const shown = monthNights(one(query, "month")) ?? monthNights(today.slice(0, 7));
+  if (!shown) throw new Error(`No calendar month for ${today}`);
+  const { month, from, to } = shown;
   const shift = (months: number) => {
     const [year, number] = month.split("-").map(Number) as [number, number];
     const index = year * 12 + number - 1 + months;
@@ -57,7 +64,23 @@ export default async function AdminInventoryPage({ params, searchParams }: PageP
   const days = chosen ? await getInventoryCalendar(hotel, admin, { roomTypeId: chosen.room.id, from, to }) : [];
   const saved = one(query, "saved");
   const code = one(query, "error");
-  const error = code === "nothing" ? t("nothing") : errorText(code, locale);
+  const roomName = (id: string) => {
+    const found = roomTypes.find(({ room }) => room.id === id);
+    return found ? localize(found.room.name, locale) : id;
+  };
+  const night = one(query, "night");
+  const savedFor = one(query, "savedFor").split(",").filter(Boolean);
+  const own = OWN_ERRORS.find((value) => value === code);
+  const reason =
+    code === "belowAllocated" && isIsoDate(night)
+      ? t("belowAllocated", { room: roomName(one(query, "refusedRoomType")), date: formatHotelDate(night, locale) })
+      : own
+        ? t(own)
+        : errorText(code, locale);
+  const error =
+    reason && savedFor.length > 0
+      ? `${reason} ${t("partial", { rooms: new Intl.ListFormat(locale).format(savedFor.map(roomName)) })}`
+      : reason;
   const firstNight = compareIsoDates(from, today) < 0 && compareIsoDates(today, to) < 0 ? today : from;
 
   return (

@@ -127,6 +127,9 @@
     "noShow_action": "Mark as a no-show",
     "cancel_action": "Cancel booking",
     "noActions": "Nothing can change in this state.",
+    "paymentBusy": "A payment for this booking is still being processed. Try again in a minute.",
+    "checkInFrom": "Check-in opens on {date}.",
+    "noShowFrom": "A no-show can be marked from {date}.",
     "done": {
       "checked_in": "The guest is checked in.",
       "checked_out": "The guest is checked out.",
@@ -149,7 +152,8 @@
     "reason": "Note for the record (optional)",
     "confirm": "Cancel this booking",
     "email": "The guest gets a cancellation email in {language}.",
-    "unavailable": "This booking can no longer be cancelled."
+    "unavailable": "This booking can no longer be cancelled.",
+    "changed": "The fee changed while this page was open. Check the new amounts, then confirm again."
   },
   "inventory": {
     "title": "Inventory",
@@ -177,6 +181,11 @@
     },
     "saved": "{count, plural, one {# night updated.} other {# nights updated.}}",
     "nothing": "Choose rooms for sale or a sales change.",
+    "lastBeforeFirst": "The last night is before the first night.",
+    "tooManyNights": "Choose at most 731 nights at a time.",
+    "totalOutOfRange": "Rooms for sale must be a whole number from 0 to 10,000.",
+    "belowAllocated": "Nothing was saved. {room} has more rooms held or booked on {date} than that number.",
+    "partial": "Saved for {rooms} only; the other room types were not changed.",
     "weekday": {
       "sun": "Sun",
       "mon": "Mon",

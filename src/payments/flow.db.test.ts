@@ -44,11 +44,13 @@ describeDb("mock payments under TheHotel's booking flow", (database) => {
   let night = 40;
   const ledgerDir = mkdtempSync(join(tmpdir(), "mock-flow-ledger-"));
 
-  /** A fresh instance: the force header only on this request, nothing shared but the ledger directory. */
-  const via = (force?: string): PaymentDeps => {
-    const request = new Request("http://127.0.0.1/api/hotel/bookings?locale=zh-TW", {
-      headers: force ? { "x-mock-payment": force } : {},
-    });
+  /**
+   * A fresh instance: the force header only on this request, nothing shared but the ledger directory. A null
+   * locale is the background resolver's port, which has no request.
+   */
+  const via = (force?: string, locale: string | null = "zh-TW"): PaymentDeps => {
+    const headers: Record<string, string> = force ? { "x-mock-payment": force } : {};
+    const request = locale ? new Request(`http://127.0.0.1/api/hotel/bookings?locale=${locale}`, { headers }) : null;
     const payments = createMockPayments({
       request,
       env: { MOCK_PAYMENT_CONTROLS: "1" },
@@ -162,6 +164,25 @@ describeDb("mock payments under TheHotel's booking flow", (database) => {
     expect(before).toMatchObject({ outcome: "action_required", action: result.action });
     await retryPayment(via(), { bookingId: result.booking.id, providerReturn: returnFor(result.action, "approve") });
     expect((await retryPayment(via(), { bookingId: result.booking.id })).outcome).toBe("confirmed");
+  });
+
+  it("the stored QR stays the same whether the guest's page or the background resolver checks it", async () => {
+    const holdId = await hold();
+    const result = await placeBooking(via(undefined, "ko"), {
+      holdId,
+      guest,
+      payment: { method: "wechat_pay", token: null },
+      acceptTerms: true,
+    });
+    if (result.outcome !== "action_required") throw new Error(result.outcome);
+    const stored = async () => (await getBooking(deps, result.booking.id)).payment.attempts[0]?.action;
+    clock.advance({ minutes: 3 });
+    await resolvePendingPayments(via(undefined, null), { bookingId: result.booking.id });
+    expect(await stored()).toEqual(result.action);
+    const checked = await retryPayment(via(undefined, "ja"), { bookingId: result.booking.id });
+    expect(checked).toMatchObject({ outcome: "action_required", action: result.action });
+    await resolvePendingPayments(via(undefined, null), { bookingId: result.booking.id });
+    expect(await stored()).toEqual(result.action);
   });
 
   it("Cancel on the provider page is a decline the guest can follow with another method", async () => {

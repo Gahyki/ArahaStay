@@ -32,6 +32,9 @@ export async function readMailbox(dir = e2eMailDir): Promise<SentEmail[]> {
   );
 }
 
+// E2E_MAIL_DIR outlives runs and seeded bookings keep their ids, so emails sent before this run never match.
+const RUN_STARTED = new Date();
+
 /** Waits for the email after() sends once the response is out; fails if none arrives in time. */
 export async function waitForEmail(
   match: { bookingId?: string; reference?: string; kind: SentEmail["kind"] },
@@ -44,6 +47,7 @@ export async function waitForEmail(
         found = (await readMailbox()).find(
           (email) =>
             email.kind === match.kind &&
+            Date.parse(email.sentAt) >= RUN_STARTED.getTime() &&
             (match.bookingId === undefined || email.bookingId === match.bookingId) &&
             (match.reference === undefined || email.reference === match.reference),
         );

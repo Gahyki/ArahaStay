@@ -65,8 +65,8 @@ describe("provider page links", () => {
   const params = (path: string) => Object.fromEntries(new URL(path, "http://x.invalid").searchParams);
 
   it("round-trips the session and refuses any altered field", () => {
-    const path = mockPagePath("ja", session);
-    expect(path.startsWith("/ja/mock-pay/kakao_pay?")).toBe(true);
+    const path = mockPagePath(session);
+    expect(path.startsWith("/mock-pay/kakao_pay?")).toBe(true);
     const good = params(path);
     expect(readMockSession("kakao_pay", good)).toEqual(session);
     expect(readMockSession("alipay", good)).toBeNull();

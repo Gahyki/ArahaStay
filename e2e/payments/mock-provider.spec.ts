@@ -51,8 +51,11 @@ for (const [locale, method, room] of CASES) {
     page,
     request,
     isMobile,
+    baseURL,
   }, testInfo) => {
     const errors = await watchForErrors(page);
+    // Provider links carry no locale; the guest's language cookie, set by the booking page they came from, picks it.
+    await page.context().addCookies([{ name: "NEXT_LOCALE", value: locale, url: baseURL ?? "" }]);
     const t = mockStrings[locale];
     const force = method === "card" ? ("action" as const) : undefined;
     const { holdId } = await holdRoom(request, { ...room, stay: openStay("payments", 0, testInfo) });
@@ -61,6 +64,7 @@ for (const [locale, method, room] of CASES) {
     const bookingId = first.booking.id;
 
     await page.goto(actionLink(first));
+    await expect(page).toHaveURL(new RegExp(`/${locale}/mock-pay/${method}\\?`));
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.title[method]);
     await expect(page.getByText(t.testMode)).toBeVisible();

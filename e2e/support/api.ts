@@ -3,7 +3,7 @@ import type { PlaceBookingResult, PublicBookingView } from "@gahyki/thehotel/boo
 import type { GuestInput } from "@gahyki/thehotel/client";
 import type { PaymentMethod } from "@gahyki/thehotel/payments";
 import { type APIRequestContext, expect } from "@playwright/test";
-import { forceHeaders, type MockOutcome } from "./force";
+import { type ForcedOutcome, forceHeaders } from "./force";
 
 // Sets up holds and bookings through the site's JSON API (TheHotel's contract), as the booking pages do.
 
@@ -87,7 +87,7 @@ export async function holdRoom(
 
 export async function placeBooking(
   request: APIRequestContext,
-  input: { holdId: string; locale: Locale; method: PaymentMethod; force?: MockOutcome },
+  input: { holdId: string; locale: Locale; method: PaymentMethod; force?: ForcedOutcome },
 ): Promise<BookingResult> {
   return data<BookingResult>(
     await request.post(`/api/hotel/bookings?locale=${input.locale}`, {
@@ -110,7 +110,7 @@ export async function payAgain(
     locale: Locale;
     payment?: { method: PaymentMethod };
     providerReturn?: Record<string, string>;
-    force?: MockOutcome;
+    force?: ForcedOutcome;
   },
 ): Promise<BookingResult> {
   const { bookingId, locale, force, ...body } = input;

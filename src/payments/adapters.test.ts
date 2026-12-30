@@ -107,7 +107,7 @@ describe("default outcomes (no force switch)", () => {
   });
 
   it.each(WALLETS)(
-    "%s sends the guest to the stand-in provider page on this site, in the call's language",
+    "%s sends the guest to the stand-in provider page on this site, with no locale whatever the call's",
     async (method) => {
       const result = await port({ locale: "zh-TW" }).authorize(authorize(method));
       expect(result.outcome).toBe("action_required");
@@ -118,7 +118,7 @@ describe("default outcomes (no force switch)", () => {
       const url = new URL(link, "http://site.invalid");
       expect(link.startsWith("/")).toBe(true);
       expect(link.startsWith("//")).toBe(false);
-      expect(url.pathname).toBe(`/zh-TW/mock-pay/${method}`);
+      expect(url.pathname).toBe(`/mock-pay/${method}`);
       expect(readMockSession(method, Object.fromEntries(url.searchParams))).toEqual({
         method,
         session: result.providerReference,
@@ -137,14 +137,15 @@ describe("default outcomes (no force switch)", () => {
     });
     expect(answers.wechat_pay).toMatchObject({ providerResponse: { trade_type: "NATIVE", total_fee: AMOUNT } });
     expect(answers.wechat_pay).toMatchObject({
-      providerResponse: { code_url: expect.stringMatching(/^\/ja\/mock-pay\/wechat_pay\?/) },
+      providerResponse: { code_url: expect.stringMatching(/^\/mock-pay\/wechat_pay\?/) },
     });
     expect(answers.kakao_pay).toMatchObject({ providerResponse: { tid: reference(answers.kakao_pay ?? null) } });
   });
 
-  it("without a page locale the link is locale-less, so the site picks the guest's language", async () => {
-    const payments = createMockPayments({ request: null, env: {}, sleep: async () => {} });
-    const result = await payments.authorize(authorize("alipay"));
+  it("the background port (no request) answers what the guest's request answered", async () => {
+    const background = createMockPayments({ request: null, env: {}, sleep: async () => {}, now: () => NOW });
+    const result = await background.authorize(authorize("alipay"));
+    expect(result).toEqual(await port({ locale: "ko" }).authorize(authorize("alipay")));
     expect(result.outcome === "action_required" && result.action).toMatchObject({
       type: "redirect",
       url: expect.stringMatching(/^\/mock-pay\/alipay\?/),
@@ -177,11 +178,12 @@ describe("the same idempotency key", () => {
     expect(await port({ force: "success" }).authorize(authorize(method))).toEqual(first);
   });
 
-  it("retrieve gives the open action TheHotel already stored, so the stored action never changes", async () => {
+  it("retrieve from any caller gives the open action TheHotel already stored, so it never changes", async () => {
+    const background = createMockPayments({ request: null, env: {}, sleep: async () => {}, now: () => NOW });
     for (const method of WALLETS) {
-      const opened = await port().authorize(authorize(method));
-      const again = await port().retrieve(retrieve(method, reference(opened)));
-      expect(again).toEqual(opened);
+      const opened = await port({ locale: "ko" }).authorize(authorize(method));
+      expect(await port({ locale: "zh-CN" }).retrieve(retrieve(method, reference(opened)))).toEqual(opened);
+      expect(await background.retrieve(retrieve(method, reference(opened)))).toEqual(opened);
     }
   });
 });
@@ -252,7 +254,7 @@ describe("forced outcomes", () => {
     const result = await port({ force: "action", locale: "ko" }).authorize(authorize("card"));
     expect(result).toMatchObject({ outcome: "action_required", action: { type: "redirect" } });
     expect(result.outcome === "action_required" && result.action.type === "redirect" && result.action.url).toMatch(
-      /^\/ko\/mock-pay\/card\?/,
+      /^\/mock-pay\/card\?/,
     );
     expect(result.outcome === "action_required" && result.providerResponse).toMatchObject({
       status: "requires_action",

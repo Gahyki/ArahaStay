@@ -127,6 +127,9 @@
     "noShow_action": "노쇼로 처리",
     "cancel_action": "예약 취소",
     "noActions": "현재 상태에서는 변경할 수 없습니다.",
+    "paymentBusy": "이 예약의 결제가 아직 처리 중입니다. 1분 후에 다시 시도해 주십시오.",
+    "checkInFrom": "{date}부터 체크인할 수 있습니다.",
+    "noShowFrom": "{date}부터 노쇼로 처리할 수 있습니다.",
     "done": {
       "checked_in": "체크인했습니다.",
       "checked_out": "체크아웃했습니다.",
@@ -149,7 +152,8 @@
     "reason": "기록용 메모(선택)",
     "confirm": "이 예약 취소",
     "email": "고객에게 {language} 취소 안내 메일이 발송됩니다.",
-    "unavailable": "이 예약은 더 이상 취소할 수 없습니다."
+    "unavailable": "이 예약은 더 이상 취소할 수 없습니다.",
+    "changed": "이 페이지를 연 사이에 취소 수수료가 바뀌었습니다. 새 금액을 확인한 뒤 다시 확정해 주십시오."
   },
   "inventory": {
     "title": "객실 재고",
@@ -177,6 +181,11 @@
     },
     "saved": "{count, plural, other {#박을 업데이트했습니다.}}",
     "nothing": "판매 객실 수나 판매 변경을 선택해 주십시오.",
+    "lastBeforeFirst": "마지막 숙박일이 첫 숙박일보다 앞섭니다.",
+    "tooManyNights": "한 번에 최대 731박까지 변경할 수 있습니다.",
+    "totalOutOfRange": "판매 객실 수는 0부터 10,000까지의 정수로 입력해 주십시오.",
+    "belowAllocated": "저장하지 않았습니다. {date}에 {room}의 예약 및 임시 확보 객실이 입력한 수보다 많습니다.",
+    "partial": "{rooms}에만 저장했습니다. 다른 객실 유형은 변경하지 않았습니다.",
     "weekday": {
       "sun": "일",
       "mon": "월",

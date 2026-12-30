@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -64,6 +64,24 @@ describe("the file transport", () => {
       reference: "AB12CD34",
       bookingId: "b-1",
     });
+  });
+
+  it("keeps the mailbox private: a new directory only this user can enter, files only this user can read", async () => {
+    const mailbox = join(dir, "mailbox");
+    await fileTransport(mailbox, "x").send(email);
+    expect(statSync(mailbox).mode & 0o777).toBe(0o700);
+    for (const file of readdirSync(mailbox)) expect(statSync(join(mailbox, file)).mode & 0o777).toBe(0o600);
+  });
+
+  it("refuses a mail directory it does not own, or a link to one", async () => {
+    const elsewhere = join(dir, "elsewhere");
+    mkdirSync(elsewhere);
+    symlinkSync(elsewhere, join(dir, "link"));
+    await expect(fileTransport(join(dir, "link"), "x").send(email)).rejects.toThrow(/MAIL_DIR/);
+    expect(readdirSync(elsewhere)).toEqual([]);
+    vi.spyOn(process, "getuid").mockReturnValue((process.getuid?.() ?? 0) + 1);
+    await expect(fileTransport(elsewhere, "x").send(email)).rejects.toThrow(/MAIL_DIR/);
+    expect(readdirSync(elsewhere)).toEqual([]);
   });
 
   it("never overwrites an earlier email", async () => {

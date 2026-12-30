@@ -127,6 +127,9 @@
     "noShow_action": "记为未到店",
     "cancel_action": "取消预订",
     "noActions": "当前状态下无法更改。",
+    "paymentBusy": "这笔预订的付款仍在处理中，请一分钟后再试。",
+    "checkInFrom": "{date}起可办理入住。",
+    "noShowFrom": "{date}起可记为未到店。",
     "done": {
       "checked_in": "已办理入住。",
       "checked_out": "已办理退房。",
@@ -149,7 +152,8 @@
     "reason": "备注（选填）",
     "confirm": "取消这笔预订",
     "email": "客人会收到{language}的取消通知邮件。",
-    "unavailable": "这笔预订已无法取消。"
+    "unavailable": "这笔预订已无法取消。",
+    "changed": "此页面打开期间，取消费用发生了变化。请核对新的金额后再次确认。"
   },
   "inventory": {
     "title": "房态",
@@ -177,6 +181,11 @@
     },
     "saved": "{count, plural, other {已更新#晚。}}",
     "nothing": "请填写在售房间数或选择销售变更。",
+    "lastBeforeFirst": "最后一晚早于第一晚。",
+    "tooManyNights": "一次最多可修改 731 晚。",
+    "totalOutOfRange": "在售房间数须为 0 到 10,000 之间的整数。",
+    "belowAllocated": "未保存任何更改：{date}，{room}已订和保留中的房间多于所填数量。",
+    "partial": "仅保存了{rooms}，其他房型未作更改。",
     "weekday": {
       "sun": "日",
       "mon": "一",

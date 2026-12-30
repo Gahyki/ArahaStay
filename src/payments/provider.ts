@@ -12,12 +12,10 @@ import type {
 import { paymentIdempotencyKey } from "@gahyki/thehotel/payments";
 import type { ForcedOutcome } from "./force";
 import type { Ledger } from "./ledger";
-import { type MockLocale, mockPagePath } from "./mock-provider/links";
+import { mockPagePath } from "./mock-provider/links";
 
 /** One request's view of the mock provider. */
 export interface MockContext {
-  /** The page locale of the call (?locale= on the API request), for the stand-in provider page; null: let the site pick. */
-  locale: MockLocale | null;
   /** The force switch on this request; always null unless MOCK_PAYMENT_CONTROLS=1. */
   force: ForcedOutcome | null;
   /** Forced outcomes by idempotency key; null unless MOCK_PAYMENT_CONTROLS=1. */
@@ -90,21 +88,16 @@ export function bookingIdOf(key: string): string | null {
 }
 
 /**
- * The guest's way to the stand-in provider page: the same for the authorize and every later retrieve of the key,
- * so TheHotel keeps the action it stored. Null when the key names no booking.
+ * The guest's way to the stand-in provider page. It depends only on the key and the payment, never on who asks
+ * (the guest's request or the background resolver), so TheHotel keeps the action it stored. Null when the key
+ * names no booking.
  */
 export function pageAction(
-  ctx: MockContext,
   type: PaymentAction["type"],
   input: { method: PaymentMethod; session: string; amountYen: number; key: string },
 ): PaymentAction | null {
   const bookingId = bookingIdOf(input.key);
   if (!bookingId) return null;
-  const path = mockPagePath(ctx.locale, {
-    method: input.method,
-    session: input.session,
-    amountYen: input.amountYen,
-    bookingId,
-  });
+  const path = mockPagePath({ method: input.method, session: input.session, amountYen: input.amountYen, bookingId });
   return type === "redirect" ? { type, url: path } : { type, data: path };
 }

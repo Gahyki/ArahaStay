@@ -66,7 +66,7 @@ export function walletAnswer(
       shapes.closed(session),
     );
   }
-  const action = pageAction(ctx, shapes.actionType, { method, session, amountYen, key: input.key });
+  const action = pageAction(shapes.actionType, { method, session, amountYen, key: input.key });
   if (!action) return null;
   const link = action.type === "redirect" ? action.url : action.data;
   return actionRequired(action, session, shapes.opened(session, amountYen, link, ctx.now()));

@@ -2,13 +2,20 @@
 
 import { type IsoDate, isHotelError } from "@gahyki/thehotel";
 import {
+  getInventoryCalendar,
   listPropertiesForAdmin,
   type SetInventoryInput,
   setInventory,
   type VerifiedAdmin,
 } from "@gahyki/thehotel/admin";
-import { cancelBooking, checkInBooking, checkOutBooking, markNoShow } from "@gahyki/thehotel/booking";
-import { addDays, isIsoDate, nightsBetween } from "@gahyki/thehotel/dates";
+import {
+  cancelBooking,
+  checkInBooking,
+  checkOutBooking,
+  markNoShow,
+  previewCancellation,
+} from "@gahyki/thehotel/booking";
+import { addDays, compareIsoDates, isIsoDate, nightsBetween } from "@gahyki/thehotel/dates";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { hasLocale } from "next-intl";
@@ -17,16 +24,21 @@ import { requireAdminOrNotFound } from "@/lib/admin-access/require";
 import { paymentsFor } from "@/payments";
 import { hotel } from "@/server/hotel";
 import { settleBooking } from "@/server/jobs";
+import { isUuid } from "./params";
 
 // Every action runs the admin guard first, then TheHotel's service, then settles the booking after the response
-// (payments, then the email the change queued). Results and refusals come back as query parameters.
+// (payments, then the email the change queued). Results and refusals come back as query parameters: a HotelError
+// code, or an admin code of its own (params.ts) where TheHotel's guest-facing text would mislead staff.
+
+// TheHotel's limits: setInventory takes up to 731 nights and 10,000 rooms a night; its calendar reads 366 nights.
+const MAX_SET_NIGHTS = 731;
+const MAX_ROOMS = 10_000;
+const CALENDAR_NIGHTS = 366;
 
 const text = (form: FormData, name: string) => {
   const value = form.get(name);
   return typeof value === "string" ? value.trim() : "";
 };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function target(form: FormData): { locale: string; bookingId: string } {
   const locale = text(form, "locale");
@@ -45,40 +57,67 @@ async function attempt(run: () => Promise<unknown>): Promise<string | null> {
   }
 }
 
-type StaffMove = (deps: typeof hotel, admin: VerifiedAdmin, bookingId: string) => Promise<unknown>;
+type StaffMove = (admin: VerifiedAdmin, bookingId: string) => Promise<unknown>;
 
 async function move(form: FormData, run: StaffMove, done: string): Promise<never> {
   const admin = await requireAdminOrNotFound();
   const { locale, bookingId } = target(form);
   const page = `/${locale}/admin/bookings/${bookingId}`;
-  if (!UUID.test(bookingId)) redirect(`/${locale}/admin`);
-  const error = await attempt(() => run(hotel, admin, bookingId));
+  if (!isUuid(bookingId)) redirect(`/${locale}/admin`);
+  const error = await attempt(() => run(admin, bookingId));
   if (!error) after(() => settleBooking(bookingId));
-  redirect(error ? `${page}?error=${error}` : `${page}?done=${done}`);
+  // TheHotel's PAYMENT_IN_PROGRESS text speaks to the guest who is paying.
+  const code = error === "PAYMENT_IN_PROGRESS" ? "paymentBusy" : error;
+  redirect(code ? `${page}?error=${code}` : `${page}?done=${done}`);
 }
 
 export async function checkInAction(form: FormData) {
-  await move(form, checkInBooking, "checked_in");
+  await move(form, (admin, bookingId) => checkInBooking(hotel, admin, bookingId), "checked_in");
 }
 
 export async function checkOutAction(form: FormData) {
-  await move(form, checkOutBooking, "checked_out");
+  await move(form, (admin, bookingId) => checkOutBooking(hotel, admin, bookingId), "checked_out");
 }
 
 export async function noShowAction(form: FormData) {
-  await move(form, markNoShow, "no_show");
+  await move(form, (admin, bookingId) => markNoShow(hotel, admin, bookingId), "no_show");
 }
 
+/** Cancels only at the fee and refund staff confirmed; when a policy window has passed since, they look again. */
 export async function cancelBookingAction(form: FormData) {
   await move(
     form,
-    (deps, admin, bookingId) =>
-      cancelBooking(
-        { ...deps, payments: paymentsFor(null) },
+    async (admin, bookingId) => {
+      const now = await previewCancellation(hotel, bookingId);
+      if (String(now.feeYen) !== text(form, "feeYen") || String(now.refundYen) !== text(form, "refundYen")) {
+        redirect(`/${target(form).locale}/admin/bookings/${bookingId}/cancel?changed=1`);
+      }
+      await cancelBooking(
+        { ...hotel, payments: paymentsFor(null) },
         { bookingId, admin, reason: text(form, "reason") || null },
-      ),
+      );
+    },
     "cancelled",
   );
+}
+
+/** The first night a room type has more rooms held or booked than `total`, read before anything is written. */
+async function firstShortNight(
+  admin: VerifiedAdmin,
+  roomTypeIds: string[],
+  range: { from: IsoDate; to: IsoDate },
+  total: number,
+): Promise<{ roomTypeId: string; date: IsoDate } | null> {
+  for (const roomTypeId of roomTypeIds) {
+    for (let from = range.from; compareIsoDates(from, range.to) < 0; from = addDays(from, CALENDAR_NIGHTS)) {
+      const end = addDays(from, CALENDAR_NIGHTS);
+      const to = compareIsoDates(end, range.to) < 0 ? end : range.to;
+      const days = await getInventoryCalendar(hotel, admin, { roomTypeId, from, to });
+      const short = days.find((day) => day.heldRooms + day.bookedRooms > total);
+      if (short) return { roomTypeId, date: short.date };
+    }
+  }
+  return null;
 }
 
 export async function setInventoryAction(form: FormData) {
@@ -94,13 +133,17 @@ export async function setInventoryAction(form: FormData) {
   const page = (result: Record<string, string>) =>
     `/${locale}/admin/inventory?${new URLSearchParams([...back, ...Object.entries(result)])}`;
 
-  if (!isIsoDate(from) || !isIsoDate(last) || last < from) redirect(page({ error: "DATE_INVALID" }));
-  if (total !== "" && !/^\d{1,5}$/.test(total)) redirect(page({ error: "VALIDATION_FAILED" }));
+  if (!isIsoDate(from) || !isIsoDate(last)) redirect(page({ error: "DATE_INVALID" }));
+  if (compareIsoDates(last, from) < 0) redirect(page({ error: "lastBeforeFirst" }));
+  const to = addDays(last, 1);
+  if (nightsBetween(from, to) > MAX_SET_NIGHTS) redirect(page({ error: "tooManyNights" }));
+  if (total !== "" && !(/^\d{1,5}$/.test(total) && Number(total) <= MAX_ROOMS)) {
+    redirect(page({ error: "totalOutOfRange" }));
+  }
   if (total === "" && sales !== "stop" && sales !== "open") redirect(page({ error: "nothing" }));
 
-  const to = addDays(last as IsoDate, 1);
   const change: Omit<SetInventoryInput, "roomTypeId"> = {
-    from: from as IsoDate,
+    from,
     to,
     ...(total === "" ? {} : { total: Number(total) }),
     ...(sales === "stop" ? { stopSell: true } : sales === "open" ? { stopSell: false } : {}),
@@ -108,8 +151,17 @@ export async function setInventoryAction(form: FormData) {
   const property = (await listPropertiesForAdmin(hotel, admin)).find((row) => row.id === propertyId);
   const roomTypeIds =
     text(form, "every") === "1" && property ? property.roomTypes.map((room) => room.id) : [roomTypeId];
+  // Each setInventory call is its own transaction, so a refusal is looked for before the first write.
+  const short = change.total === undefined ? null : await firstShortNight(admin, roomTypeIds, change, change.total);
+  if (short) redirect(page({ error: "belowAllocated", refusedRoomType: short.roomTypeId, night: short.date }));
+  // A hold placed after that look can still refuse a later room type; staff then see which ones were saved.
+  const saved: string[] = [];
   const error = await attempt(async () => {
-    for (const id of roomTypeIds) await setInventory(hotel, admin, { roomTypeId: id, ...change });
+    for (const id of roomTypeIds) {
+      await setInventory(hotel, admin, { roomTypeId: id, ...change });
+      saved.push(id);
+    }
   });
-  redirect(page(error ? { error } : { saved: String(nightsBetween(from as IsoDate, to)) }));
+  if (!error) redirect(page({ saved: String(nightsBetween(from, to)) }));
+  redirect(page(saved.length > 0 ? { error, savedFor: saved.join(",") } : { error }));
 }

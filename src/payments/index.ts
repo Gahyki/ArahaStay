@@ -1,12 +1,11 @@
 import type { PaymentPort } from "@gahyki/thehotel/payments";
 import { controlsEnabled, forceFor } from "./force";
 import { fileLedger } from "./ledger";
-import { isMockLocale } from "./mock-provider/links";
 import type { MockContext } from "./provider";
 import { createRouter } from "./router";
 
 // Mock card, Alipay, WeChat Pay and Kakao Pay adapters for TheHotel's PaymentPort; no real provider is called.
-// This folder imports only @gahyki/thehotel/payments, React and Next (never "@/"), so it can become its own library.
+// Imports only @gahyki/thehotel/payments, React and Node built-ins (never "@/"), so the folder can become a library.
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -29,9 +28,7 @@ export function createMockPayments(options: MockPaymentsOptions): PaymentPort {
   const wait = options.sleep ?? sleep;
   const now = options.now ?? (() => new Date());
   const { min, max } = MOCK_LATENCY_MS;
-  const locale = options.request ? new URL(options.request.url).searchParams.get("locale") : null;
   const ctx: MockContext = {
-    locale: isMockLocale(locale) ? locale : null,
     force: forceFor(options.request, options.env),
     ledger: controlsEnabled(options.env) ? fileLedger(options.ledgerDir) : null,
     latency: () => wait(min + Math.floor(Math.random() * (max - min + 1))),

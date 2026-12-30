@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, rename, writeFile } from "node:fs/promises";
+import { lstat, mkdir, rename, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { MailTransport, OutgoingEmail } from "@gahyki/thehotel/outbox";
@@ -12,21 +12,32 @@ const DEFAULT_FROM = "Araha Stay <bookings@example.com>";
 
 const metaOf = (email: OutgoingEmail): Partial<BookingEmailMeta> => (email as { meta?: BookingEmailMeta }).meta ?? {};
 
+/** Emails hold guests' names and stays: a new directory only this user can enter, never one someone else made. */
+async function privateDirectory(dir: string): Promise<void> {
+  await mkdir(dir, { recursive: true, mode: 0o700 });
+  const stats = await lstat(dir);
+  const uid = process.getuid?.();
+  if (!stats.isDirectory() || (uid !== undefined && stats.uid !== uid)) {
+    throw new Error("MAIL_DIR must be a directory this user owns");
+  }
+}
+
 /** A local mailbox: each email as .txt, .html and .json; the .json is written last, so a reader never sees half. */
 export function fileTransport(dir: string, from: string): MailTransport {
+  const mode = 0o600;
   return {
     async send(email) {
       const meta = metaOf(email);
-      await mkdir(dir, { recursive: true });
+      await privateDirectory(dir);
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
       const base = join(
         dir,
         `${stamp}-${meta.reference ?? "message"}-${meta.kind ?? "email"}-${randomUUID().slice(0, 8)}`,
       );
-      await writeFile(`${base}.txt`, email.text);
-      if (email.html) await writeFile(`${base}.html`, email.html);
+      await writeFile(`${base}.txt`, email.text, { mode });
+      if (email.html) await writeFile(`${base}.html`, email.html, { mode });
       const record = { from, to: email.to, subject: email.subject, ...meta, sentAt: new Date().toISOString() };
-      await writeFile(`${base}.json.tmp`, JSON.stringify(record, null, 2));
+      await writeFile(`${base}.json.tmp`, JSON.stringify(record, null, 2), { mode });
       await rename(`${base}.json.tmp`, `${base}.json`);
     },
   };

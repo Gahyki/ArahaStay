@@ -1,4 +1,6 @@
+import { formatHotelDate } from "@gahyki/thehotel/client";
 import { type APIRequestContext, expect, test } from "@playwright/test";
+import { holdRoom } from "../support/api";
 import { watchForErrors } from "../support/errors";
 import { openStay, SLUGS } from "../support/plan";
 import { adminBaseURL } from "../support/servers";
@@ -56,4 +58,74 @@ test("refuses a range with nothing to change", async ({ page }) => {
   await page.goto("/en/admin/inventory");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.locator("main").getByRole("alert")).toHaveText("Choose rooms for sale or a sales change.");
+});
+
+test("lowering every room type is refused before any is written when one night has rooms in use", async ({
+  page,
+  request,
+}, testInfo) => {
+  const stay = openStay("admin", 3, testInfo);
+  const properties = await request.get("/api/hotel/admin/properties");
+  const { data } = (await properties.json()) as {
+    data: Array<{ slug: string; roomTypes: Array<{ id: string; name: { en: string } }> }>;
+  };
+  const rooms = data.find((property) => property.slug === SLUGS.arahaBeach)?.roomTypes ?? [];
+  const totals = async () =>
+    Promise.all(
+      rooms.map(async (room) => {
+        const query = new URLSearchParams({ roomTypeId: room.id, from: stay.checkIn, to: stay.checkOut });
+        const response = await request.get(`/api/hotel/admin/inventory?${query}`);
+        return ((await response.json()) as { data: Array<{ total: number }> }).data[0]?.total;
+      }),
+    );
+  const before = await totals();
+  // The last room type, top tier first, gets a guest's hold; the ones before it would be written first.
+  const last = rooms.at(-1);
+  await holdRoom(request, { slug: SLUGS.arahaBeach, stay, offer: rooms.length - 1 });
+
+  await page.goto(
+    `/en/admin/inventory?${new URLSearchParams({ roomType: rooms[0]?.id ?? "", month: stay.checkIn.slice(0, 7) })}`,
+  );
+  await page.getByLabel("First night").fill(stay.checkIn);
+  await page.getByLabel("Last night").fill(stay.checkIn);
+  await page.getByLabel("Rooms for sale").fill("0");
+  await page.getByLabel("Apply to every room type at this property").check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("main").getByRole("alert")).toHaveText(
+    `Nothing was saved. ${last?.name.en} has more rooms held or booked on ${formatHotelDate(stay.checkIn, "en")} than that number.`,
+  );
+  expect(await totals()).toEqual(before);
+});
+
+test("a month outside the calendar shows the current month", async ({ page }) => {
+  await page.goto("/en/admin/inventory");
+  const current = await page.getByRole("heading", { level: 3 }).textContent();
+  for (const month of ["9999-12", "0000-01"]) {
+    const response = await page.goto(`/en/admin/inventory?month=${month}`);
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 3 })).toHaveText(current ?? "");
+  }
+});
+
+test("refusals in staff's words: a reversed range, and which room types a late refusal left saved", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/en/admin/inventory");
+  await page.getByLabel("First night").fill("2027-09-02");
+  await page.getByLabel("Last night").fill("2027-09-01");
+  await page.getByLabel("Rooms for sale").fill("1");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("main").getByRole("alert")).toHaveText("The last night is before the first night.");
+
+  const { data } = (await (await request.get("/api/hotel/admin/properties")).json()) as {
+    data: Array<{ slug: string; roomTypes: Array<{ id: string; name: { en: string } }> }>;
+  };
+  const [first, second] = data.find((property) => property.slug === SLUGS.arahaBeach)?.roomTypes ?? [];
+  const query = new URLSearchParams({ error: "INVENTORY_BELOW_ALLOCATED", savedFor: `${first?.id},${second?.id}` });
+  await page.goto(`/en/admin/inventory?${query}`);
+  await expect(page.locator("main").getByRole("alert")).toHaveText(
+    "The room count cannot be lower than the rooms already held or booked for that night. " +
+      `Saved for ${first?.name.en} and ${second?.name.en} only; the other room types were not changed.`,
+  );
 });

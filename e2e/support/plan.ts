@@ -8,15 +8,16 @@ export { SLUGS };
 
 /**
  * Each area's slice of plan.open: one-night stays with every room free at every property. A test takes stay n of
- * its area; the desktop and phone projects get different nights, so parallel runs never share rooms.
+ * its area; the desktop and phone projects get different nights, so parallel runs never share rooms. The search
+ * and booking slices hold the nights those specs already use (plan.open[0..4] and [56..63]).
  */
 export const OPEN_STAYS = {
-  booking: [0, 24],
-  stays: [24, 36],
-  search: [36, 44],
-  home: [44, 48],
-  admin: [48, 56],
-  payments: [56, 64],
+  search: [0, 8],
+  home: [8, 12],
+  admin: [12, 20],
+  payments: [20, 28],
+  stays: [28, 56],
+  booking: [56, 64],
 } as const satisfies Record<string, readonly [number, number]>;
 
 export type Area = keyof typeof OPEN_STAYS;

@@ -14,7 +14,7 @@ import { Link } from "@/i18n/navigation";
 import { requireAdminOrNotFound } from "@/lib/admin-access/require";
 import { hotel } from "@/server/hotel";
 import { cancelBookingAction } from "../../../actions";
-import { isUuid, pageLocale } from "../../../params";
+import { isUuid, one, pageLocale } from "../../../params";
 
 type Props = PageProps<"/[locale]/admin/bookings/[id]/cancel">;
 
@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("cancel_action") };
 }
 
-export default async function AdminCancelPage({ params }: Props) {
+export default async function AdminCancelPage({ params, searchParams }: Props) {
   await requireAdminOrNotFound();
   const { locale: raw, id } = await params;
   const locale = pageLocale(raw);
@@ -40,6 +40,7 @@ export default async function AdminCancelPage({ params }: Props) {
   } catch (error) {
     if (!isHotelError(error) || error.code !== "BOOKING_STATE_INVALID") throw error;
   }
+  const changed = one(await searchParams, "changed") === "1";
   const back = (
     <Link href={`/admin/bookings/${id}`} className={`inline-flex min-h-11 items-center ${linkClass}`}>
       {t("cancel.back")}
@@ -48,6 +49,7 @@ export default async function AdminCancelPage({ params }: Props) {
 
   return (
     <AdminFrame section="bookings" title={t("cancel.title", { reference: booking.reference })} back={back}>
+      {changed && preview && <Notice tone="error">{t("cancel.changed")}</Notice>}
       {preview ? (
         <div className="grid gap-6 lg:grid-cols-2">
           <Section title={t("cancel.preview")}>
@@ -82,6 +84,9 @@ export default async function AdminCancelPage({ params }: Props) {
           <form action={cancelBookingAction} className="max-w-2xl space-y-4 lg:col-span-2">
             <input type="hidden" name="bookingId" value={booking.id} />
             <input type="hidden" name="locale" value={locale} />
+            {/* The amounts staff confirm; the action cancels only if cancelling then costs the same. */}
+            <input type="hidden" name="feeYen" value={preview.feeYen} />
+            <input type="hidden" name="refundYen" value={preview.refundYen} />
             <label className={labelClass}>
               {t("cancel.reason")}
               <textarea name="reason" rows={3} maxLength={1000} className={`${fieldClass} py-2`} />

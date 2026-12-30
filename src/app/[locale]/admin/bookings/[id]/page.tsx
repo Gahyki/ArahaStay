@@ -2,6 +2,7 @@ import { type BookingStatus, isHotelError } from "@gahyki/thehotel";
 import { listPropertiesForAdmin } from "@gahyki/thehotel/admin";
 import { canTransition, getBooking } from "@gahyki/thehotel/booking";
 import { detectNameScript } from "@gahyki/thehotel/client";
+import { addDays, compareIsoDates, todayInHotelZone } from "@gahyki/thehotel/dates";
 import { formatHotelDate, formatHotelDateTime, localize } from "@gahyki/thehotel/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -50,7 +51,8 @@ export default async function AdminBookingPage({ params, searchParams }: Props) 
   const room = property?.roomTypes.find((type) => type.id === booking.roomTypeId);
   const t = await getTranslations("admin");
   const done = DONE.find((value) => value === one(query, "done"));
-  const error = errorText(one(query, "error"), locale);
+  const code = one(query, "error");
+  const error = code === "paymentBusy" ? t("booking.paymentBusy") : errorText(code, locale);
   const { guest } = booking;
   // Latin names given name first; Han, kana and Hangul names family name first, as they are written.
   const latinOrder = detectNameScript(`${guest.givenName ?? ""}${guest.familyName ?? ""}`) === "latin";
@@ -59,6 +61,12 @@ export default async function AdminBookingPage({ params, searchParams }: Props) 
     .join(latinOrder ? " " : "");
   const latin = [guest.givenNameLatin, guest.familyNameLatin].filter(Boolean).join(" ");
   const can = (to: BookingStatus) => canTransition(booking.status, to);
+  // TheHotel also refuses check-in before the check-in date and a no-show until the day after it (Asia/Tokyo).
+  const sinceCheckIn = compareIsoDates(todayInHotelZone(hotel.clock.now()), booking.stay.checkIn);
+  const opensOn: Partial<Record<BookingStatus, string>> = {
+    ...(sinceCheckIn < 0 ? { checked_in: formatHotelDate(booking.stay.checkIn, locale) } : {}),
+    ...(sinceCheckIn <= 0 ? { no_show: formatHotelDate(addDays(booking.stay.checkIn, 1), locale) } : {}),
+  };
   const hidden = (
     <>
       <input type="hidden" name="bookingId" value={booking.id} />
@@ -70,6 +78,10 @@ export default async function AdminBookingPage({ params, searchParams }: Props) 
     { to: "checked_out", action: checkOutAction, label: t("booking.checkOut_action") },
     { to: "no_show", action: noShowAction, label: t("booking.noShow_action") },
   ] as const;
+  const later = [
+    ...(can("checked_in") && opensOn.checked_in ? [t("booking.checkInFrom", { date: opensOn.checked_in })] : []),
+    ...(can("no_show") && opensOn.no_show ? [t("booking.noShowFrom", { date: opensOn.no_show })] : []),
+  ];
   const events = [
     ["confirmed", booking.confirmedAt],
     ["checkedIn", booking.checkedInAt],
@@ -193,7 +205,7 @@ export default async function AdminBookingPage({ params, searchParams }: Props) 
           {moves.some(({ to }) => can(to)) || can("cancelled") ? (
             <div className="flex flex-wrap gap-3">
               {moves.map(({ to, action, label }) =>
-                can(to) ? (
+                can(to) && !opensOn[to] ? (
                   <form key={to} action={action}>
                     {hidden}
                     <Button
@@ -210,6 +222,11 @@ export default async function AdminBookingPage({ params, searchParams }: Props) 
                   {t("booking.cancel_action")}
                 </ButtonLink>
               )}
+              {later.map((line) => (
+                <p key={line} className="w-full text-sm text-ink-600">
+                  {line}
+                </p>
+              ))}
             </div>
           ) : (
             <p className="text-ink-600">{t("booking.noActions")}</p>

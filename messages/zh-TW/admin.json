@@ -127,6 +127,9 @@
     "noShow_action": "記為未到店",
     "cancel_action": "取消訂房",
     "noActions": "目前的狀態無法變更。",
+    "paymentBusy": "這筆訂房的付款仍在處理中，請一分鐘後再試。",
+    "checkInFrom": "{date}起可辦理入住。",
+    "noShowFrom": "{date}起可記為未到店。",
     "done": {
       "checked_in": "已辦理入住。",
       "checked_out": "已辦理退房。",
@@ -149,7 +152,8 @@
     "reason": "備註（選填）",
     "confirm": "取消這筆訂房",
     "email": "旅客會收到{language}的取消通知信。",
-    "unavailable": "這筆訂房已無法取消。"
+    "unavailable": "這筆訂房已無法取消。",
+    "changed": "此頁面開啟期間，取消費用有所變動。請核對新的金額後再確認一次。"
   },
   "inventory": {
     "title": "房況",
@@ -177,6 +181,11 @@
     },
     "saved": "{count, plural, other {已更新#晚。}}",
     "nothing": "請填寫開賣房間數或選擇販售變更。",
+    "lastBeforeFirst": "最後一晚早於第一晚。",
+    "tooManyNights": "一次最多可修改 731 晚。",
+    "totalOutOfRange": "開賣房間數須為 0 到 10,000 之間的整數。",
+    "belowAllocated": "未儲存任何變更：{date}，{room}已訂和保留中的房間多於所填數量。",
+    "partial": "僅儲存了{rooms}，其他房型未變更。",
     "weekday": {
       "sun": "日",
       "mon": "一",

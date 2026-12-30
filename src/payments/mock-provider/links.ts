@@ -22,15 +22,18 @@ const SAFE = /^[A-Za-z0-9_-]{1,64}$/;
 
 const linkSignature = (s: MockSession) => signature("link", s.method, s.session, String(s.amountYen), s.bookingId);
 
-/** A same-site path to the provider page; without a locale the site's proxy picks the guest's language. */
-export function mockPagePath(locale: MockLocale | null, session: MockSession): string {
+/**
+ * A same-site path to the provider page, with no locale: the site's proxy adds the guest's (the locale cookie of
+ * the last page they opened, else Accept-Language), so every caller builds the same path for the same payment.
+ */
+export function mockPagePath(session: MockSession): string {
   const query = new URLSearchParams({
     session: session.session,
     amount: String(session.amountYen),
     booking: session.bookingId,
     sig: linkSignature(session),
   });
-  return `${locale ? `/${locale}` : ""}/mock-pay/${session.method}?${query}`;
+  return `/mock-pay/${session.method}?${query}`;
 }
 
 type SearchParams = Readonly<Record<string, string | string[] | undefined>>;

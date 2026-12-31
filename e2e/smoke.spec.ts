@@ -1,3 +1,4 @@
+import { own } from "./photos/support";
 import { watchForErrors } from "./support/errors";
 import { NARROW_PHONE } from "./support/layout";
 import { messages } from "./support/messages";
@@ -78,7 +79,10 @@ test("the header and the phone bar hold the language switcher and no booking lin
   const header = page.getByRole("banner");
   const bar = page.locator('[data-bottom-bar="default"]');
   await expect(header.getByRole("link")).toHaveCount(1);
-  await expect(header.getByRole("link")).toHaveAccessibleName(messages("ja", "common").brand);
+  // The owner's logo is named by its alt text; the site's own mark by its words, the brand.
+  await expect(header.getByRole("link")).toHaveAccessibleName(
+    own?.logo?.wordmark.alt.ja ?? messages("ja", "common").brand,
+  );
   await expect(header.getByRole("button")).toHaveCount(isMobile ? 0 : 1);
   if (isMobile) {
     await expect(bar.getByRole("button")).toHaveCount(1);

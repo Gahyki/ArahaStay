@@ -20,6 +20,14 @@ export interface OwnPhoto {
   alt: LocalizedText;
 }
 
+/** A PNG with transparency, shown at its own aspect ratio (no blur: it sits on the page's plain background). */
+export interface OwnLogo {
+  src: string;
+  width: number;
+  height: number;
+  alt: LocalizedText;
+}
+
 export interface PlacePhoto {
   photo: OwnPhoto;
   caption: LocalizedText;
@@ -40,6 +48,8 @@ export interface SitePhotos {
   /** By property slug. */
   properties: Record<string, PropertyPhotos>;
   all: OwnPhoto[];
+  /** The site's logo: `full` in the footer, `wordmark` (without its small line) in the header. */
+  logo: { full: OwnLogo; wordmark: OwnLogo } | null;
 }
 
 /** manifest.json as written: photos by id, and slots that name them. */
@@ -51,9 +61,10 @@ export interface ManifestFile {
     string,
     { gallery?: string[]; rooms?: Record<string, string>; places?: { photo: string; caption: LocalizedText }[] }
   >;
+  logo?: { full: OwnLogo; wordmark: OwnLogo };
 }
 
-export const NO_SITE_PHOTOS: SitePhotos = { hero: null, properties: {}, all: [] };
+export const NO_SITE_PHOTOS: SitePhotos = { hero: null, properties: {}, all: [], logo: null };
 
 /** Checks the manifest and resolves its slots; throws on anything a page could not show. */
 export function parseSitePhotos(raw: unknown): SitePhotos {
@@ -87,12 +98,16 @@ export function parseSitePhotos(raw: unknown): SitePhotos {
       ),
     };
   }
-  const { hero } = file;
+  const { hero, logo } = file;
   if (hero !== undefined && (!isRecord(hero) || !/^(\d{1,3}% \d{1,3}%)?$/.test(hero.position ?? ""))) fail("hero");
+  if (logo !== undefined && !(isRecord(logo) && isLogo(logo.full) && isLogo(logo.wordmark))) {
+    fail(`the logo needs a full and a wordmark PNG under ${SITE_PHOTOS_URL}, each with a size and alt text`);
+  }
   return {
     hero: hero === undefined ? null : { photo: photo(hero.photo), position: hero.position || "50% 50%" },
     properties,
     all: [...photos.values()],
+    logo: logo ?? null,
   };
 }
 
@@ -133,6 +148,19 @@ function isText(value: unknown): value is LocalizedText {
 }
 
 const isSize = (value: unknown) => Number.isInteger(value) && (value as number) > 0;
+
+function isLogo(value: unknown): value is OwnLogo {
+  return (
+    isRecord(value) &&
+    typeof value.src === "string" &&
+    value.src.startsWith(SITE_PHOTOS_URL) &&
+    value.src.endsWith(".png") &&
+    !value.src.includes("..") &&
+    isSize(value.width) &&
+    isSize(value.height) &&
+    isText(value.alt)
+  );
+}
 
 function isPhoto(value: unknown): value is OwnPhoto {
   return (

@@ -30,6 +30,10 @@ const file: ManifestFile = {
     },
   },
 };
+const logo = {
+  full: { src: "/photos/site/logo-0123456789.png", width: 1200, height: 374, alt: text("Araha Stay, a resort") },
+  wordmark: { src: "/photos/site/logo-wordmark-0123456789.png", width: 1200, height: 300, alt: text("Araha Stay") },
+};
 const withPhotos = parseSitePhotos(file);
 const none = parseSitePhotos(JSON.parse(readFileSync("src/lib/site-photos/none.json", "utf8")));
 
@@ -58,6 +62,11 @@ describe("the own-photo manifest", () => {
       places: [{ photo: shot.beach, caption: text("Araha Beach", "アラハビーチ") }],
     });
     expect(withPhotos.all).toHaveLength(4);
+    expect(withPhotos.logo).toBeNull();
+    // The logo is neither a photo nor in `all`: the slots and the image checks leave it out.
+    const branded = parseSitePhotos({ ...file, logo });
+    expect(branded.logo).toEqual(logo);
+    expect(branded.all).toEqual(withPhotos.all);
   });
 
   it("reads a version 1 manifest, which keyed the Chinese texts zhCN and zhTW, as version 2", () => {
@@ -106,6 +115,10 @@ describe("the own-photo manifest", () => {
       { ...file, photos: { ...file.photos, living: { ...own("x"), src: "/photos/site/../a" } } },
     ],
     ["a caption missing a locale", { ...file, properties: { a: { places: [{ photo: "beach", caption: {} }] } } }],
+    ["a logo without its wordmark", { ...file, logo: { full: logo.full } }],
+    ["a logo that is not a PNG", { ...file, logo: { ...logo, full: { ...logo.full, src: "/photos/site/logo.jpg" } } }],
+    ["a logo outside the folder", { ...file, logo: { ...logo, wordmark: { ...logo.wordmark, src: "/logo.png" } } }],
+    ["a logo missing alt text", { ...file, logo: { ...logo, full: { ...logo.full, alt: { en: "Araha Stay" } } } }],
   ])("refuses %s", (_, broken) => {
     expect(() => parseSitePhotos(broken)).toThrow(/manifest\.json: .*run npm run photos:import again/);
   });

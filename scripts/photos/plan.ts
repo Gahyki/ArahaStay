@@ -3,7 +3,8 @@ import { t } from "../../src/seed/text.ts";
 
 // Which of the owner's photos fill which slot, and their alt text. `npm run photos:import -- <folder>` reads the
 // files named here from that folder. The gallery is the whole building; each room card shows one of its own
-// units (502 for the Royal Family Suite, 402 for the Large Family Suite, 601 for the Family Suite).
+// units (502 for the Royal Family Suite, 402 for the Large Family Suite, 601 for the Family Suite). The logo is the
+// owner's too, from the same folder.
 
 export interface PhotoPlan {
   /** By id; the id names the output file. */
@@ -15,6 +16,11 @@ export interface PhotoPlan {
     string,
     { gallery: string[]; rooms: Record<string, string>; places: { photo: string; caption: LocalizedText }[] }
   >;
+  /**
+   * The site's logo, a PNG with transparency, whole in the footer. The header shows its `wordmark`: the original
+   * from row `top` down (pixels of the original).
+   */
+  logo?: { file: string; alt: LocalizedText; wordmark: { top: number; alt: LocalizedText } };
 }
 
 export const plan: PhotoPlan = {
@@ -170,6 +176,19 @@ export const plan: PhotoPlan = {
         "카페 테이블이 놓인 야자수 해변 산책로와 탁 트인 바다",
       ),
     },
+  },
+  // araha-stay.jp's own logo (1885 × 587): a small Japanese line, the name in script and a rule in sand, navy and
+  // aqua. Its small line is a blur at the header's height, so the header shows rows 116 down: the name and the rule.
+  logo: {
+    file: "logo.png",
+    alt: t(
+      "Araha Stay, Okinawa resort condominium",
+      "沖縄リゾートコンドミニアム アラハステイ",
+      "Araha Stay 冲绳度假公寓",
+      "Araha Stay 沖繩度假公寓",
+      "Araha Stay 오키나와 리조트 콘도미니엄",
+    ),
+    wordmark: { top: 116, alt: t("Araha Stay", "アラハステイ", "Araha Stay", "Araha Stay", "아라하 스테이") },
   },
   // The sea first. Phones show about half of this wide photo: keep the islet and the shallows in it; from md up the
   // box is a little wider than the photo, so a bit more sand than sky.

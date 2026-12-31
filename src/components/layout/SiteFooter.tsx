@@ -12,7 +12,7 @@ export function SiteFooter() {
     <footer className="mt-28 border-t border-sand-200 bg-sand-100 md:mt-40">
       <Container className="flex flex-col gap-8 py-12 md:flex-row md:items-end md:justify-between md:py-16">
         <div className="max-w-md space-y-4">
-          <Logo />
+          <Logo place="footer" />
           <p className="text-sm text-ink-600">{t("tagline")}</p>
           <p className="text-xs text-ink-600">{t("pricesNote")}</p>
         </div>

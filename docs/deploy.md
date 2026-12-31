@@ -161,7 +161,7 @@ The install on Vercel fetches TheHotel from GitHub at the commit pinned in `pack
 
 ### The property's own photos
 
-They are in `public/photos/site/`, which git ignores ([README, Photos](../README.md#photos)), so they reach Vercel only in an upload from a clone that has them. Vercel CLI 69.11.1 builds its upload list from its own defaults (`.git`, `.next`, `.vercel`, `node_modules`, the `*.local` env files, the `.gitignore` file itself and a few more) and the lines of `.vercelignore` (or `.nowignore`); it never reads the rules in `.gitignore`. That was checked in the CLI's code and by running its own listing (`buildFileTree` from the `@vercel/client` it bundles, which `vercel deploy` calls; the Linux native binary carries the same code) on a clone, offline and without logging in: the list had `next-env.d.ts` (git-ignored) and every file in `public/photos/site/`, and no `.env`.
+They (and the logo) are in `public/photos/site/`, which git ignores ([README, Photos](../README.md#photos)), so they reach Vercel only in an upload from a clone that has them. Vercel CLI 69.11.1 builds its upload list from its own defaults (`.git`, `.next`, `.vercel`, `node_modules`, the `*.local` env files, the `.gitignore` file itself and a few more) and the lines of `.vercelignore` (or `.nowignore`); it never reads the rules in `.gitignore`. That was checked in the CLI's code and by running its own listing (`buildFileTree` from the `@vercel/client` it bundles, which `vercel deploy` calls; the Linux native binary carries the same code) on a clone, offline and without logging in: the list had `next-env.d.ts` (git-ignored) and every file in `public/photos/site/`, and no `.env`.
 
 ```sh
 ls public/photos/site/manifest.json   # git status never shows the folder: check it is there
@@ -169,8 +169,8 @@ npx vercel@69.11.1 deploy
 ```
 
 - Vercel builds from the uploaded files, so `next build` finds the manifest there and the pages use the photos, served from `public/` like the placeholders.
-- Keep `public/photos/site/` out of `.vercelignore` (`src/lib/site-photos/site-photos.test.ts` checks it). A deployment from Git, or a clone without the folder, gets the placeholders.
-- Like any photo on a website, the deployed ones can be downloaded by anyone; so can `manifest.json`, which holds only what the pages show (sizes, blurs, alt text, captions).
+- Keep `public/photos/site/` out of `.vercelignore` (`src/lib/site-photos/site-photos.test.ts` checks it). A deployment from Git, or a clone without the folder, gets the placeholders and the site's own mark.
+- Like any photo on a website, the deployed ones can be downloaded by anyone; so can the logo and `manifest.json`, which holds only what the pages show (sizes, blurs, alt text, captions).
 
 ## 8. Jobs: the schedule and `after()`
 

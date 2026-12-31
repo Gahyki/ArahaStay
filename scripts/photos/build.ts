@@ -5,6 +5,7 @@ import sharp from "sharp";
 import {
   MANIFEST_VERSION,
   type ManifestFile,
+  type OwnLogo,
   type OwnPhoto,
   parseSitePhotos,
   SITE_PHOTOS_URL,
@@ -16,15 +17,18 @@ const MAX_WIDTH = 2048;
 const QUALITY = 82;
 // Like the placeholders' blurs (src/lib/photos.ts): a 16 px wide JPEG.
 const BLUR_WIDTH = 16;
+// The logo: sharp on a phone at three times the footer's 256 px, and a PNG, so it keeps its transparency.
+const LOGO_WIDTH = 1200;
 
 /**
  * Rewrites `out`: one JPEG per planned photo (resized, re-encoded, metadata stripped, named by content so a
- * changed photo gets a new URL) and manifest.json. Touches `out` only once every photo and slot checks out.
+ * changed photo gets a new URL), the logo as two PNGs (whole, and its wordmark) and manifest.json. Touches `out` only once every photo and slot checks out.
  */
 export async function buildSitePhotos(options: { originals: string; out: string; plan: PhotoPlan }) {
   const { originals, out, plan } = options;
-  const missing = Object.values(plan.photos).filter(({ file }) => !existsSync(join(originals, file)));
-  if (missing.length > 0) throw new Error(`not in ${originals}: ${missing.map(({ file }) => file).join(", ")}`);
+  const named = [...Object.values(plan.photos).map(({ file }) => file), ...(plan.logo ? [plan.logo.file] : [])];
+  const missing = named.filter((file) => !existsSync(join(originals, file)));
+  if (missing.length > 0) throw new Error(`not in ${originals}: ${missing.join(", ")}`);
 
   const photos: Record<string, OwnPhoto> = {};
   const files = new Map<string, Buffer>();
@@ -46,7 +50,37 @@ export async function buildSitePhotos(options: { originals: string; out: string;
       alt,
     };
   }
-  const manifest: ManifestFile = { version: MANIFEST_VERSION, photos, hero: plan.hero, properties: plan.properties };
+  let logo: ManifestFile["logo"];
+  if (plan.logo) {
+    const input = readFileSync(join(originals, plan.logo.file));
+    const { width, height } = await sharp(input).metadata();
+    const { top } = plan.logo.wordmark;
+    if (!Number.isInteger(top) || top < 0 || top >= height) throw new Error(`logo: no row ${top} to crop at`);
+    const png = async (id: string, image: ReturnType<typeof sharp>, alt: OwnLogo["alt"]): Promise<OwnLogo> => {
+      const { data, info } = await image
+        .resize({ width: LOGO_WIDTH, withoutEnlargement: true })
+        .png({ palette: true, compressionLevel: 9, effort: 10 })
+        .toBuffer({ resolveWithObject: true });
+      const name = `${id}-${createHash("sha256").update(data).digest("hex").slice(0, 10)}.png`;
+      files.set(name, data);
+      return { src: `${SITE_PHOTOS_URL}${name}`, width: info.width, height: info.height, alt };
+    };
+    logo = {
+      full: await png("logo", sharp(input), plan.logo.alt),
+      wordmark: await png(
+        "logo-wordmark",
+        sharp(input).extract({ left: 0, top, width, height: height - top }),
+        plan.logo.wordmark.alt,
+      ),
+    };
+  }
+  const manifest: ManifestFile = {
+    version: MANIFEST_VERSION,
+    photos,
+    hero: plan.hero,
+    properties: plan.properties,
+    ...(logo ? { logo } : {}),
+  };
   parseSitePhotos(manifest);
 
   rmSync(out, { recursive: true, force: true });

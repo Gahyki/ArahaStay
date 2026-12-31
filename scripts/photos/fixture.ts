@@ -4,8 +4,9 @@ import sharp from "sharp";
 import { plan } from "./plan.ts";
 
 // node scripts/photos/fixture.ts <new or empty folder>
-// Stand-ins for the owner's originals: one flat-colored JPEG, as large as the owner's hero, for every file the plan
-// names. CI imports them (npm run photos:import) to build and test the own-photo slots without the real photos.
+// Stand-ins for the owner's originals: one flat-colored JPEG, as large as the owner's hero, for every photo the plan
+// names, and a navy PNG with a transparent top band, the logo's size, for its logo. CI imports them (npm run
+// photos:import) to build and test the own-photo slots and the logo without the real ones.
 
 const arg = process.argv[2];
 if (!arg) {
@@ -23,4 +24,12 @@ for (const [index, file] of files.entries()) {
     .jpeg()
     .toFile(join(out, file));
 }
-console.log(`${out}: ${files.length} stand-in photos`);
+if (plan.logo) {
+  const [width, height] = [1885, 587];
+  const band = { width, height: height - plan.logo.wordmark.top, channels: 4 as const, background: "#19355b" };
+  await sharp({ create: { width, height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite([{ input: { create: band }, top: plan.logo.wordmark.top, left: 0 }])
+    .png()
+    .toFile(join(out, plan.logo.file));
+}
+console.log(`${out}: ${files.length} stand-in photos${plan.logo ? " and a logo" : ""}`);

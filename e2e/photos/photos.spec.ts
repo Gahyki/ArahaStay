@@ -73,13 +73,53 @@ test.describe(own ? "with the property's own photos" : "with the placeholders on
     }
   });
 
+  test("the logo: the owner's where the build has it, else the site's own mark", async ({ page, request }) => {
+    for (const locale of ["ja", "en", "zh-TW", "ko", "zh-CN"] as const) {
+      await page.goto(`/${locale}`);
+      const header = page.locator("header").getByRole("link").first();
+      const footer = page.locator("footer");
+      await expect(header).toHaveAttribute("href", `/${locale}`);
+      if (own?.logo) {
+        // Named by its alt text in the page's language; the header's is the wordmark, the footer's the whole logo.
+        await expect(header).toHaveAccessibleName(own.logo.wordmark.alt[locale] ?? "");
+        expect(await shown(header.locator('img[data-logo="wordmark"]'))).toBe(own.logo.wordmark.src);
+        const full = footer.locator('img[data-logo="full"]');
+        await expect(full).toHaveAttribute("alt", own.logo.full.alt[locale] ?? "");
+        expect(await shown(full)).toBe(own.logo.full.src);
+        await expect(page.locator('[data-logo="mark"]')).toHaveCount(0);
+      } else {
+        await expect(header).toHaveAccessibleName("Araha Stay");
+        await expect(header.locator('[data-logo="mark"]')).toBeVisible();
+        await expect(footer.locator('[data-logo="mark"]')).toBeVisible();
+        await expect(page.locator("img[data-logo]")).toHaveCount(0);
+      }
+    }
+    if (own?.logo) {
+      // Drawn at 2.25rem from md up, so the browser fetches a few hundred pixels, never the 1200 px file.
+      const wordmark = page.locator('header img[data-logo="wordmark"]');
+      await expect(wordmark).toHaveJSProperty("complete", true);
+      const { drawn, fetched } = await wordmark.evaluate((img: HTMLImageElement) => ({
+        drawn: img.getBoundingClientRect().width,
+        fetched: Number(new URL(img.currentSrc).searchParams.get("w")),
+      }));
+      expect(fetched).toBeGreaterThanOrEqual(drawn);
+      expect(fetched).toBeLessThan(1200);
+      const file = await request.get(own.logo.full.src);
+      expect([file.status(), file.headers()["content-type"]]).toEqual([200, "image/png"]);
+    } else expect((await request.get("/photos/site/manifest.json")).status()).toBe(404);
+  });
+
   test("every photo is served as is and through the image optimizer", async ({ page, request }) => {
     const asked = await optimized(page, () => page.goto(`/en/stays/${BUILDING}`));
     const all = [...new Set([...asked, ...(own?.all.map((photo) => photo.src) ?? [])])];
     expect(asked.length).toBeGreaterThan(0);
     for (const src of all) {
       const file = await request.get(src);
-      expect([file.status(), file.headers()["content-type"]], src).toEqual([200, "image/jpeg"]);
+      // The logo stays a PNG, for its transparency.
+      expect([file.status(), file.headers()["content-type"]], src).toEqual([
+        200,
+        src.endsWith(".png") ? "image/png" : "image/jpeg",
+      ]);
       const resized = await request.get(`/_next/image?url=${encodeURIComponent(src)}&w=640&q=75`, {
         headers: { accept: "image/avif,image/webp,*/*" },
       });

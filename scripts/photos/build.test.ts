@@ -74,6 +74,46 @@ describe("photos:import", () => {
     expect(readdirSync(out)).toEqual(["old-photo.jpg"]);
   });
 
+  it("writes the logo as two PNGs that keep its transparency: whole, and its wordmark from the planned row", async () => {
+    const wordmarkAlt = t("Mark", "マーク", "标志", "標誌", "마크");
+    await sharp({ create: { width: 1600, height: 500, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .composite([
+        { input: { create: { width: 1200, height: 400, channels: 4, background: "#19355b" } }, top: 100, left: 0 },
+      ])
+      .withExif({ IFD0: { Copyright: "brand owner" } })
+      .png()
+      .toFile(join(originals, "logo.png"));
+    const logo = { file: "logo.png", alt, wordmark: { top: 100, alt: wordmarkAlt } };
+    const manifest = await buildSitePhotos({ originals, out, plan: { ...plan, logo } });
+    const read = parseSitePhotos(JSON.parse(readFileSync(join(out, "manifest.json"), "utf8")));
+    expect(read.logo).toEqual(manifest.logo);
+    expect(read.logo?.full).toMatchObject({ width: 1200, height: 375, alt });
+    expect(read.logo?.wordmark).toMatchObject({ width: 1200, height: 300, alt: wordmarkAlt });
+    for (const [id, one] of Object.entries(read.logo ?? {})) {
+      const file = join(out, one.src.replace("/photos/site/", ""));
+      const hash = createHash("sha256").update(readFileSync(file)).digest("hex");
+      expect(one.src, id).toMatch(new RegExp(`^/photos/site/logo(-wordmark)?-${hash.slice(0, 10)}\\.png$`));
+      const meta = await sharp(file).metadata();
+      expect([meta.format, meta.hasAlpha, meta.width, meta.height, meta.exif], id).toEqual([
+        "png",
+        true,
+        one.width,
+        one.height,
+        undefined,
+      ]);
+    }
+    // The wordmark starts at the planned row (its first row is the navy, not the band over it); the rest of the row
+    // stays transparent.
+    const wordmark = join(out, read.logo?.wordmark.src.replace("/photos/site/", "") ?? "");
+    const { data } = await sharp(wordmark).extract({ left: 0, top: 0, width: 1, height: 1 }).raw().toBuffer({
+      resolveWithObject: true,
+    });
+    expect(data[3]).toBe(255);
+    await expect(
+      buildSitePhotos({ originals, out, plan: { ...plan, logo: { ...logo, wordmark: { top: 500, alt } } } }),
+    ).rejects.toThrow(/row 500/);
+  });
+
   it("has a plan whose slots each name one of its photos, each photo from its own file", () => {
     const files = Object.values(ownPlan.photos).map(({ file }) => file);
     expect(new Set(files).size).toBe(files.length);

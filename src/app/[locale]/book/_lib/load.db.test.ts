@@ -1,7 +1,6 @@
 import { createHotelDeps, type HotelDeps, type IsoDate } from "@gahyki/thehotel";
 import { placeBooking, retryPayment, toPublicBookingView } from "@gahyki/thehotel/booking";
 import { freeCancellationDeadline } from "@gahyki/thehotel/cancellation";
-import { formatDateTime } from "@gahyki/thehotel/client";
 import { localToInstant } from "@gahyki/thehotel/dates";
 import { renderPolicyText } from "@gahyki/thehotel/i18n";
 import { createHold, releaseHold } from "@gahyki/thehotel/inventory";
@@ -12,6 +11,7 @@ import { beforeAll, expect, it } from "vitest";
 import { toGuestInput } from "@/components/booking/guest-form";
 import { reviewLines } from "@/components/booking/review-lines";
 import { hotelI18n, SITE_TIME_ZONE } from "@/i18n/hotel";
+import { formatZonedDateTime } from "@/lib/hotel-time";
 import { totalOf } from "@/lib/price";
 import { buildSeed } from "@/seed/build";
 import { SLUGS } from "@/seed/plan";
@@ -71,11 +71,13 @@ describeDb("the booking pages' reads", (database) => {
     // Araha Stay: free until 00:00 in Japan on the 14th day before check-in, 351 hours before the 15:00 check-in.
     const deadline = freeCancellationDeadline(hold.policy);
     expect(deadline?.getTime()).toBe(localToInstant(stay.checkIn, "15:00", SITE_TIME_ZONE).getTime() - 351 * 3_600_000);
-    expect(renderPolicyText(hold.policy, "ja", hotelI18n)).toContain(
-      formatDateTime(deadline as Date, SITE_TIME_ZONE, "ja"),
+    const ja = renderPolicyText(hold.policy, "ja", hotelI18n);
+    expect(ja).toContain(
+      `${formatZonedDateTime(deadline as Date, SITE_TIME_ZONE, "ja")}までは無料でキャンセルできます。`,
     );
-    expect(renderPolicyText(hold.policy, "ja", hotelI18n)).toContain("施設の現地時間(日本時間)");
-    expect(renderPolicyText(hold.policy, "en", hotelI18n)).toContain("(JST)");
+    expect(ja).toMatch(/\(.\) 00:00 日本時間までは無料/);
+    expect(ja).toContain("時刻はすべて日本時間(JST、Asia/Tokyo)です。");
+    expect(renderPolicyText(hold.policy, "en", hotelI18n)).toContain("(JST, Asia/Tokyo)");
   });
 
   it("shows the expired panel once the hold runs out or is given back", async () => {

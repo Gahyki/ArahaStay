@@ -148,4 +148,16 @@ describe("SearchForm", () => {
     expect(headers(render("zh-CN")).slice(0, 7)).toEqual(["一", "二", "三", "四", "五", "六", "日"]);
     expect(headers(render("ja")).slice(0, 7)).toEqual(["日", "月", "火", "水", "木", "金", "土"]);
   });
+
+  it("lets the chosen dates wrap only before the weekday, and an English date at its spaces", () => {
+    const stay = { checkIn: "2027-03-10" as IsoDate, checkOut: "2027-03-13" as IsoDate };
+    const dates = (locale: Locale) => render(locale, { defaults: { ...DEFAULT_STAY_QUERY, stay } });
+    const nowrap = (text: string) => `<span class="whitespace-nowrap">${text}</span>`;
+    expect(dates("zh-CN")).toContain(`${nowrap("2027年3月10日")}<wbr/>${nowrap("周三")}`);
+    expect(dates("zh-TW")).toContain(`${nowrap("2027年3月13日")}<wbr/>${nowrap("週六")}`);
+    expect(dates("ko")).toContain(`${nowrap("2027년 3월 10일")}<wbr/>${nowrap(" (수)")}`);
+    const en = dates("en");
+    expect(en).toContain(">Wed, Mar 10, 2027<");
+    expect(en).not.toContain("<wbr/>");
+  });
 });

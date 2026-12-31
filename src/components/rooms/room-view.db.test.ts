@@ -75,7 +75,7 @@ describeDb("room cards over the demo seed", (database) => {
     expect(standard?.refundable).toBe(true);
     const deadline = localToInstant(addDays(stay.checkIn, -14), "00:00", SITE_TIME_ZONE);
     expect(deadline.toISOString()).toBe(`${addDays(stay.checkIn, -15)}T15:00:00.000Z`);
-    expect(standard?.cancellation).toMatch(/^Free cancellation until \w{3}, \w{3} \d+, \d{4}, 12:00 AM JST$/);
+    expect(standard?.cancellation).toMatch(/^Free cancellation until \w{3}, \w{3} \d+, \d{4}, 00:00 JST$/);
     expect(standard?.cancellation).toBe(
       `Free cancellation until ${formatZonedDateTime(deadline, SITE_TIME_ZONE, "en")}`,
     );

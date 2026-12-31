@@ -25,6 +25,7 @@ import {
   weekStartOf,
   type YearMonth,
 } from "./calendar";
+import { dateLines } from "./date-lines";
 
 type Props = {
   id: string;
@@ -190,9 +191,9 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy }: Pr
               {index === 0 && <CalendarDays aria-hidden="true" className="size-4 text-lagoon-700" />}
               {t(`form.${end}`)}
             </span>
-            {/* halt: half-width brackets, so a Chinese weekday （周三） fits beside the date. */}
+            {/* halt: half-width forms of any full-width bracket, so the weekday fits beside the date. */}
             <span className="text-sm leading-snug font-semibold [font-feature-settings:'halt']">
-              {value[end] ? <DateText text={formatDate(value[end], locale)} /> : t("form.addDate")}
+              {value[end] ? <DateText date={value[end]} locale={locale} /> : t("form.addDate")}
             </span>
           </span>
         ))}
@@ -312,15 +313,15 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy }: Pr
   );
 }
 
-// "2027年2月26日（周五）" wraps before the weekday, never inside it.
-function DateText({ text }: { text: string }) {
-  const at = text.search(/\s?[（(]/);
-  if (at < 0) return text;
+// "2027年2月26日周五" wraps before the weekday, never inside the date or the weekday.
+function DateText({ date, locale }: { date: IsoDate; locale: Locale }) {
+  const [head, tail] = dateLines(date, locale);
+  if (tail === undefined) return head;
   return (
     <>
-      <span className="whitespace-nowrap">{text.slice(0, at)}</span>
+      <span className="whitespace-nowrap">{head}</span>
       <wbr />
-      <span className="whitespace-nowrap">{text.slice(at)}</span>
+      <span className="whitespace-nowrap">{tail}</span>
     </>
   );
 }

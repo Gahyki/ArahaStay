@@ -65,6 +65,19 @@ test("names a Han, kana or Hangul guest family name first, as the booking list d
   await expect(fact(/^Name in Latin letters$/)).toContainText("Yijun Lin");
 });
 
+test("labels the consumption tax as included in the price, as the building's prices include it", async ({
+  page,
+  request,
+}) => {
+  const { id } = await seeded(request, "SEED000001");
+  const fact = (label: RegExp) => page.locator("dl > div").filter({ has: page.locator("dt", { hasText: label }) });
+  await page.goto(`/en/admin/bookings/${id}`);
+  await expect(fact(/^Consumption tax included$/)).toContainText("¥");
+  await expect(fact(/^Consumption tax$/)).toHaveCount(0);
+  await page.goto(`/ja/admin/bookings/${id}`);
+  await expect(fact(/^うち消費税$/)).toContainText("￥");
+});
+
 test("promises no cancellation email for a booking that was never confirmed", async ({ page, request }, testInfo) => {
   const { holdId } = await holdRoom(request, { stay: openStay("admin", 0, testInfo) });
   const open = await placeBooking(request, { holdId, locale: "ja", method: "kakao_pay" });

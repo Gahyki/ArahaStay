@@ -6,7 +6,8 @@ import type { LocalizedText } from "@gahyki/thehotel";
 
 export const SITE_PHOTOS_DIR = "public/photos/site";
 export const SITE_PHOTOS_URL = "/photos/site/";
-// 2: alt text and captions keyed by BCP 47 tags (zh-CN, zh-TW), as TheHotel keys its texts.
+// 2: alt text and captions keyed by BCP 47 tags (zh-CN, zh-TW), as TheHotel keys its texts. Version 1 (zhCN, zhTW)
+// is still read, so a clone that imported its photos before builds without the originals.
 export const MANIFEST_VERSION = 2;
 
 const LOCALE_KEYS = ["en", "ja", "zh-CN", "zh-TW", "ko"] as const;
@@ -59,8 +60,9 @@ export function parseSitePhotos(raw: unknown): SitePhotos {
   const fail = (what: string): never => {
     throw new Error(`${SITE_PHOTOS_DIR}/manifest.json: ${what}; run npm run photos:import again`);
   };
-  if (!isRecord(raw) || raw.version !== MANIFEST_VERSION) fail(`not a version ${MANIFEST_VERSION} manifest`);
-  const file = raw as unknown as ManifestFile;
+  const input = isRecord(raw) && raw.version === 1 ? fromVersion1(raw) : raw;
+  if (!isRecord(input) || input.version !== MANIFEST_VERSION) fail(`not a version ${MANIFEST_VERSION} manifest`);
+  const file = input as unknown as ManifestFile;
   if (!isRecord(file.photos) || !isRecord(file.properties)) fail("photos or properties missing");
 
   const photos = new Map<string, OwnPhoto>();
@@ -91,6 +93,34 @@ export function parseSitePhotos(raw: unknown): SitePhotos {
     hero: hero === undefined ? null : { photo: photo(hero.photo), position: hero.position || "50% 50%" },
     properties,
     all: [...photos.values()],
+  };
+}
+
+/** A version 1 manifest as version 2: its Chinese texts under zh-CN and zh-TW instead of zhCN and zhTW. */
+function fromVersion1(raw: Record<string, unknown>): Record<string, unknown> {
+  const text = (value: unknown) => {
+    if (!isRecord(value)) return value;
+    const { zhCN, zhTW, ...rest } = value;
+    return { ...rest, "zh-CN": zhCN, "zh-TW": zhTW };
+  };
+  const each = (value: unknown, change: (entry: Record<string, unknown>) => unknown) =>
+    isRecord(value)
+      ? Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, isRecord(entry) ? change(entry) : entry]))
+      : value;
+  return {
+    ...raw,
+    version: MANIFEST_VERSION,
+    photos: each(raw.photos, (photo) => ({ ...photo, alt: text(photo.alt) })),
+    properties: each(raw.properties, (slots) =>
+      Array.isArray(slots.places)
+        ? {
+            ...slots,
+            places: slots.places.map((place: unknown) =>
+              isRecord(place) ? { ...place, caption: text(place.caption) } : place,
+            ),
+          }
+        : slots,
+    ),
   };
 }
 

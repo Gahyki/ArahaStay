@@ -60,8 +60,37 @@ describe("the own-photo manifest", () => {
     expect(withPhotos.all).toHaveLength(4);
   });
 
+  it("reads a version 1 manifest, which keyed the Chinese texts zhCN and zhTW, as version 2", () => {
+    // Simplified and Traditional texts that differ, so neither can stand in for the other.
+    const zh = (value: Record<string, string>) => ({ ...value, "zh-CN": `${value.en} 简`, "zh-TW": `${value.en} 繁` });
+    const v1 = (value: Record<string, string>) => {
+      const { "zh-CN": zhCN, "zh-TW": zhTW, ...rest } = value;
+      return { ...rest, zhCN, zhTW };
+    };
+    const caption = zh(text("Araha Beach", "アラハビーチ"));
+    const modern: ManifestFile = {
+      ...file,
+      photos: Object.fromEntries(Object.entries(shot).map(([id, photo]) => [id, { ...photo, alt: zh(photo.alt) }])),
+      properties: { "araha-stay": { ...file.properties["araha-stay"], places: [{ photo: "beach", caption }] } },
+    };
+    const legacy = {
+      ...modern,
+      version: 1,
+      photos: Object.fromEntries(
+        Object.entries(modern.photos).map(([id, photo]) => [id, { ...photo, alt: v1(photo.alt) }]),
+      ),
+      properties: {
+        "araha-stay": { ...modern.properties["araha-stay"], places: [{ photo: "beach", caption: v1(caption) }] },
+      },
+    };
+    expect(parseSitePhotos(legacy)).toEqual(parseSitePhotos(modern));
+    expect(parseSitePhotos(legacy).all[0]?.alt["zh-TW"]).toBe("The living 繁");
+    // Version 1 with only the new keys is still missing its Chinese texts.
+    expect(() => parseSitePhotos({ ...file, version: 1 })).toThrow(/alt text/);
+  });
+
   it.each([
-    ["another version", { ...file, version: 1 }],
+    ["another version", { ...file, version: 3 }],
     ["a slot naming no photo", { ...file, hero: { photo: "pool" } }],
     ["a hero position that is not two percentages", { ...file, hero: { photo: "living", position: "url(x)" } }],
     [

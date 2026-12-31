@@ -18,7 +18,7 @@ const copy = (locale: Locale) => JSON.parse(readFileSync(`messages/${locale}/ema
 
 // A name written to break out of HTML: the email must show it as text.
 const NAME = `林<b onclick="x">怡君</b> & 'Co'`;
-const POLICY = "Free cancellation until 48 hours before check-in (3:00 PM).\n50% <until> 24 hours & then 100%.";
+const POLICY = "Free cancellation until 48 hours before check-in (15:00 JST).\n50% <until> 24 hours & then 100%.";
 // The building's tax as TheHotel names it in the guest's language on the queued line.
 const TAX: Record<Locale, string> = {
   en: "Consumption tax",
@@ -208,8 +208,14 @@ describe("price lines", () => {
   });
 
   it("writes the check-in time in the building's zone, whatever the guest's language", async () => {
-    expect((await render(message("en"))).text).toContain("Mon, Feb 28, 2028, from 3:00 PM JST");
+    expect((await render(message("en"))).text).toContain("Mon, Feb 28, 2028, from 15:00 JST");
     expect((await render(message("ja"))).text).toContain("15:00 日本時間");
+    // The 24-hour clock in every language, never a day period.
+    expect((await render(message("zh-TW"))).text).toContain("15:00 日本時間");
+    expect((await render(message("ko"))).text).toContain("15:00 일본 시간");
+    for (const locale of ["en", "zh-TW", "ko"] as const) {
+      expect((await render(message(locale))).text).not.toMatch(/\b[AP]M\b|上午|下午|오전|오후/);
+    }
   });
 
   it("uses each locale's yen form, never a bare ¥ in Chinese or Korean", async () => {

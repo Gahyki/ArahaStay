@@ -1,6 +1,5 @@
 import { createHotelDeps, type HotelDeps, type IsoDate, type Stay } from "@gahyki/thehotel";
 import { freeCancellationDeadline } from "@gahyki/thehotel/cancellation";
-import { formatDateTime } from "@gahyki/thehotel/client";
 import { addDays, localToInstant } from "@gahyki/thehotel/dates";
 import { renderPolicyText } from "@gahyki/thehotel/i18n";
 import { getPropertyDetail, listProperties, searchProperties } from "@gahyki/thehotel/search";
@@ -8,6 +7,7 @@ import { createTestClock, findInventoryDrift } from "@gahyki/thehotel/testing";
 import { describeDb } from "@gahyki/thehotel/testing/vitest";
 import { beforeAll, expect, it } from "vitest";
 import { hotelI18n, SITE_TIME_ZONE } from "../i18n/hotel.ts";
+import { formatZonedDateTime } from "../lib/hotel-time.ts";
 import { SITE_SETTINGS } from "../server/settings.ts";
 import { buildSeed } from "./build.ts";
 import { SLUGS } from "./plan.ts";
@@ -135,8 +135,9 @@ describeDb("the seed", (database) => {
     const deadline = freeCancellationDeadline(plan14?.policy ?? (null as never));
     expect(deadline).toEqual(localToInstant(addDays(stay.checkIn, -14), "00:00", SITE_TIME_ZONE));
     const text = renderPolicyText(plan14?.policy ?? (null as never), "en", hotelI18n);
-    expect(text).toContain(`Free cancellation until ${formatDateTime(deadline as Date, SITE_TIME_ZONE, "en")}.`);
-    expect(text).toContain("All times are local time at the property (JST).");
+    expect(text).toContain(`Free cancellation until ${formatZonedDateTime(deadline as Date, SITE_TIME_ZONE, "en")}.`);
+    expect(text).toMatch(/^Free cancellation until \w{3}, \w{3} \d+, \d{4}, 00:00 JST\.$/m);
+    expect(text).toMatch(/All times are Japan Standard Time \(JST, Asia\/Tokyo\)\. Check-in is .*, 15:00 JST\.$/);
     expect(text).not.toMatch(/hours before check-in/);
     expect(text).toMatch(/costs 100% of the total price/);
     expect(roomOf("family-suite").ratePlan.refundable).toBe(true);

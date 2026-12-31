@@ -5,6 +5,7 @@ import { type PriceQuote, quoteStay } from "@gahyki/thehotel/pricing";
 import { describe, expect, it } from "vitest";
 import { hotelI18n } from "@/i18n/hotel";
 import type { Locale } from "@/i18n/routing";
+import { FREE_UNTIL_HOURS } from "@/seed/properties.ts";
 import { CONSUMPTION_TAX } from "@/seed/rates.ts";
 import { ratePlanSummary } from "./rate-plan-view";
 import { CHECK_IN_AT, policy, ratePlan, staysT } from "./test-data";
@@ -23,7 +24,7 @@ describe("cancellation", () => {
     expect(plan).toMatchObject({
       refundable: true,
       freeNow: true,
-      cancellation: "Free cancellation until Fri, Jan 8, 2027, 3:00 PM JST",
+      cancellation: "Free cancellation until Fri, Jan 8, 2027, 15:00 JST",
     });
   });
 
@@ -33,8 +34,31 @@ describe("cancellation", () => {
       "2027年1月8日(金) 15:00 日本時間まで無料でキャンセルできます",
     );
     expect(summary(true, now, { locale: "zh-TW", t: staysT("zh-TW") }).cancellation).toBe(
-      "截至2027年1月8日週五 下午3:00 日本時間可免費取消",
+      "截至2027年1月8日週五 15:00 日本時間可免費取消",
     );
+  });
+
+  it("writes the building's midnight deadline on the 24-hour clock in every language, as the policy text does", () => {
+    // The building's own policy: free until 00:00 on the 14th day before the 15:00 check-in.
+    const plan = ratePlan(true, 82_500, {
+      policy: { ...policy(true), rules: [{ hoursBeforeCheckIn: FREE_UNTIL_HOURS, chargeBasisPoints: 0 }] },
+    });
+    const at = (locale: Locale) =>
+      ratePlanSummary(plan, { locale, t: staysT(locale), now: new Date("2026-12-20T00:00:00Z") });
+    expect(at("en").cancellation).toBe("Free cancellation until Sun, Dec 27, 2026, 00:00 JST");
+    expect(at("zh-TW").cancellation).toContain("2026年12月27日週日 00:00 日本時間");
+    expect(at("ko").cancellation).toContain("2026년 12월 27일 (일) 00:00 일본 시간");
+    expect(at("ja").cancellation).toContain("2026年12月27日(日) 00:00 日本時間");
+    expect(at("en").policyText.split("\n")).toEqual([
+      "Free cancellation until Sun, Dec 27, 2026, 00:00 JST.",
+      "After Sun, Dec 27, 2026, 00:00 JST, cancelling or not showing up costs 100% of the total price.",
+      "All times are Japan Standard Time (JST, Asia/Tokyo). Check-in is Sun, Jan 10, 2027, 15:00 JST.",
+    ]);
+    expect(at("zh-TW").policyText).toContain("截至2026年12月27日週日 00:00 日本時間，可免費取消。");
+    expect(at("ko").policyText).toContain("2026년 12월 27일 (일) 00:00 일본 시간까지는 무료로 취소할 수 있습니다.");
+    for (const locale of ["en", "zh-TW", "ko", "zh-CN", "ja"] as const) {
+      expect(`${at(locale).cancellation}\n${at(locale).policyText}`).not.toMatch(/AM|PM|上午|下午|오전|오후| 0:00/);
+    }
   });
 
   it("is still free at the deadline itself, as TheHotel charges it", () => {

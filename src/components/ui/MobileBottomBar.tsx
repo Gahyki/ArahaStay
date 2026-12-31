@@ -18,7 +18,7 @@ export function MobileBottomBar({ children, kind = "page" }: Props) {
     <section
       aria-label={t(children ? "bottomBar" : "language.label")}
       data-bottom-bar={kind}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-sand-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-sand-200/80 bg-sand-50/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
       <div className={children ? row : `${row} justify-center`}>
         <LocaleSwitcher placement="bottom" compact={Boolean(children)} />

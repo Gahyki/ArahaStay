@@ -4,47 +4,34 @@
     "description": "Apartments for families and groups in Chatan, Okinawa, with full kitchens and free parking, a short drive from Araha Beach and American Village. Book direct for our best rate, with tax included."
   },
   "hero": {
+    "eyebrow": "Chatan · Okinawa",
     "title": "Your private Okinawa apartment",
-    "subtitle": "Room for the whole family, a full kitchen, and the beach in Chatan a few minutes away.",
+    "subtitle": "Room for the whole family, a full kitchen, and the beach a few minutes away.",
     "checkAvailability": "Check availability"
   },
   "socialProof": {
+    "title": "Guest reviews",
     "across": "Across our {count, plural, one {# building} other {# buildings}}",
     "single": "From guests who stayed at {name}",
     "quotesLabel": "What guests say",
+    "previous": "Previous review",
+    "next": "Next review",
     "allReviews": "Read all reviews"
-  },
-  "perks": {
-    "title": "Why book direct",
-    "intro": "Booking on our own site gets you a little more than a room.",
-    "bestRate": {
-      "title": "Our best rate",
-      "body": "Our lowest price for your dates, with tax included from the first screen."
-    },
-    "earlyCheckIn": {
-      "title": "Free early check-in request",
-      "body": "Ask to arrive early at no extra charge. We'll let you in as soon as the apartment is ready."
-    },
-    "lateCheckOut": {
-      "title": "Late check-out when available",
-      "body": "Take your time on the last morning, subject to availability."
-    },
-    "support": {
-      "title": "Help in your language",
-      "body": "Priority support in Chinese, Korean, Japanese and English, before and during your stay."
-    }
   },
   "stays": {
     "title": "Our buildings",
     "intro": "Each building has whole apartments with a kitchen, a washer and a dryer, and room for everyone.",
     "see": "See rooms and prices",
     "roomsTitle": "Our rooms",
-    "roomsIntro": "At {name}, each room is a whole apartment with a full kitchen, a washer and a dryer, with room for the whole group.",
+    "roomsIntro": "Each one is a whole apartment, with a full kitchen, a washer and a dryer.",
     "roomsSee": "See prices and book"
   },
   "location": {
     "title": "Live like a local",
-    "intro": "Pick up snacks at the convenience store down the street, drive five minutes to Araha Beach for the sunset, and share the trip with family and friends. Here is what's nearby.",
-    "tabsLabel": "Choose a building"
+    "intro": "Snacks from the convenience store down the street, and the sunset at Araha Beach, five minutes by car. Here is what's nearby.",
+    "tabsLabel": "Choose a building",
+    "photosLabel": "Around {name}",
+    "previousPhoto": "Previous photo",
+    "nextPhoto": "Next photo"
   }
 }

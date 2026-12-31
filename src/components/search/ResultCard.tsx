@@ -54,7 +54,7 @@ export function ResultCard({ card, href, nights, guests, first = false }: Props)
     <article
       aria-labelledby={`result-${card.slug}`}
       data-result={card.slug}
-      className="grid overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-soft md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+      className="grid overflow-hidden rounded-xl border border-sand-200 bg-white md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
     >
       <CardPhoto
         photo={card.photo}

@@ -5,7 +5,7 @@ export default function RootNotFound() {
   return (
     <html lang="ja">
       <body
-        style={{ fontFamily: "system-ui, sans-serif", padding: "3rem 1.5rem", color: "#1d2b2f", background: "#fbf8f3" }}
+        style={{ fontFamily: "system-ui, sans-serif", padding: "3rem 1.5rem", color: "#1b2425", background: "#fbf9f5" }}
       >
         <h1>{common.notFound.title}</h1>
         <p>{common.notFound.body}</p>

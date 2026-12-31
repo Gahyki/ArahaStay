@@ -1,74 +1,60 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { Container } from "@/components/ui/Container";
+import { heroSizes } from "./sizes";
 
 type Props = {
   /** position: CSS object-position, for a photo whose subject is off center. */
-  photo: { src: string; blurDataURL: string; position?: string };
+  photo: { src: string; width: number; height: number; blurDataURL: string; position?: string };
   alt: string;
-  /** Darker higher up, for the property's own photo: its bright walls drop phone text below WCAG AA otherwise. */
-  deepScrim?: boolean;
+  /** A short line over the headline: where the stay is. */
+  eyebrow?: ReactNode;
   title: ReactNode;
   subtitle?: ReactNode;
-  // The search panel (#search): the booking steps, dates, then the primary CTA.
+  // The search (#search): the booking bar with its button, then the booking steps.
+  search: ReactNode;
   steps?: ReactNode;
-  datePicker: ReactNode;
-  cta: ReactNode;
-  socialProof: ReactNode;
 };
 
-export function HeroLayout({
-  photo,
-  alt,
-  title,
-  subtitle,
-  steps,
-  datePicker,
-  cta,
-  socialProof,
-  deepScrim = false,
-}: Props) {
+// One photo, then the words and the booking bar on the sand beneath it: no text over the photo, so no scrim, and the
+// headline and the bar are always above the fold (the photo's box gives way on short screens).
+export function HeroLayout({ photo, alt, eyebrow, title, subtitle, search, steps }: Props) {
   return (
     <section aria-labelledby="hero-title">
-      <div className="relative isolate flex min-h-[36rem] items-end overflow-hidden md:min-h-[42rem]">
+      <div className="relative h-[clamp(6rem,min(36svh,calc(100svh-29.5rem)),21rem)] overflow-hidden bg-sand-100 md:mx-6 md:mt-2 md:h-[clamp(18rem,calc(100svh-24rem),36rem)] md:rounded lg:mx-10">
         <Image
           src={photo.src}
           alt={alt}
           fill
           preload
           fetchPriority="high"
-          // Phones draw the photo wider than the screen; a file that wide costs more than it shows (docs/ui.md).
-          sizes="100vw"
+          sizes={heroSizes(photo)}
           placeholder="blur"
           blurDataURL={photo.blurDataURL}
-          className="-z-10 object-cover"
+          className="object-cover"
           style={photo.position ? { objectPosition: photo.position } : undefined}
         />
-        <div
-          aria-hidden="true"
-          data-scrim={deepScrim ? "deep" : "light"}
-          className={`absolute inset-0 -z-10 bg-linear-to-t ${deepScrim ? "from-ink-900/90 via-ink-900/70 via-60% to-ink-900/40" : "from-ink-900/90 via-ink-900/55 to-ink-900/10"}`}
-        />
-        <Container className="on-dark pt-28 pb-8 text-white [text-shadow:0_1px_16px_rgb(29_43_47/0.45)] md:pb-12">
-          <h1 id="hero-title" className="max-w-3xl text-4xl leading-tight font-bold text-balance md:text-6xl">
-            {title}
-          </h1>
-          {subtitle && <p className="mt-4 max-w-2xl text-lg text-pretty text-white md:text-xl">{subtitle}</p>}
-          <div
-            id="search"
-            className="mt-8 flex scroll-mt-24 [text-shadow:none] flex-col gap-3 rounded-3xl bg-white p-3 text-ink-900 shadow-lift [--color-focus:var(--color-lagoon-900)] md:p-4"
-          >
-            {steps && <div className="px-1 pt-1">{steps}</div>}
-            <div className="flex flex-col gap-3 md:flex-row md:items-center">
-              <div className="min-w-0 flex-1">{datePicker}</div>
-              <div className="shrink-0">{cta}</div>
-            </div>
+      </div>
+      <Container className="pt-7 md:pt-12">
+        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-16">
+          <div className="min-w-0">
+            {eyebrow && <p className="eyebrow text-ink-600">{eyebrow}</p>}
+            <h1
+              id="hero-title"
+              className="mt-2.5 max-w-2xl font-display text-[1.875rem] leading-[1.15] text-balance text-ink-900 cjk:text-[1.5rem] cjk:leading-snug md:mt-3 md:text-[2.875rem] md:cjk:text-[2.125rem]"
+            >
+              {title}
+            </h1>
           </div>
-        </Container>
-      </div>
-      <div className="border-b border-sand-200 bg-white">
-        <Container className="py-6">{socialProof}</Container>
-      </div>
+          {subtitle && (
+            <p className="lede max-w-sm shrink-0 text-sm text-ink-600 md:pb-1.5 md:text-[0.9375rem]">{subtitle}</p>
+          )}
+        </div>
+        <div id="search" className="mt-6 scroll-mt-24 md:mt-10">
+          {search}
+          {steps && <div className="mt-4 flex justify-center md:justify-start md:px-6">{steps}</div>}
+        </div>
+      </Container>
     </section>
   );
 }

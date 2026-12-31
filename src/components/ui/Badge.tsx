@@ -11,7 +11,9 @@ const tones: Record<Tone, string> = {
 // coral is for truthful scarcity only ("Only 1 left"), computed from real inventory.
 export function Badge({ tone = "lagoon", children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold ${tones[tone]}`}>
+    <span
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium tracking-wide ${tones[tone]}`}
+    >
       {children}
     </span>
   );

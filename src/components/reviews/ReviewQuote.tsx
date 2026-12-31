@@ -9,7 +9,7 @@ type Props = {
   review: ReviewView;
   /** e.g. the property's name on the home page. */
   context?: string;
-  /** Only the first sentences that fit a few lines (short quotes under the hero). */
+  /** Only the first sentences that fit a few lines, set large and centered (the home page's quotes). */
   short?: boolean;
 };
 
@@ -23,29 +23,38 @@ export function ReviewQuote({ review, context, short = false }: Props) {
   const languageName = (lang: string) =>
     hasLocale(routing.locales, lang) ? t(`languages.${LANGUAGE_KEYS[lang]}`) : displayName(lang, locale, "language");
   return (
-    <figure className="flex h-full flex-col gap-3" data-review-id={review.id}>
-      <div className="flex items-center gap-2">
-        <span className="inline-flex h-7 min-w-9 items-center justify-center rounded-lg bg-lagoon-700 px-1.5 text-sm font-bold text-white tabular-nums">
+    <figure
+      className={`flex h-full flex-col gap-4 ${short ? "items-center justify-center text-center" : ""}`}
+      data-review-id={review.id}
+    >
+      <div className="flex items-center gap-3">
+        <span className="font-display text-xl leading-none text-lagoon-800 tabular-nums lining-nums">
           {review.rating}
           <span className="sr-only"> {t("outOf")}</span>
         </span>
         {review.source === "sample" && <Badge tone="sand">{t("sampleBadge")}</Badge>}
       </div>
-      {/* Short quotes end on a sentence that fits the narrowest card (three across from 768 px); the clamp only stops
-          a very long first one. */}
-      <blockquote lang={shown.lang} className={`text-ink-900 ${short ? "line-clamp-10" : ""}`}>
+      {/* Short quotes end on a sentence that fits a phone's slide; the clamp only stops a very long first one. */}
+      <blockquote
+        lang={shown.lang}
+        className={
+          short
+            ? "lede line-clamp-10 max-w-2xl font-display text-[1.375rem] leading-snug text-ink-900 cjk:font-text cjk:text-[1.0625rem] cjk:leading-loose md:text-[1.625rem] md:cjk:text-[1.1875rem]"
+            : "text-ink-900"
+        }
+      >
         <p>{short ? excerpt(shown.text) : shown.text}</p>
       </blockquote>
-      <figcaption className="mt-auto text-sm text-ink-600">
-        <span className="font-semibold text-ink-900">{review.authorDisplayName}</span>
+      <figcaption className={`text-xs tracking-wide text-ink-600 ${short ? "" : "mt-auto"}`}>
+        <span className="text-ink-900">{review.authorDisplayName}</span>
         {country && <span> · {country}</span>}
         {context && <span> · {context}</span>}
         {shown.original && (
           <details className="mt-1">
-            <summary className="inline-flex min-h-11 cursor-pointer items-center text-lagoon-800 underline-offset-2 hover:underline">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center text-lagoon-800 underline decoration-lagoon-300 underline-offset-4 hover:decoration-current">
               {t("translated", { language: languageName(shown.original.lang) })} · {t("showOriginal")}
             </summary>
-            <p lang={shown.original.lang} className="mt-1 text-ink-900">
+            <p lang={shown.original.lang} className="mt-1 text-sm tracking-normal text-ink-900">
               {shown.original.text}
             </p>
           </details>

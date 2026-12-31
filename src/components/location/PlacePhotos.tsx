@@ -10,12 +10,12 @@ export function PlacePhotos({ photos }: { photos: PlacePhotoView[] }) {
       // biome-ignore lint/a11y/noNoninteractiveTabindex: the phone strip scrolls, and browsers that do not focus scrollers themselves leave keyboards out
       tabIndex={0}
       data-place-photos
-      className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0"
+      className="scroller -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0"
     >
       {photos.map((photo) => (
         <li key={photo.src} className="w-[75%] shrink-0 snap-start only:w-full md:w-auto">
           <figure>
-            <div className="relative aspect-[3/2] overflow-hidden rounded-2xl bg-sand-100">
+            <div className="relative aspect-[3/2] overflow-hidden rounded bg-sand-100">
               <Image
                 src={photo.src}
                 alt={photo.alt}
@@ -26,7 +26,7 @@ export function PlacePhotos({ photos }: { photos: PlacePhotoView[] }) {
                 className="object-cover"
               />
             </div>
-            <figcaption className="mt-2 text-sm text-ink-600">{photo.caption}</figcaption>
+            <figcaption className="mt-3 text-xs tracking-wide text-ink-600">{photo.caption}</figcaption>
           </figure>
         </li>
       ))}

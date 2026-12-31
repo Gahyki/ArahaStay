@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { localize } from "../../src/i18n/hotel";
 import { apiDetail, apiProperties, apiReviews } from "../search/support";
 import { watchForErrors } from "../support/errors";
+import { HOME_ORDER, homeSections } from "../support/home";
 import { text } from "../support/messages";
 import { BUILDING, LOCALES, topTierName } from "../support/plan";
 import { expect, test } from "../support/test";
@@ -55,6 +56,25 @@ for (const locale of LOCALES) {
       expect(errors).toEqual([]);
     });
 
+    test("on short phones Check availability sits wholly above the bottom bar", async ({ page, isMobile }) => {
+      test.skip(!isMobile, "phones only");
+      const cta = page.getByRole("button", { name: text(locale, "home", "hero.checkAvailability"), exact: true });
+      const bar = page.locator('[data-bottom-bar="default"]');
+      for (const [width, height] of [
+        [375, 667],
+        [390, 664],
+        [360, 640],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await page.goto(`/${locale}`);
+        await expect(cta).toBeVisible();
+        const [button, top] = [await cta.boundingBox(), await bar.boundingBox()];
+        expect(button && top, `${width}×${height}`).toBeTruthy();
+        expect((button?.y ?? 0) + (button?.height ?? 0), `${width}×${height}`).toBeLessThanOrEqual(top?.y ?? 0);
+        await expectUncovered(cta);
+      }
+    });
+
     test("social proof comes from the seeded reviews and says they are samples", async ({
       page,
       request,
@@ -84,7 +104,8 @@ for (const locale of LOCALES) {
         }),
       );
 
-      const quotes = proof.locator("blockquote");
+      const slides = proof.getByRole("list", { name: text(locale, "home", "socialProof.quotesLabel") });
+      const quotes = slides.locator("blockquote");
       await expect(quotes).toHaveCount(3);
       for (const quote of await quotes.all()) {
         // A short quote is the review's first whole sentences.
@@ -92,12 +113,15 @@ for (const locale of LOCALES) {
         expect([...readable].some((review) => review?.startsWith(shown) && /[.!?。！？]$/.test(shown))).toBe(true);
         await expect(quote).toHaveAttribute("lang", locale);
       }
-      await expect(proof.getByText(text(locale, "search", "reviews.sampleBadge"), { exact: true })).toHaveCount(3);
+      await expect(slides.getByText(text(locale, "search", "reviews.sampleBadge"), { exact: true })).toHaveCount(3);
+      await expect(slides.locator("..").getByText("01 / 03")).toBeVisible();
+
       await expect(proof.getByRole("link", { name: text(locale, "home", "socialProof.allReviews") })).toHaveAttribute(
         "href",
         `/${locale}/stays/${building?.slug}#reviews`,
       );
-      // Whole at every width, three to a row from 768 px (the narrowest cards) as well as swiped on smaller screens.
+
+      // Whole at every width, one at a time.
       for (const width of isMobile ? [] : [640, 768, 1024, 1280]) {
         await page.setViewportSize({ width, height: 900 });
         for (const quote of await quotes.all()) {
@@ -183,6 +207,13 @@ test("one tile that fails to load does not mark the map as failed", async ({ pag
   await expect(map.locator(".leaflet-tile-loaded")).not.toHaveCount(0);
   await expect(map).toHaveAttribute("data-map-state", "ready");
   await expect(page.getByText(text("en", "search", "location.tilesFailed"))).toHaveCount(0);
+});
+
+test("the hero with the booking form, then the rooms, the reviews and the neighborhood; no perks", async ({ page }) => {
+  await page.goto("/en");
+  expect(await homeSections(page)).toEqual(HOME_ORDER);
+  await expect(page.locator("[data-social-proof]")).toHaveAttribute("aria-labelledby", "reviews-title");
+  await expect(page.locator("#reviews-title")).toHaveText(text("en", "home", "socialProof.title"));
 });
 
 test("the building's rooms, top tier first, each lead to its card on the building's page with the stay", async ({

@@ -36,7 +36,7 @@ export function Gallery({ photos, label }: { photos: SitePhoto[]; label: string 
         {photos.map((photo, index) => (
           <li
             key={photo.src}
-            className={`relative aspect-[4/3] w-[85%] shrink-0 snap-start overflow-hidden rounded-2xl bg-sand-100 only:w-full md:aspect-auto md:w-auto ${index === 0 ? layout.first : ""} ${index >= shown ? "md:hidden" : ""}`}
+            className={`relative aspect-[4/3] w-[85%] shrink-0 snap-start overflow-hidden rounded bg-sand-100 only:w-full md:aspect-auto md:w-auto ${index === 0 ? layout.first : ""} ${index >= shown ? "md:hidden" : ""}`}
           >
             <Image
               src={photo.src}

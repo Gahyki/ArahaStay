@@ -89,14 +89,16 @@ export default async function StayPage({ params, searchParams }: Props) {
     <BookingSelection plans={selectablePlans(rooms)} defaultPlanId={defaultPlanId(rooms)} stay={holdStayOf(query)}>
       <Container className="space-y-10 py-6 md:space-y-14 md:py-10">
         <header className="space-y-3">
-          <p className="text-sm font-semibold text-lagoon-800">
+          <p className="eyebrow text-ink-600">
             {t("header.place", {
               area: localize(detail.area.name, locale),
               region: localize(detail.region.name, locale),
             })}
           </p>
-          <h1 className="text-3xl leading-tight font-bold text-balance md:text-5xl">{name}</h1>
-          <p className="text-lg text-pretty text-ink-600">{localize(detail.tagline, locale)}</p>
+          <h1 className="font-display text-[2.25rem] leading-[1.1] text-balance text-ink-900 cjk:text-[1.75rem] cjk:leading-snug md:text-[3rem] md:cjk:text-[2.25rem]">
+            {name}
+          </h1>
+          <p className="lede max-w-xl text-[0.9375rem] text-ink-600">{localize(detail.tagline, locale)}</p>
           <div className="max-w-sm">
             <RatingBadge rating={detail.rating} />
           </div>
@@ -107,13 +109,16 @@ export default async function StayPage({ params, searchParams }: Props) {
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
           <section aria-labelledby="about-title" className="space-y-8">
             <div className="space-y-3">
-              <h2 id="about-title" className="text-2xl font-bold">
+              <h2
+                id="about-title"
+                className="font-display text-[1.75rem] leading-tight text-ink-900 cjk:text-[1.375rem] md:text-[2rem] md:cjk:text-[1.625rem]"
+              >
                 {t("about.title")}
               </h2>
-              <p className="max-w-prose text-lg text-pretty">{localize(detail.description, locale)}</p>
+              <p className="max-w-prose text-pretty text-ink-900">{localize(detail.description, locale)}</p>
             </div>
             <div className="space-y-4" id="amenities">
-              <h3 className="text-xl font-bold">{t("amenities.title")}</h3>
+              <h3 className="eyebrow text-ink-600">{t("amenities.title")}</h3>
               <AmenityList
                 amenities={detail.amenities.map((amenity) => ({
                   code: amenity.code,
@@ -125,7 +130,10 @@ export default async function StayPage({ params, searchParams }: Props) {
           </section>
           <div className="space-y-8">
             <section aria-labelledby="facts-title" className="space-y-4">
-              <h2 id="facts-title" className="text-xl font-bold">
+              <h2
+                id="facts-title"
+                className="font-display text-[1.375rem] leading-tight text-ink-900 cjk:text-[1.125rem]"
+              >
                 {t("facts.title")}
               </h2>
               <PropertyFacts
@@ -137,10 +145,13 @@ export default async function StayPage({ params, searchParams }: Props) {
             </section>
             <section aria-labelledby="tiers-title" className="space-y-3">
               <div>
-                <h2 id="tiers-title" className="text-xl font-bold">
+                <h2
+                  id="tiers-title"
+                  className="font-display text-[1.375rem] leading-tight text-ink-900 cjk:text-[1.125rem]"
+                >
                   {t("tiers.title")}
                 </h2>
-                <p className="text-ink-600">{t("tiers.intro")}</p>
+                <p className="mt-1 text-sm text-ink-600">{t("tiers.intro")}</p>
               </div>
               <TierLadder tiers={tierLadder(shown, locale)} />
             </section>
@@ -182,7 +193,10 @@ export default async function StayPage({ params, searchParams }: Props) {
         />
 
         <section aria-labelledby="location-title" className="space-y-4">
-          <h2 id="location-title" className="text-2xl font-bold">
+          <h2
+            id="location-title"
+            className="font-display text-[1.75rem] leading-tight text-ink-900 cjk:text-[1.375rem] md:text-[2rem] md:cjk:text-[1.625rem]"
+          >
             {t("location.title")}
           </h2>
           <PlacePhotos photos={placePhotos(detail.slug, locale)} />
@@ -190,7 +204,10 @@ export default async function StayPage({ params, searchParams }: Props) {
         </section>
 
         <section id="reviews" aria-labelledby="reviews-title" className="scroll-mt-20 space-y-4">
-          <h2 id="reviews-title" className="text-2xl font-bold">
+          <h2
+            id="reviews-title"
+            className="font-display text-[1.75rem] leading-tight text-ink-900 cjk:text-[1.375rem] md:text-[2rem] md:cjk:text-[1.625rem]"
+          >
             {t("reviews.title")}
           </h2>
           <Suspense fallback={<div aria-hidden="true" className="h-48 animate-pulse rounded-2xl bg-sand-100" />}>

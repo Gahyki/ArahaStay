@@ -58,6 +58,8 @@ export function mountMap(element: HTMLElement, options: MountOptions): () => voi
     }),
     title: options.property.label,
     alt: options.property.label,
+    // The numbered list beside the map names every point; keyboards and screen readers use that, not the markers.
+    keyboard: false,
     zIndexOffset: 1000,
   })
     .bindTooltip(escapeHtml(options.property.label), { direction: "top", offset: [0, -10] })
@@ -67,12 +69,13 @@ export function mountMap(element: HTMLElement, options: MountOptions): () => voi
     L.marker(toLatLng(place), {
       icon: L.divIcon({
         className: "",
-        html: `<span class="flex size-7 items-center justify-center rounded-full border-2 border-white bg-lagoon-800 text-sm font-bold text-white shadow-soft">${place.number}</span>`,
+        html: `<span class="flex size-7 items-center justify-center rounded-full border-2 border-white bg-lagoon-800 font-display text-sm text-white shadow-soft">${place.number}</span>`,
         iconSize: [28, 28],
         iconAnchor: [14, 14],
       }),
       title: place.label,
       alt: place.label,
+      keyboard: false,
     })
       .bindTooltip(escapeHtml(place.label), { direction: "top", offset: [0, -14] })
       .addTo(map);

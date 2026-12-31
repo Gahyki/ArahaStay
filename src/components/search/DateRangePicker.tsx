@@ -34,6 +34,8 @@ type Props = {
   limits: PickerLimits;
   /** Ids of the error messages shown for the dates. */
   describedBy?: string;
+  /** No box of its own: a cell of SearchForm's bar. */
+  bare?: boolean;
 };
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"] as const;
@@ -45,7 +47,7 @@ export function panelIdOf(id: string): string {
   return `${id}-calendar`;
 }
 
-export function DateRangePicker({ id, value, onChange, limits, describedBy }: Props) {
+export function DateRangePicker({ id, value, onChange, limits, describedBy, bare = false }: Props) {
   const locale = useLocale() as Locale;
   const t = useTranslations("search");
   const panelId = panelIdOf(id);
@@ -180,19 +182,21 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy }: Pr
         aria-expanded={open}
         aria-describedby={describedBy}
         aria-invalid={describedBy ? true : undefined}
-        className={`grid min-h-14 w-full grid-cols-2 rounded-2xl border bg-white text-left text-ink-900 hover:bg-sand-50 ${describedBy ? "border-2 border-ink-900" : "border-ink-400"}`}
+        className={`grid min-h-14 w-full grid-cols-2 text-left text-ink-900 transition-colors hover:bg-sand-50 ${bare ? `rounded-[1.4rem] md:rounded-full ${describedBy ? "ring-2 ring-ink-900 ring-inset" : ""}` : `rounded-xl border bg-white ${describedBy ? "border-2 border-ink-900" : "border-ink-400"}`}`}
       >
         {(["checkIn", "checkOut"] as const).map((end, index) => (
           <span
             key={end}
-            className={`flex min-w-0 flex-col justify-center px-2.5 py-1.5 sm:px-3 ${index ? "border-l border-sand-200" : ""}`}
+            className={`relative flex min-w-0 flex-col justify-center py-1.5 ${bare ? "px-4" : "px-2.5 sm:px-3"} ${index ? "before:absolute before:top-1/2 before:left-0 before:h-7 before:w-px before:-translate-y-1/2 before:bg-sand-200" : ""}`}
           >
-            <span className="flex items-center gap-1.5 text-xs font-semibold text-ink-600">
-              {index === 0 && <CalendarDays aria-hidden="true" className="size-4 text-lagoon-700" />}
+            <span className="flex items-center gap-1.5 text-[0.6875rem] tracking-[0.12em] text-ink-600 uppercase">
+              {index === 0 && (
+                <CalendarDays aria-hidden="true" className="size-3.5 text-lagoon-700" strokeWidth={1.75} />
+              )}
               {t(`form.${end}`)}
             </span>
             {/* halt: half-width forms of any full-width bracket, so the weekday fits beside the date. */}
-            <span className="text-sm leading-snug font-semibold [font-feature-settings:'halt']">
+            <span className="text-[0.9375rem] leading-snug [font-feature-settings:'halt']">
               {value[end] ? <DateText date={value[end]} locale={locale} /> : t("form.addDate")}
             </span>
           </span>
@@ -204,7 +208,7 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy }: Pr
         popover="auto"
         role="dialog"
         aria-label={t("picker.dialog")}
-        className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border border-sand-200 bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-ink-900 shadow-lift backdrop:bg-ink-900/30 md:inset-auto md:max-h-none md:w-auto md:rounded-3xl md:p-5"
+        className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-[1.75rem] border border-sand-200 bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-ink-900 shadow-lift backdrop:bg-ink-900/25 md:inset-auto md:max-h-none md:w-auto md:rounded-3xl md:p-6"
       >
         <div className="flex items-center justify-between gap-2">
           <button
@@ -212,9 +216,9 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy }: Pr
             onClick={() => showMonth(addMonths(visible, -1))}
             disabled={compareMonths(visible, first) <= 0}
             aria-label={t("picker.previous")}
-            className="inline-flex size-11 items-center justify-center rounded-full text-lagoon-800 hover:bg-lagoon-50 disabled:invisible"
+            className="inline-flex size-11 items-center justify-center rounded-full text-lagoon-800 hover:bg-sand-100 disabled:invisible"
           >
-            <ChevronLeft aria-hidden="true" className="size-6" />
+            <ChevronLeft aria-hidden="true" className="size-5" strokeWidth={1.5} />
           </button>
           <p className="text-sm text-ink-600" aria-live="polite">
             {status}
@@ -224,9 +228,9 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy }: Pr
             onClick={() => showMonth(addMonths(visible, 1))}
             disabled={compareMonths(visible, last) >= 0}
             aria-label={t("picker.next")}
-            className="inline-flex size-11 items-center justify-center rounded-full text-lagoon-800 hover:bg-lagoon-50 disabled:invisible"
+            className="inline-flex size-11 items-center justify-center rounded-full text-lagoon-800 hover:bg-sand-100 disabled:invisible"
           >
-            <ChevronRight aria-hidden="true" className="size-6" />
+            <ChevronRight aria-hidden="true" className="size-5" strokeWidth={1.5} />
           </button>
         </div>
         {/* biome-ignore lint/a11y/noStaticElementInteractions: arrow keys move between the day buttons inside */}
@@ -235,7 +239,7 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy }: Pr
             const titleId = `${panelId}-${monthKey(month)}`;
             return (
               <div key={monthKey(month)} className="w-full md:w-72">
-                <p id={titleId} className="text-center text-base font-bold">
+                <p id={titleId} className="text-center font-display text-lg">
                   {t("picker.month", {
                     year: month.year,
                     month: t(`picker.months.${MONTHS[month.month - 1] ?? "jan"}`),
@@ -245,7 +249,11 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy }: Pr
                   <thead>
                     <tr>
                       {weekdayOrder(weekStart).map((weekday) => (
-                        <th key={weekday} scope="col" className="pb-1 text-xs font-semibold text-ink-600">
+                        <th
+                          key={weekday}
+                          scope="col"
+                          className="pb-1 text-[0.6875rem] font-normal tracking-wider text-ink-600"
+                        >
                           {t(`picker.weekdays.${WEEKDAYS[weekday] ?? "sun"}`)}
                         </th>
                       ))}
@@ -284,7 +292,7 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy }: Pr
             );
           })}
         </div>
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-sand-200 pt-3">
+        <div className="mt-5 flex items-center justify-between gap-3 border-t border-sand-200 pt-4">
           <p className="text-xs text-ink-600">{t("picker.note")}</p>
           <div className="flex shrink-0 gap-2">
             <button
@@ -294,7 +302,7 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy }: Pr
                 setFocused(limits.today);
                 showMonth(monthOf(limits.today));
               }}
-              className="min-h-11 rounded-full px-4 font-semibold text-lagoon-800 hover:bg-lagoon-50"
+              className="min-h-11 rounded-full px-4 font-medium text-lagoon-800 hover:bg-sand-100"
             >
               {t("picker.clear")}
             </button>
@@ -302,7 +310,7 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy }: Pr
               type="button"
               popoverTarget={panelId}
               popoverTargetAction="hide"
-              className="min-h-11 rounded-full bg-lagoon-700 px-5 font-semibold text-white hover:bg-lagoon-800"
+              className="min-h-11 rounded-full bg-lagoon-700 px-6 font-medium text-white hover:bg-lagoon-800"
             >
               {t("picker.done")}
             </button>

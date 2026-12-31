@@ -47,13 +47,17 @@ export function LazyMap({ label, tilesFailed, ...options }: Props) {
   }, []);
 
   return (
-    <div className="relative isolate min-h-72 overflow-hidden rounded-2xl border border-sand-200 bg-sand-100 md:min-h-80">
+    <div className="relative isolate min-h-72 overflow-hidden rounded bg-sand-100 md:min-h-96">
       {state === "waiting" && (
-        <MapPin aria-hidden="true" className="absolute top-1/2 left-1/2 size-8 -translate-1/2 text-lagoon-700" />
+        <MapPin
+          aria-hidden="true"
+          className="absolute top-1/2 left-1/2 size-6 -translate-1/2 text-lagoon-700"
+          strokeWidth={1.5}
+        />
       )}
       <section ref={ref} aria-label={label} data-map-state={state} className="absolute inset-0 z-0" />
       {state === "failed" && (
-        <p className="absolute inset-x-3 bottom-3 z-[1000] rounded-xl bg-white px-3 py-2 text-sm text-ink-900 shadow-soft">
+        <p className="absolute inset-x-3 bottom-3 z-[1000] rounded bg-white px-3 py-2 text-sm text-ink-900 shadow-soft">
           {tilesFailed}
         </p>
       )}

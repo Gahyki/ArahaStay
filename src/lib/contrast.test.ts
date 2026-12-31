@@ -32,6 +32,8 @@ const pairs: [fg: string, bg: string, min: number, use: string][] = [
   ["lagoon-800", "white", 4.5, "secondary button and links"],
   ["lagoon-800", "lagoon-50", 4.5, "lagoon badge, ghost hover"],
   ["lagoon-700", "sand-50", 4.5, "links on the page"],
+  ["lagoon-800", "sand-50", 4.5, "ratings, room links and arrows on the page"],
+  ["lagoon-800", "sand-100", 4.5, "footer links, hover"],
   ["sand-700", "sand-100", 4.5, "sand badge"],
   ["coral-700", "coral-50", 4.5, "scarcity badge"],
   ["lagoon-700", "white", 3, "secondary button border"],
@@ -39,7 +41,9 @@ const pairs: [fg: string, bg: string, min: number, use: string][] = [
   ["ink-400", "sand-50", 3, "field borders on the page"],
   ["lagoon-900", "sand-50", 3, "focus ring"],
   ["lagoon-900", "white", 3, "focus ring on cards"],
-  ["white", "ink-900", 3, "focus ring on dark bands"],
+  ["lagoon-900", "sand-100", 3, "focus ring in the footer"],
+  ["lagoon-700", "sand-50", 3, "tab borders and the site's mark on the page"],
+  ["ink-400", "sand-100", 3, "field borders on sand bands"],
 ];
 
 describe("palette contrast", () => {

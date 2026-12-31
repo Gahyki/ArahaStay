@@ -83,9 +83,11 @@ describe("SearchForm", () => {
     expect(render("ja", { action: "/search", target })).toContain('action="/ja/search"');
   });
 
-  it("gives each field shown its own column from lg up, and the button its own when inside", () => {
+  it("gives each field shown its own column on one row, and the button its own", () => {
     const columns = (html: string) => html.match(/--search-columns:([^;"]*)/)?.[1];
-    expect(columns(render("en", { submit: "outside" }))).toBe("minmax(0,2.8fr) minmax(0,0.7fr) minmax(0,0.7fr)");
+    expect(columns(render("en"))).toBe("minmax(0,2.8fr) minmax(0,0.7fr) minmax(0,0.7fr) minmax(0,1.3fr)");
+    // The hero's bar: the button as wide as its words.
+    expect(columns(render("en", { look: "bar" }))).toBe("minmax(0,2.8fr) minmax(0,0.7fr) minmax(0,0.7fr) auto");
     expect(columns(render("en", { tiers }))).toBe(
       "minmax(0,2.8fr) minmax(0,0.7fr) minmax(0,0.7fr) minmax(0,1.3fr) auto",
     );

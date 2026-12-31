@@ -54,7 +54,10 @@ export function RoomCard({ room }: { room: RoomCardView }) {
 
           <div className="flex min-w-0 flex-col gap-4 p-4 md:p-6">
             <header>
-              <h3 id={`${room.anchor}-name`} className="text-2xl font-bold text-balance">
+              <h3
+                id={`${room.anchor}-name`}
+                className="font-display text-[1.75rem] leading-tight text-balance text-ink-900 cjk:text-[1.375rem]"
+              >
                 <Words text={room.name} locale={locale} />
               </h3>
               <p className="mt-1 text-pretty text-ink-600">{room.description}</p>

@@ -7,7 +7,7 @@ import { expect, test } from "../support/test";
 import { galleryOf, optimized, own, ownSlots, shown, shownAll, storedGallery } from "./support";
 
 test.describe(own ? "with the property's own photos" : "with the placeholders only", () => {
-  test("the home hero, fetched before any other photo, behind its scrim", async ({ page }) => {
+  test("the home hero, fetched before any other photo, with no words over it", async ({ page }) => {
     const asked = await optimized(page, () => page.goto("/ja"));
     const section = page.locator("section[aria-labelledby='hero-title']");
     const hero = section.locator("img").first();
@@ -20,16 +20,16 @@ test.describe(own ? "with the property's own photos" : "with the placeholders on
     await expect(hero).toHaveCSS("object-position", own?.hero?.position ?? "50% 50%");
     expect(asked[0]).toBe(photo.src);
     if (!own) expect(asked.filter((src) => src.startsWith("/photos/site/"))).toEqual([]);
-    // The owner's photo is brighter behind the text, so it gets the deeper scrim (docs/ui.md, HeroLayout).
-    const scrim = section.locator("[data-scrim]");
-    await expect(scrim).toHaveAttribute("data-scrim", own?.hero ? "deep" : "light");
-    // The stops ui.md's contrast figures were measured with.
-    await expect(scrim).toHaveCSS(
-      "background-image",
-      own?.hero
-        ? /\/ 0\.9\) 0%, .*\/ 0\.7\) 60%, .*\/ 0\.4\) 100%\)$/
-        : /\/ 0\.9\) 0%, .*\/ 0\.55\) 50%, .*\/ 0\.1\) 100%\)$/,
-    );
+    // The headline and the booking bar sit on the sand under the photo, so their contrast never depends on it.
+    const photoBox = await hero.boundingBox();
+    for (const words of [section.locator("h1"), section.locator("#search")]) {
+      const box = await words.boundingBox();
+      expect(box?.y ?? 0).toBeGreaterThanOrEqual((photoBox?.y ?? 0) + (photoBox?.height ?? 0));
+    }
+    // The hero's photo is not shown again among the neighborhood's, which stream in with the place list.
+    await expect(page.locator("[data-places]")).toBeAttached();
+    const places = await shownAll(page.locator("[data-place-photos] img"));
+    expect(places).not.toContain(photo.src);
   });
 
   test("the home room cards: each unit's own photo where the manifest has one, else its placeholder", async ({

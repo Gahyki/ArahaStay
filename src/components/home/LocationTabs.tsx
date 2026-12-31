@@ -53,7 +53,7 @@ export function LocationTabs({ label, tabs, panels }: Props) {
             aria-controls={`location-panel-${tab.id}`}
             tabIndex={index === selected ? 0 : -1}
             onClick={() => select(index)}
-            className={`min-h-11 shrink-0 rounded-full px-5 font-semibold whitespace-nowrap ${index === selected ? "bg-lagoon-700 text-white" : "border border-lagoon-700 bg-white text-lagoon-800 hover:bg-lagoon-50"}`}
+            className={`min-h-11 shrink-0 rounded-full px-5 text-sm whitespace-nowrap transition-colors ${index === selected ? "bg-lagoon-700 text-white" : "border border-lagoon-700 text-lagoon-800 hover:bg-lagoon-50"}`}
           >
             {tab.label}
           </button>

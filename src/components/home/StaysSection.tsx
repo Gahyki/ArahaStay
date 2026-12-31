@@ -16,13 +16,16 @@ export async function StaysSection({ query }: { query: StayQuery }) {
   const mode = siteModeOf(properties);
   if (mode.kind === "single") return <BuildingRooms slug={mode.slug} query={query} />;
   return (
-    <section aria-labelledby="stays-title" className="border-y border-sand-200 bg-sand-100 py-12 md:py-16">
+    <section aria-labelledby="stays-title" className="pt-28 md:pt-40">
       <Container>
-        <h2 id="stays-title" className="text-2xl font-bold text-ink-900 md:text-3xl">
+        <h2
+          id="stays-title"
+          className="font-display text-[1.75rem] leading-tight text-ink-900 cjk:text-[1.375rem] md:text-[2.25rem] md:cjk:text-[1.75rem]"
+        >
           {t("title")}
         </h2>
-        <p className="mt-2 max-w-2xl text-ink-600">{t("intro")}</p>
-        <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <p className="lede mt-3 max-w-xl text-sm text-ink-600">{t("intro")}</p>
+        <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {properties.map((property) => (
             <li key={property.slug}>
               <StayCard
@@ -40,14 +43,10 @@ export async function StaysSection({ query }: { query: StayQuery }) {
 
 export function SectionSkeleton() {
   return (
-    <div aria-hidden="true" className="py-12 md:py-16">
+    <div aria-hidden="true" className="pt-28 md:pt-40">
       <Container>
-        <div className="h-8 w-64 animate-pulse rounded-xl bg-sand-100" />
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="aspect-[4/3] animate-pulse rounded-2xl bg-sand-100" />
-          <div className="hidden aspect-[4/3] animate-pulse rounded-2xl bg-sand-100 sm:block" />
-          <div className="hidden aspect-[4/3] animate-pulse rounded-2xl bg-sand-100 lg:block" />
-        </div>
+        <div className="h-10 w-64 animate-pulse rounded bg-sand-100" />
+        <div className="mt-10 aspect-[3/2] animate-pulse rounded bg-sand-100 lg:aspect-auto lg:h-[34rem]" />
       </Container>
     </div>
   );

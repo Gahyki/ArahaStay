@@ -40,10 +40,13 @@ export function RoomsSection({
     <section id="rooms" aria-labelledby="rooms-title" className="scroll-mt-20 space-y-6">
       <div>{stepIndicator}</div>
       <div className="space-y-4">
-        <h2 id="rooms-title" className="text-3xl font-bold">
+        <h2
+          id="rooms-title"
+          className="font-display text-[1.75rem] leading-tight text-ink-900 cjk:text-[1.375rem] md:text-[2rem] md:cjk:text-[1.625rem]"
+        >
           {t("title")}
         </h2>
-        <div id="dates" className="scroll-mt-24 space-y-3 rounded-2xl border border-sand-200 bg-white p-4 shadow-soft">
+        <div id="dates" className="scroll-mt-24 space-y-3 rounded-xl border border-sand-200 bg-white p-4">
           <p className="flex items-start gap-2 font-semibold" data-stay-summary="">
             <CalendarDays aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-lagoon-700" strokeWidth={1.75} />
             {/* One inline run, so the line wraps between its parts (each date is kept whole) and not into flex items. */}

@@ -33,9 +33,9 @@ export function LocaleSwitcher({ placement, compact = false }: Props) {
         type="button"
         popoverTarget={id}
         aria-label={t("current", { name: localeNames[locale] })}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-ink-400 bg-white px-3 text-base font-medium text-ink-900 hover:bg-sand-100"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 text-sm tracking-wide text-ink-900 transition-colors hover:bg-sand-100"
       >
-        <Globe aria-hidden="true" className="size-5 text-lagoon-700" strokeWidth={1.75} />
+        <Globe aria-hidden="true" className="size-4 text-lagoon-700" strokeWidth={1.5} />
         {/* The button's label still names the language. */}
         <span lang={locale} className={compact ? "max-[25rem]:sr-only" : undefined}>
           {localeNames[locale]}
@@ -46,7 +46,7 @@ export function LocaleSwitcher({ placement, compact = false }: Props) {
         popover="auto"
         className={`rounded-2xl border border-sand-200 bg-white p-2 text-ink-900 shadow-lift backdrop:bg-ink-900/30 ${panels[placement]}`}
       >
-        <p className="px-3 py-2 text-sm font-semibold text-ink-600">{t("label")}</p>
+        <p className="eyebrow px-3 py-2 text-ink-600">{t("label")}</p>
         <ul>
           {routing.locales.map((option) => (
             <li key={option}>
@@ -57,10 +57,12 @@ export function LocaleSwitcher({ placement, compact = false }: Props) {
                 hrefLang={option}
                 aria-current={option === locale ? "true" : undefined}
                 onClick={() => document.getElementById(id)?.hidePopover()}
-                className="flex min-h-12 items-center justify-between gap-3 rounded-xl px-3 text-lg hover:bg-lagoon-50"
+                className="flex min-h-12 items-center justify-between gap-3 rounded-xl px-3 text-base hover:bg-sand-100"
               >
                 {localeNames[option]}
-                {option === locale && <Check aria-hidden="true" className="size-5 text-lagoon-700" />}
+                {option === locale && (
+                  <Check aria-hidden="true" className="size-4 text-lagoon-700" strokeWidth={1.75} />
+                )}
               </Link>
             </li>
           ))}

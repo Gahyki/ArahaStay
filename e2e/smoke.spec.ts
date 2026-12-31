@@ -12,6 +12,15 @@ const regionalFamily: Record<string, string | undefined> = {
   ko: "Noto Sans CJK KR",
 };
 
+// Headings: each CJK language's own system serif, then its sans; never the Latin display face, whose digits sat
+// unevenly by 年 and 月, nor a generic serif that ends in SimSun, PMingLiU or Batang.
+const regionalSerif: Record<string, string | undefined> = {
+  "zh-CN": "Noto Serif CJK SC",
+  "zh-TW": "Noto Serif CJK TC",
+  ja: "Noto Serif CJK JP",
+  ko: "Noto Serif CJK KR",
+};
+
 for (const locale of LOCALES) {
   // The home page, then the building's page with and without dates, whose names and descriptions come from the
   // database.
@@ -31,11 +40,19 @@ for (const locale of LOCALES) {
       expect(missing, `characters drawn as empty boxes (tofu) on ${path}`).toEqual([]);
 
       const family = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
-      const own = regionalFamily[locale];
-      if (own) {
-        expect(family).toContain(own);
-        for (const other of Object.values(regionalFamily)) if (other !== own) expect(family).not.toContain(other);
+      const regional = regionalFamily[locale];
+      if (regional) {
+        expect(family).toContain(regional);
+        for (const other of Object.values(regionalFamily)) if (other !== regional) expect(family).not.toContain(other);
       }
+      const heading = await page.locator("h1").evaluate((h1) => getComputedStyle(h1).fontFamily);
+      const serif = regionalSerif[locale];
+      if (serif && regional) {
+        expect(heading.indexOf(serif), path).toBeGreaterThanOrEqual(0);
+        expect(heading.indexOf(regional), path).toBeGreaterThan(heading.indexOf(serif));
+        expect(heading, path).not.toMatch(/displayFace|Cormorant|SimSun|PMingLiU|Batang|(^|,)\s*serif\s*(,|$)/i);
+        for (const other of Object.values(regionalSerif)) if (other !== serif) expect(heading).not.toContain(other);
+      } else expect(heading, path).toMatch(/displayFace/i);
       await page.waitForLoadState("networkidle");
     }
     expect(errors).toEqual([]);

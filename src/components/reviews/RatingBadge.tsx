@@ -17,16 +17,18 @@ export function RatingBadge({ rating, size = "md" }: Props) {
   return (
     <p className="flex items-center gap-3" data-rating-kind={view.kind}>
       <span
-        className={`inline-flex shrink-0 items-center justify-center rounded-xl rounded-bl-none bg-lagoon-700 font-bold text-white tabular-nums ${large ? "h-12 min-w-14 px-2 text-2xl" : "h-9 min-w-11 px-1.5 text-lg"}`}
+        className={`shrink-0 font-display leading-none text-lagoon-800 tabular-nums lining-nums ${large ? "text-5xl" : "text-3xl"}`}
       >
         {view.score}
         <span className="sr-only"> {t("outOf")}</span>
       </span>
-      <span className="flex min-w-0 flex-col leading-tight">
+      <span className="flex min-w-0 flex-col gap-0.5 text-left leading-tight">
         {view.word && (
-          <span className={`font-bold text-ink-900 ${large ? "text-lg" : "text-base"}`}>{t(`words.${view.word}`)}</span>
+          <span className={`text-ink-900 ${large ? "text-base" : "text-sm"} font-medium`}>
+            {t(`words.${view.word}`)}
+          </span>
         )}
-        <span className="text-sm text-ink-600">{t(view.kind, { count: view.count })}</span>
+        <span className="text-xs text-ink-600">{t(view.kind, { count: view.count })}</span>
       </span>
     </p>
   );

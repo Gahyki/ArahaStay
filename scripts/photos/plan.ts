@@ -171,12 +171,13 @@ export const plan: PhotoPlan = {
       ),
     },
   },
-  // Phones show a narrow, full-height slice: the kitchen side, not the fridge at the photo's center. The dining table
-  // sits under the search card there at any position; a portrait photo of the owner's would fit phones better.
-  hero: { photo: "living-dining-teal", position: "90% 50%" },
+  // The sea first. Phones show about half of this wide photo: keep the islet and the shallows in it; from md up the
+  // box is a little wider than the photo, so a bit more sand than sky.
+  hero: { photo: "araha-beach", position: "28% 60%" },
   properties: {
     "araha-stay": {
-      // The cover differs from the hero, so the home page never shows one photo twice.
+      // The cover differs from the hero, so the home page never shows one photo twice (the home page leaves the
+      // hero's photo out of the neighborhood's).
       gallery: [
         "living-blue-sofa",
         "long-table",
@@ -194,18 +195,9 @@ export const plan: PhotoPlan = {
         "large-family-suite": "living-cream-sofa",
         "family-suite": "bedroom-three-doubles-601",
       },
+      // The sea before the shops: the home page shows these one at a time, without the hero's photo.
       places: [
         { photo: "araha-beach", caption: t("Araha Beach", "アラハビーチ", "安良波海滩", "安良波海灘", "아라하 비치") },
-        {
-          photo: "american-village",
-          caption: t(
-            "American Village",
-            "美浜アメリカンビレッジ",
-            "美滨美国村",
-            "美濱美國村",
-            "미하마 아메리칸 빌리지",
-          ),
-        },
         {
           photo: "seaside-walk",
           caption: t(
@@ -214,6 +206,16 @@ export const plan: PhotoPlan = {
             "美国村附近的海边步道",
             "美國村附近的海邊步道",
             "아메리칸 빌리지 근처 해변 산책로",
+          ),
+        },
+        {
+          photo: "american-village",
+          caption: t(
+            "American Village",
+            "美浜アメリカンビレッジ",
+            "美滨美国村",
+            "美濱美國村",
+            "미하마 아메리칸 빌리지",
           ),
         },
       ],

@@ -27,12 +27,12 @@ export function StayCard({
   return (
     <article
       data-stay={property.slug}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-soft"
+      className="group relative flex flex-col overflow-hidden rounded-xl border border-sand-200 bg-white"
     >
       <CardPhoto photo={property.photo} sizes={STAY_CARD_SIZES} className="aspect-[4/3]" first={first} />
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div>
-          <h3 className="text-lg font-bold text-ink-900">
+          <h3 className="font-display text-[1.5rem] leading-tight text-ink-900 cjk:text-[1.25rem]">
             <Link href={href} className="after:absolute after:inset-0 after:content-['']">
               {localize(property.name, locale)}
             </Link>
@@ -42,9 +42,9 @@ export function StayCard({
         <p className="text-ink-600">{localize(property.tagline, locale)}</p>
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
           <RatingBadge rating={property.rating} />
-          <span className="inline-flex items-center gap-1 font-semibold text-lagoon-800 group-hover:underline">
+          <span className="inline-flex items-center gap-2 text-sm text-lagoon-800 group-hover:underline group-hover:underline-offset-4">
             {cta}
-            <ArrowRight aria-hidden="true" className="size-4" />
+            <ArrowRight aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
           </span>
         </div>
       </div>

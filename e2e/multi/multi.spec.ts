@@ -5,6 +5,7 @@ import { galleryOf, ownSlots, shown, shownAll, storedGallery } from "../photos/s
 import { apiDetail, apiProperties, apiSearch, query } from "../search/support";
 import { holdRoom, placeBooking } from "../support/api";
 import { watchForErrors } from "../support/errors";
+import { HOME_ORDER, homeSections } from "../support/home";
 import { text } from "../support/messages";
 import { BUILDING, plan, tierIdOf, tierName, yen } from "../support/plan";
 import { expect, test } from "../support/test";
@@ -46,6 +47,8 @@ test("home: one card per building, the rating across both, a place list per buil
   await expect(proof).toContainText(text("en", "home", "socialProof.across", { count: 2 }));
   await expect(page.locator("[data-stay]")).toHaveCount(2);
   await expect(page.locator("[data-room-teaser]")).toHaveCount(0);
+  // The same order as with one building: the buildings, then the reviews.
+  expect(await homeSections(page)).toEqual(HOME_ORDER);
 
   const tabs = page.getByRole("tablist", { name: text("en", "home", "location.tabsLabel") }).getByRole("tab");
   await expect(tabs).toHaveText(properties.map((property) => localize(property.name, "en")));

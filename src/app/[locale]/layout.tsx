@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { MobileBottomBar } from "@/components/ui/MobileBottomBar";
 import { ClientMessages } from "@/i18n/ClientMessages";
 import { routing } from "@/i18n/routing";
+import { displayFace } from "../fonts/display";
 import "../globals.css";
 
 export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   return { title: { default: t("brand"), template: `%s · ${t("brand")}` }, description: t("footer.tagline") };
 }
 
-export const viewport: Viewport = { themeColor: "#fbf8f3" };
+export const viewport: Viewport = { themeColor: "#fbf9f5" };
 
 export default async function LocaleLayout({ children, params }: LayoutProps<"/[locale]">) {
   const { locale } = await params;
@@ -30,12 +31,12 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   const t = await getTranslations("common");
 
   return (
-    <html lang={locale}>
+    <html lang={locale} className={displayFace.variable}>
       <body className="flex min-h-dvh flex-col pb-bottom-bar md:pb-0">
         <ClientMessages>
           <a
             href="#main"
-            className="sr-only z-50 rounded-full bg-white px-4 py-3 font-semibold text-lagoon-800 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+            className="sr-only z-50 rounded-full bg-white px-4 py-3 font-medium text-lagoon-800 shadow-soft focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
           >
             {t("skipToContent")}
           </a>

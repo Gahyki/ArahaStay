@@ -7,9 +7,9 @@ import { Logo } from "./Logo";
 export function SiteHeader() {
   const t = useTranslations("common");
   return (
-    <header className="sticky top-0 z-30 border-b border-sand-200/80 bg-sand-50/90 backdrop-blur">
-      <Container className="flex h-16 items-center justify-between gap-4">
-        <Link href="/" aria-label={t("brand")} className="rounded-lg">
+    <header className="sticky top-0 z-30 bg-sand-50/85 backdrop-blur-md">
+      <Container className="flex h-14 items-center justify-between gap-4 md:h-16">
+        <Link href="/" aria-label={t("brand")} className="-mx-2 inline-flex min-h-11 items-center rounded-full px-2">
           <Logo />
         </Link>
         {/* Phones get it in the bottom bar, within thumb reach. */}

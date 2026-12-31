@@ -17,15 +17,11 @@ import { SECOND, SECOND_RATINGS } from "./building";
 const lowest = (offers: RoomOffer[]) => Math.min(...offers.flatMap((o) => o.ratePlans.map((p) => p.quote.total)));
 const stay = plan.open[0];
 
-test("home: Check availability and Book direct lead to the search", async ({ page }) => {
+test("home: Check availability leads to the search", async ({ page }) => {
   if (!stay) throw new Error("no open stay");
   const errors = await watchForErrors(page);
   await serveTiles(page);
   await page.goto(`/en?${query(stay)}`);
-  await expect(page.locator("header").getByRole("link", { name: text("en", "common", "bookDirect") })).toHaveAttribute(
-    "href",
-    `/en/search?${query(stay)}`,
-  );
   await page.getByRole("button", { name: text("en", "home", "hero.checkAvailability"), exact: true }).click();
   await expect(page).toHaveURL(`/en/search?${query(stay, "&guests=2&rooms=1")}`);
   await expect(page.locator("[data-result]")).toHaveCount(2);

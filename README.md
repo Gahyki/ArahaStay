@@ -71,10 +71,10 @@ Playwright starts four production servers (ports 3100 to 3103, or `E2E_PORT`, `E
 
 The site decides its shape from the buildings TheHotel lists, on the server, for each request (`src/lib/site-mode.ts`; no flag, nothing to configure):
 
-| TheHotel lists | Home page                                                                                                     | `/search`                                                               | "Book direct", Search again |
-| -------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------- |
-| one building   | "Check availability" opens its rooms; its rooms as cards; its own rating ("from guests who stayed at …")      | a 307 to its rooms, with the stay; no results list and no region filter | its rooms, with the stay    |
-| two or more    | "Check availability" opens the search; a card per building; one rating across them; a place list per building | results per building, the region filter, unavailable buildings apart    | the search, with the stay   |
+| TheHotel lists | Home page                                                                                                     | `/search`                                                               | Search again              |
+| -------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------- |
+| one building   | "Check availability" opens its rooms; its rooms as cards; its own rating ("from guests who stayed at …")      | a 307 to its rooms, with the stay; no results list and no region filter | its rooms, with the stay  |
+| two or more    | "Check availability" opens the search; a card per building; one rating across them; a place list per building | results per building, the region filter, unavailable buildings apart    | the search, with the stay |
 
 The room class field (the spec's minimum tier) is on the building's page and offers its own tiers by name; with more buildings `/search` offers the first building's, and TheHotel matches the others by class. Adding a building later:
 
@@ -110,7 +110,7 @@ npm run build                                                 # or restart npm r
 - **Real prices first**: every price is the tax-inclusive yen total for the whole stay, shown on room cards (and search results with more buildings), the review and the confirmation. "Only 1 left" appears only where TheHotel's inventory says so.
 - **Rooms**: the building's own tier ladder, its top suite first, large photos of each unit, amenities with icons and names, each rate plan's free-cancellation deadline in Japan time.
 - **Three steps**: dates (home), room (the building's page), details and payment, with a step indicator on each. On phones a bottom bar keeps the dates, the total and Book (then Pay) under the thumb, next to the language switcher.
-- **Trust**: "Book direct – best rate" in the header and bar, direct-booking perks, names in any script with their Latin form, phone numbers for +81, +82, +86, +886 and the rest, and the cancellation policy in the guest's language at review, confirmation and in the email.
+- **Trust**: direct-booking perks, names in any script with their Latin form, phone numbers for +81, +82, +86, +886 and the rest, and the cancellation policy in the guest's language at review, confirmation and in the email.
 - **Location**: a plain list of nearby places with minutes on foot or by car, which always renders, and a map that loads only when it comes into view.
 - **Speed**: no web fonts or third-party scripts, AVIF/WebP images sized per device, the hero image fetched first. Lighthouse (mobile) scores about 1.00 on the home and property pages.
 

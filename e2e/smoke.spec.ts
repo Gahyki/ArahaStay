@@ -54,17 +54,33 @@ test("the language choice is kept for the next visit", async ({ page, isMobile }
   await expect(page).toHaveURL(/\/ko$/);
 });
 
-test("language switcher and booking CTA stay within one thumb's reach on phones", async ({ page, isMobile }) => {
+// The header has the logo and, on wider screens, the language switcher; phones have the switcher alone in the bar.
+test("the header and the phone bar hold the language switcher and no booking link", async ({ page, isMobile }) => {
+  await page.goto("/ja");
+  const header = page.getByRole("banner");
+  const bar = page.locator('[data-bottom-bar="default"]');
+  await expect(header.getByRole("link")).toHaveCount(1);
+  await expect(header.getByRole("link")).toHaveAccessibleName(messages("ja", "common").brand);
+  await expect(header.getByRole("button")).toHaveCount(isMobile ? 0 : 1);
+  if (isMobile) {
+    await expect(bar.getByRole("button")).toHaveCount(1);
+    await expect(bar.getByRole("link")).toHaveCount(0);
+  } else {
+    await expect(bar).toBeHidden();
+  }
+});
+
+// Alone in the bar, the switcher sits in its middle.
+test("the language switcher stays within one thumb's reach on phones", async ({ page, isMobile }) => {
   test.skip(!isMobile, "phones only");
   await page.goto("/ko");
   const bar = page.locator('[data-bottom-bar="default"]');
   await expect(bar).toBeVisible();
   const viewport = page.viewportSize();
-  for (const control of [bar.getByRole("button"), bar.getByRole("link")]) {
-    const box = await control.boundingBox();
-    expect(box?.height).toBeGreaterThanOrEqual(44);
-    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan((viewport?.height ?? 0) * 0.75);
-  }
+  const box = await bar.getByRole("button").boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan((viewport?.height ?? 0) * 0.75);
+  expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - (viewport?.width ?? 0) / 2)).toBeLessThan(2);
 });
 
 // Runs in the page: each CJK character drawn on a canvas, compared with a character no font has.

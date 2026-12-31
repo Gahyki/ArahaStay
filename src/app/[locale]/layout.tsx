@@ -3,7 +3,6 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { BookDirect } from "@/components/layout/BookDirect";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { MobileBottomBar } from "@/components/ui/MobileBottomBar";
@@ -45,9 +44,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
             {children}
           </main>
           <SiteFooter />
-          <MobileBottomBar kind="default">
-            <BookDirect className="flex-1 text-center leading-tight" />
-          </MobileBottomBar>
+          <MobileBottomBar kind="default" />
         </ClientMessages>
       </body>
     </html>

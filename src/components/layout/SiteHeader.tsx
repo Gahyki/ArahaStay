@@ -1,7 +1,6 @@
 import { useTranslations } from "next-intl";
 import { Container } from "@/components/ui/Container";
 import { Link } from "@/i18n/navigation";
-import { BookDirect } from "./BookDirect";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { Logo } from "./Logo";
 
@@ -13,10 +12,9 @@ export function SiteHeader() {
         <Link href="/" aria-label={t("brand")} className="rounded-lg">
           <Logo />
         </Link>
-        {/* Phones get both in the bottom bar, within thumb reach. */}
-        <div className="hidden items-center gap-3 md:flex">
+        {/* Phones get it in the bottom bar, within thumb reach. */}
+        <div className="hidden md:flex">
           <LocaleSwitcher placement="header" />
-          <BookDirect />
         </div>
       </Container>
     </header>

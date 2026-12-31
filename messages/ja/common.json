@@ -1,7 +1,6 @@
 {
   "brand": "Araha Stay",
   "skipToContent": "メインコンテンツへスキップ",
-  "bookDirect": "公式サイトでお得に予約",
   "language": {
     "label": "言語",
     "current": "言語：{name}"

@@ -1,5 +1,5 @@
 import { formatDate } from "@gahyki/thehotel/client";
-import type { Page, TestInfo } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { chooseMethod, expectConfirmation, fillGuest, pay } from "../booking/helpers";
 import { pickDay } from "../search/support";
 import { bookingOf, cancelBookingsOf } from "../support/db";
@@ -19,11 +19,6 @@ const unlocalized = (url: URL) => `${url.pathname.replace(/^\/[a-zA-Z-]+(?=\/|$)
 
 async function expectStep(page: Page, locale: Locale, step: "dates" | "room" | "details") {
   await expect(page.locator('nav [aria-current="step"]')).toContainText(text(locale, "booking", `steps.${step}`));
-}
-
-function bookDirect(page: Page, testInfo: TestInfo) {
-  const bar = testInfo.project.name === "mobile" ? page.locator('[data-bottom-bar="default"]') : page.locator("header");
-  return bar.getByRole("link", { name: text("en", "common", "bookDirect") });
 }
 
 for (const [index, locale] of LOCALES.entries()) {
@@ -102,22 +97,6 @@ for (const [index, locale] of LOCALES.entries()) {
   });
 }
 
-test("Book direct opens the building's rooms with the stay the page has", async ({ page }, testInfo) => {
-  const stay = openStay("journey", 5, testInfo);
-  await page.goto("/en");
-  await expect(bookDirect(page, testInfo)).toHaveAttribute("href", `/en/stays/${BUILDING}#rooms`);
-  if (testInfo.project.name !== "mobile") {
-    const query = `checkIn=${stay.checkIn}&checkOut=${stay.checkOut}&guests=3&rooms=1`;
-    await page.goto(`/en/stays/${BUILDING}?${query}`);
-    await expect(bookDirect(page, testInfo)).toHaveAttribute("href", "#rooms");
-  }
-  // The stay goes with it; anything else in the URL (a region, a campaign tag) stays behind.
-  await page.goto(`/en/credits?checkIn=${stay.checkIn}&checkOut=${stay.checkOut}&region=okinawa&utm_source=x`);
-  await bookDirect(page, testInfo).click();
-  await expect(page).toHaveURL(`/en/stays/${BUILDING}?checkIn=${stay.checkIn}&checkOut=${stay.checkOut}#rooms`);
-  await expect(page.locator("[data-rate-plan]").first()).toBeVisible();
-});
-
 test("every link on the guest pages leads to a page", async ({ page, request }, testInfo) => {
   const stay = openStay("journey", 6, testInfo);
   const dates = `checkIn=${stay.checkIn}&checkOut=${stay.checkOut}`;
@@ -149,5 +128,5 @@ test("every link on the guest pages leads to a page", async ({ page, request }, 
       expect(response.status(), `${target}, linked from ${source}`).toBeLessThan(400);
     }
   }
-  expect(checked.size).toBeGreaterThan(10);
+  expect(checked.size).toBeGreaterThan(6);
 });

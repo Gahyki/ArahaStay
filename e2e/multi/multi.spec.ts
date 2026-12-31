@@ -7,6 +7,7 @@ import { NOT_ON_ROOM_PAGE } from "../stays/support";
 import { holdRoom, placeBooking } from "../support/api";
 import { watchForErrors } from "../support/errors";
 import { HOME_ORDER, homeSections } from "../support/home";
+import { expectDisplayHeadings } from "../support/layout";
 import { text } from "../support/messages";
 import { BUILDING, plan, tierIdOf, tierName, yen } from "../support/plan";
 import { expect, test } from "../support/test";
@@ -74,11 +75,17 @@ test("a building's page shows neither its neighborhood nor reviews; the home pag
     await page.waitForLoadState("networkidle");
     await expect(page.locator(NOT_ON_ROOM_PAGE), property.slug).toHaveCount(0);
   }
-  const all = (await Promise.all(properties.map((property) => apiAllReviews(request, property.slug)))).flat();
+  // Every building's reviews together, newest first (ties keep the buildings' order).
+  const all = (await Promise.all(properties.map((property) => apiAllReviews(request, property.slug))))
+    .flat()
+    .sort((a, b) => Date.parse(String(b.publishedAt)) - Date.parse(String(a.publishedAt)));
   await page.goto("/en");
   const more = page.locator("[data-all-reviews]");
   await more.getByText(text("en", "home", "socialProof.allReviews"), { exact: true }).click();
   await expect(more.locator("[data-review-id]")).toHaveCount(all.length);
+  expect(
+    await more.locator("[data-review-id]").evaluateAll((shown) => shown.map((one) => one.dataset.reviewId)),
+  ).toEqual(all.map((review) => review.id));
   for (const property of properties) {
     await expect(more.locator("figcaption").filter({ hasText: localize(property.name, "en") })).not.toHaveCount(0);
   }
@@ -95,6 +102,7 @@ test("/search stays the search: a result per building with its lowest tax-inclus
   await expect(page).toHaveURL(`/en/search?${query(stay, "&guests=2&rooms=1")}`);
   await expect(page.locator("[data-result]")).toHaveCount(2);
   await expect(page.getByRole("heading", { name: text("en", "search", "results.count", { count: 2 }) })).toBeVisible();
+  await expectDisplayHeadings(page, "on the search");
   for (const hit of result.hits) {
     const card = page.locator(`[data-result="${hit.slug}"]`);
     await expect(card.getByRole("heading", { level: 3 })).toHaveText(localize(hit.name, "en"));

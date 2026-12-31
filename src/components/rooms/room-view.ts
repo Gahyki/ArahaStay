@@ -34,7 +34,8 @@ export interface RoomCardView {
     badge: string;
   };
   photo: SitePhoto | null;
-  beds: string;
+  /** Each bed kind with its count ("7 double beds"), largest first: shown as Parts. */
+  beds: string[];
   // No size: the building does not publish its units' floor areas (src/seed/properties.ts).
   sleeps: string;
   amenities: { code: string; icon: string; name: string }[];
@@ -84,8 +85,8 @@ function roomCard(slug: string, room: RoomTypeView, offer: RoomOffer | null, con
     tier: { top, badge: top ? t("rooms.topTier", { tier: tierName }) : tierName },
     photo: photo ? sitePhoto(photo, locale) : null,
     beds: DOUBLE_OR_SEMI_DOUBLE.has(`${slug}/${room.code}`)
-      ? t("rooms.beds.doubleOrSemiDouble", { count: room.beds.double })
-      : bedsText(room.beds, t),
+      ? [t("rooms.beds.doubleOrSemiDouble", { count: room.beds.double })]
+      : bedItems(room.beds, t),
     sleeps: t("rooms.sleeps", { count: room.maxGuests }),
     amenities: room.amenities.map((amenity) => ({
       code: amenity.code,
@@ -96,10 +97,8 @@ function roomCard(slug: string, room: RoomTypeView, offer: RoomOffer | null, con
   };
 }
 
-export function bedsText(beds: RoomTypeView["beds"], t: StaysTranslator): string {
-  return BED_KINDS.filter((kind) => beds[kind] > 0)
-    .map((kind) => t(`rooms.beds.${kind}`, { count: beds[kind] }))
-    .join(" · ");
+export function bedItems(beds: RoomTypeView["beds"], t: StaysTranslator): string[] {
+  return BED_KINDS.filter((kind) => beds[kind] > 0).map((kind) => t(`rooms.beds.${kind}`, { count: beds[kind] }));
 }
 
 /** "Only N left" comes from real inventory only: TheHotel marks an offer scarce at or below its scarcityThreshold. */

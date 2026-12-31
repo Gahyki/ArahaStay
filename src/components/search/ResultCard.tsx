@@ -65,7 +65,10 @@ export function ResultCard({ card, href, nights, guests, first = false }: Props)
       <div className="flex flex-col gap-4 p-5 md:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 id={`result-${card.slug}`} className="text-xl font-bold text-ink-900">
+            <h3
+              id={`result-${card.slug}`}
+              className="font-display text-[1.5rem] leading-tight text-ink-900 cjk:text-[1.25rem]"
+            >
               {card.name}
             </h3>
             <p className="text-sm text-ink-600">{stays("header.place", card.place)}</p>

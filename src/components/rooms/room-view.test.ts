@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  bedsText,
+  bedItems,
   defaultPlanId,
   noRoomReason,
   type RoomCardContext,
@@ -77,13 +77,17 @@ describe("tier order", () => {
 
 describe("beds and size", () => {
   it("lists each bed kind with its count, largest first, and skips the ones the room has none of", () => {
-    expect(bedsText({ king: 2, queen: 0, double: 0, single: 0, sofa: 1 }, t)).toBe("2 king beds · 1 sofa bed");
-    expect(bedsText({ king: 1, queen: 1, double: 1, single: 2, sofa: 0 }, t)).toBe(
-      "1 king bed · 1 queen bed · 1 double bed · 2 single beds",
-    );
-    expect(bedsText({ king: 2, queen: 0, double: 0, single: 0, sofa: 1 }, staysT("ja"))).toBe(
-      "キングベッド2台 · ソファベッド1台",
-    );
+    expect(bedItems({ king: 2, queen: 0, double: 0, single: 0, sofa: 1 }, t)).toEqual(["2 king beds", "1 sofa bed"]);
+    expect(bedItems({ king: 1, queen: 1, double: 1, single: 2, sofa: 0 }, t)).toEqual([
+      "1 king bed",
+      "1 queen bed",
+      "1 double bed",
+      "2 single beds",
+    ]);
+    expect(bedItems({ king: 2, queen: 0, double: 0, single: 0, sofa: 1 }, staysT("ja"))).toEqual([
+      "キングベッド2台",
+      "ソファベッド1台",
+    ]);
   });
 
   it("gives a listing sold as either of two units a bed line true of both", () => {
@@ -93,10 +97,10 @@ describe("beds and size", () => {
     });
     const line = (slug: string, locale: "en" | "ja" = "en") =>
       roomCards({ slug, roomTypes: [large], offers: null }, { ...context, locale, t: staysT(locale) })[0]?.beds;
-    expect(line("araha-stay")).toBe("4 double or semi-double beds");
-    expect(line("araha-stay", "ja")).toBe("ダブルまたはセミダブルベッド4台");
+    expect(line("araha-stay")).toEqual(["4 double or semi-double beds"]);
+    expect(line("araha-stay", "ja")).toEqual(["ダブルまたはセミダブルベッド4台"]);
     // Another building's room of that code keeps its own bed mix.
-    expect(line("test-stay")).toBe("4 double beds");
+    expect(line("test-stay")).toEqual(["4 double beds"]);
   });
 
   it("states how many the room sleeps, and no size, which the building does not publish", () => {

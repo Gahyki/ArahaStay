@@ -1,4 +1,4 @@
-import { formatDateParts, type IsoDate, type Locale } from "@gahyki/thehotel/client";
+import { formatDate, formatDateParts, type IsoDate, type Locale } from "@gahyki/thehotel/client";
 
 /**
  * A date as formatDate writes it, cut where a line may break: before a weekday that comes last, with the bracket or
@@ -17,4 +17,9 @@ export function dateLines(date: IsoDate, locale: Locale): [string] | [string, st
   const before = text(0, weekday);
   const cut = before.search(/\s*[（(]?$/);
   return [before.slice(0, cut), before.slice(cut) + text(weekday)];
+}
+
+/** formatDate's text without the year, "Mon, Feb 15" (en), "2月15日(月)" (ja): one line in a phone's date cell. */
+export function dateWithoutYear(date: IsoDate, locale: Locale): string {
+  return formatDate(date, locale, { year: undefined });
 }

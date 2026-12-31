@@ -22,7 +22,11 @@ export function PaymentMethodPicker({ methods, value, disabled, onChange }: Prop
   const t = useTranslations("booking.payment");
   return (
     <section aria-labelledby="payment-heading" className="space-y-4">
-      <h2 id="payment-heading" tabIndex={-1} className="text-xl font-bold outline-none">
+      <h2
+        id="payment-heading"
+        tabIndex={-1}
+        className="font-display text-[1.375rem] leading-tight text-ink-900 cjk:text-[1.125rem] outline-none"
+      >
         {t("heading")}
       </h2>
       <fieldset disabled={disabled} className="min-w-0">

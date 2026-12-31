@@ -11,7 +11,9 @@ export default function PageError({ retry }: { error: unknown; retry: () => void
   return (
     <Container className="py-24 text-center">
       <div data-page-error="">
-        <h1 className="text-3xl font-bold">{t("error.title")}</h1>
+        <h1 className="font-display text-[1.75rem] leading-tight text-balance text-ink-900 cjk:text-[1.375rem] md:text-[2rem] md:cjk:text-[1.625rem]">
+          {t("error.title")}
+        </h1>
         <p className="mt-4 text-ink-600">{t("error.body")}</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Button onClick={() => retry()}>{t("error.retry")}</Button>

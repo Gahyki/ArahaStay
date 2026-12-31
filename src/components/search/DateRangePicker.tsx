@@ -25,7 +25,7 @@ import {
   weekStartOf,
   type YearMonth,
 } from "./calendar";
-import { dateLines } from "./date-lines";
+import { dateLines, dateWithoutYear } from "./date-lines";
 
 type Props = {
   id: string;
@@ -197,7 +197,7 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy, bare
             </span>
             {/* halt: half-width forms of any full-width bracket, so the weekday fits beside the date. */}
             <span className="text-[0.9375rem] leading-snug [font-feature-settings:'halt']">
-              {value[end] ? <DateText date={value[end]} locale={locale} /> : t("form.addDate")}
+              {value[end] ? <DateText date={value[end]} locale={locale} short={bare} /> : t("form.addDate")}
             </span>
           </span>
         ))}
@@ -321,15 +321,28 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy, bare
   );
 }
 
-// "2027年2月26日周五" wraps before the weekday, never inside the date or the weekday.
-function DateText({ date, locale }: { date: IsoDate; locale: Locale }) {
+// "2027年2月26日周五" wraps before the weekday, never inside the date or the weekday. `short` (the hero's bar): below sm
+// the date without its year, on one line ("Mon, Feb 15"), so the bar keeps its height and "Check availability" stays
+// above the phone's bottom bar; screen readers still hear the whole date.
+function DateText({ date, locale, short = false }: { date: IsoDate; locale: Locale; short?: boolean }) {
   const [head, tail] = dateLines(date, locale);
-  if (tail === undefined) return head;
+  const whole =
+    tail === undefined ? (
+      head
+    ) : (
+      <>
+        <span className="whitespace-nowrap">{head}</span>
+        <wbr />
+        <span className="whitespace-nowrap">{tail}</span>
+      </>
+    );
+  if (!short) return whole;
   return (
     <>
-      <span className="whitespace-nowrap">{head}</span>
-      <wbr />
-      <span className="whitespace-nowrap">{tail}</span>
+      <span aria-hidden="true" data-short-date="" className="whitespace-nowrap sm:hidden">
+        {dateWithoutYear(date, locale)}
+      </span>
+      <span className="sr-only sm:not-sr-only">{whole}</span>
     </>
   );
 }

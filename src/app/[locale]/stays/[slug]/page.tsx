@@ -156,7 +156,16 @@ export default async function StayPage({ params, searchParams }: Props) {
             chosen
               ? t.rich("rooms.stay", {
                   ...stayValues(chosen, locale),
-                  date: (date) => <span className="whitespace-nowrap">{date}</span>,
+                  date: (date) => (
+                    <span data-part="" className="whitespace-nowrap">
+                      {date}
+                    </span>
+                  ),
+                  part: (part) => (
+                    <span data-part="" className="whitespace-nowrap">
+                      {part}
+                    </span>
+                  ),
                 })
               : null
           }

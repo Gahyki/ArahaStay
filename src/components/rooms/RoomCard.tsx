@@ -6,6 +6,7 @@ import { AmenityGlyph } from "@/components/property/AmenityList";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Parts } from "@/components/ui/Parts";
 import { Price } from "@/components/ui/Price";
 import { Words } from "@/components/ui/Words";
 import { Link } from "@/i18n/navigation";
@@ -65,7 +66,7 @@ export function RoomCard({ room }: { room: RoomCardView }) {
 
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-ink-900">
               <Fact icon={<BedDouble aria-hidden="true" className="size-5 text-lagoon-700" strokeWidth={1.75} />}>
-                {room.beds}
+                <Parts items={room.beds} />
               </Fact>
               <Fact icon={<Users aria-hidden="true" className="size-5 text-lagoon-700" strokeWidth={1.75} />}>
                 {room.sleeps}

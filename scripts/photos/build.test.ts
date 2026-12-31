@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { IsoDate } from "@gahyki/thehotel";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { routing } from "../../src/i18n/routing.ts";
 import { parseSitePhotos } from "../../src/lib/site-photos/manifest.ts";
 import { buildSeed } from "../../src/seed/build.ts";
 import { t } from "../../src/seed/text.ts";
@@ -130,6 +131,12 @@ describe("photos:import", () => {
         properties: ownPlan.properties,
       }),
     ).not.toThrow();
+  });
+
+  // The header's wordmark shows only the Latin name: its name in every language holds those words (label in name).
+  it("names the logo's wordmark by the brand it shows, in every language", () => {
+    const brand = (locale: string): string => JSON.parse(readFileSync(`messages/${locale}/common.json`, "utf8")).brand;
+    expect(ownPlan.logo?.wordmark.alt).toEqual(Object.fromEntries(routing.locales.map((one) => [one, brand(one)])));
   });
 
   // A slot that names no seeded property or room type would quietly keep its placeholder.

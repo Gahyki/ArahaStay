@@ -24,7 +24,12 @@ export function StaySummary({ hold, locale, free }: Props) {
       <h2 id="summary-heading" className="sr-only">
         {t("heading")}
       </h2>
-      <p className="text-lg font-bold text-ink-900">{localize(hold.property.name, locale)}</p>
+      <p
+        data-testid="summary-property"
+        className="font-display text-[1.375rem] leading-tight text-ink-900 cjk:text-[1.125rem]"
+      >
+        {localize(hold.property.name, locale)}
+      </p>
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone="lagoon">{tier}</Badge>
         {room !== tier && <span className="font-semibold text-ink-900">{room}</span>}

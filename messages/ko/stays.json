@@ -28,7 +28,7 @@
   "rooms": {
     "title": "객실 선택",
     "datesPrompt": "날짜를 선택하시면 요금을 확인하고 예약하실 수 있습니다.",
-    "stay": "<date>{checkIn}</date> ~ <date>{checkOut}</date> · {nights}박 · {guests}명 · 객실 {rooms}개",
+    "stay": "<date>{checkIn}</date> ~ <date>{checkOut}</date> · <part>{nights}박</part> · <part>{guests}명</part> · <part>객실 {rooms}개</part>",
     "noDates": "날짜를 선택하시면 요금이 표시됩니다",
     "chooseDates": "날짜 선택",
     "soldOutAll": "선택하신 날짜는 모든 객실이 만실입니다",

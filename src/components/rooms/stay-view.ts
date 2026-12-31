@@ -8,7 +8,8 @@ type Chosen = StayQuery & { stay: NonNullable<StayQuery["stay"]> };
 
 /**
  * The values of rooms.stay, "Thu, Dec 31, 2026 – Sat, Jan 2, 2027 · 2 nights · 2 guests · 1 room", dates by TheHotel's
- * formatDate; its <date> tags mark each date, which the page keeps on one line.
+ * formatDate; its <date> tags mark each date and its <part> tags each count with its counter, which the page keeps on
+ * one line each ("2泊", never "2 / 泊").
  */
 export function stayValues(query: Chosen, locale: Locale) {
   const { checkIn, checkOut } = query.stay;

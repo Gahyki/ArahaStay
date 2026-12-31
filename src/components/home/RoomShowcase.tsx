@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import { type ReactNode, useState } from "react";
 import type { SitePhoto } from "@/components/property/photo";
+import { Parts } from "@/components/ui/Parts";
 import { Link } from "@/i18n/navigation";
 
 export type RoomTeaser = {
@@ -15,7 +16,8 @@ export type RoomTeaser = {
   /** "Top tier" on the building's top tier, else null. */
   top: string | null;
   sleeps: string;
-  beds: string;
+  /** Each bed kind with its count. */
+  beds: string[];
   href: string;
   photo: SitePhoto | null;
 };
@@ -67,11 +69,7 @@ export function RoomShowcase({ rooms, see }: Props) {
                     </Link>
                   </h3>
                   <p className="mt-2 text-sm text-ink-600">
-                    {room.sleeps}
-                    <span aria-hidden="true" className="px-2 text-sand-700/50">
-                      ·
-                    </span>
-                    {room.beds}
+                    <Parts items={[room.sleeps, ...room.beds]} />
                   </p>
                   <span
                     className={`mt-4 inline-flex items-center gap-2 text-sm text-lagoon-800 transition-opacity duration-500 group-hover:underline group-hover:underline-offset-4 ${on ? "" : "lg:opacity-0"}`}

@@ -101,7 +101,7 @@ export function GuestForm({ locale, fields, errors, countries, emails, disabled,
   return (
     <section aria-labelledby="guest-heading" className="space-y-6">
       <div>
-        <h2 id="guest-heading" className="text-xl font-bold">
+        <h2 id="guest-heading" className="font-display text-[1.375rem] leading-tight text-ink-900 cjk:text-[1.125rem]">
           {t("heading")}
         </h2>
         <p className="mt-1 text-ink-600">{t("intro")}</p>

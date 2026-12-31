@@ -28,7 +28,7 @@
   "rooms": {
     "title": "Choose your room",
     "datesPrompt": "Add your dates to see prices and book.",
-    "stay": "<date>{checkIn}</date> – <date>{checkOut}</date> · {nights, plural, one {# night} other {# nights}} · {guests, plural, one {# guest} other {# guests}} · {rooms, plural, one {# room} other {# rooms}}",
+    "stay": "<date>{checkIn}</date> – <date>{checkOut}</date> · <part>{nights, plural, one {# night} other {# nights}}</part> · <part>{guests, plural, one {# guest} other {# guests}}</part> · <part>{rooms, plural, one {# room} other {# rooms}}</part>",
     "noDates": "Add dates to see prices",
     "chooseDates": "Choose dates",
     "soldOutAll": "Fully booked for these dates",

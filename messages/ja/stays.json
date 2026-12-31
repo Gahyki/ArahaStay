@@ -28,7 +28,7 @@
   "rooms": {
     "title": "お部屋を選ぶ",
     "datesPrompt": "日程を入力すると、料金の確認とご予約ができます。",
-    "stay": "<date>{checkIn}</date>〜<date>{checkOut}</date>・{nights}泊・{guests}名・{rooms}室",
+    "stay": "<date>{checkIn}</date>〜<date>{checkOut}</date>・<part>{nights}泊</part>・<part>{guests}名</part>・<part>{rooms}室</part>",
     "noDates": "日程を入力すると料金が表示されます",
     "chooseDates": "日程を選ぶ",
     "soldOutAll": "この日程は全室満室です",

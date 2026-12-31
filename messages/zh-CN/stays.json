@@ -28,7 +28,7 @@
   "rooms": {
     "title": "选择房间",
     "datesPrompt": "选择日期即可查看价格并预订。",
-    "stay": "<date>{checkIn}</date> – <date>{checkOut}</date> · {nights}晚 · {guests}位住客 · {rooms}间",
+    "stay": "<date>{checkIn}</date> – <date>{checkOut}</date> · <part>{nights}晚</part> · <part>{guests}位住客</part> · <part>{rooms}间</part>",
     "noDates": "选择日期后即可查看价格",
     "chooseDates": "选择日期",
     "soldOutAll": "所选日期已全部订满",

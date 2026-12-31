@@ -4,7 +4,7 @@ import { zonedTimeParts } from "../../src/lib/hotel-time";
 import { amenities, contentBySlug } from "../../src/seed/content.ts";
 import { SCARCITY_THRESHOLD } from "../../src/server/settings.ts";
 import { watchForErrors } from "../support/errors";
-import { lineStarts } from "../support/layout";
+import { expectWrapsBetweenParts, lineStarts } from "../support/layout";
 import { text } from "../support/messages";
 import { BUILDING, LOCALES, openStay, plan, roomCard, tierName, topTierName } from "../support/plan";
 import { expect, test } from "../support/test";
@@ -264,6 +264,24 @@ test("on phones a Japanese room or tier name wraps only between its words", asyn
         starts.every((start) => ends.has(start)),
         `${lines.join(" / ")} at ${width} px`,
       ).toBe(true);
+    }
+  }
+});
+
+test("on phones the stay and each room's beds wrap between their parts, never inside a count", async ({
+  page,
+  isMobile,
+}, testInfo) => {
+  test.skip(!isMobile, "phones only");
+  for (const locale of LOCALES) {
+    await page.goto(stayUrl(locale, BUILDING, openNight(testInfo)));
+    const stay = page.locator("[data-stay-summary] > span");
+    const beds = page.locator("article[data-room] li:has([data-part])");
+    await expect(beds).toHaveCount(3);
+    for (const width of [320, 344, 360, 375, 390, 414]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expectWrapsBetweenParts(stay, `${locale} at ${width} px`, true);
+      for (const line of await beds.all()) await expectWrapsBetweenParts(line, `${locale} at ${width} px`);
     }
   }
 });

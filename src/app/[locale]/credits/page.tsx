@@ -18,7 +18,9 @@ export default function CreditsPage() {
   const locale = useLocale();
   return (
     <Container className="py-12 md:py-16">
-      <h1 className="text-3xl font-bold">{t("title")}</h1>
+      <h1 className="font-display text-[1.75rem] leading-tight text-balance text-ink-900 cjk:text-[1.375rem] md:text-[2rem] md:cjk:text-[1.625rem]">
+        {t("title")}
+      </h1>
       {/* The property's own photos are its own or used with permission; the placeholders below keep their credits. */}
       <p className="mt-3 max-w-2xl text-ink-600">
         {joinSentences(locale, t(sitePhotos.all.length > 0 ? "ownPhotos" : "intro"), t("changes"))}

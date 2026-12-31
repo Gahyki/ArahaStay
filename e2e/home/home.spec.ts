@@ -1,10 +1,12 @@
+import { formatDate } from "@gahyki/thehotel/client";
 import type { Locator, Page } from "@playwright/test";
 import { localize } from "../../src/i18n/hotel";
 import { apiAllReviews, apiDetail, apiProperties, apiReviews } from "../search/support";
 import { watchForErrors } from "../support/errors";
 import { HOME_ORDER, homeSections } from "../support/home";
+import { expectWrapsBetweenParts } from "../support/layout";
 import { text } from "../support/messages";
-import { BUILDING, LOCALES, topTierName } from "../support/plan";
+import { BUILDING, LOCALES, plan, topTierName } from "../support/plan";
 import { expect, test } from "../support/test";
 import { blockTiles, isTileError, serveTiles } from "../support/tiles";
 
@@ -56,22 +58,40 @@ for (const locale of LOCALES) {
       expect(errors).toEqual([]);
     });
 
-    test("on short phones Check availability sits wholly above the bottom bar", async ({ page, isMobile }) => {
+    test("on short phones Check availability sits wholly above the bottom bar, with dates chosen too", async ({
+      page,
+      isMobile,
+    }) => {
       test.skip(!isMobile, "phones only");
       const cta = page.getByRole("button", { name: text(locale, "home", "hero.checkAvailability"), exact: true });
       const bar = page.locator('[data-bottom-bar="default"]');
-      for (const [width, height] of [
-        [375, 667],
-        [390, 664],
-        [360, 640],
-      ] as const) {
-        await page.setViewportSize({ width, height });
-        await page.goto(`/${locale}`);
-        await expect(cta).toBeVisible();
-        const [button, top] = [await cta.boundingBox(), await bar.boundingBox()];
-        expect(button && top, `${width}×${height}`).toBeTruthy();
-        expect((button?.y ?? 0) + (button?.height ?? 0), `${width}×${height}`).toBeLessThanOrEqual(top?.y ?? 0);
-        await expectUncovered(cta);
+      const stay = plan.open[0];
+      if (!stay) throw new Error("no open stay");
+      // A guest presses it after choosing dates: each date stays on one line, so the bar keeps its height.
+      for (const query of ["", `?checkIn=${stay.checkIn}&checkOut=${stay.checkOut}`]) {
+        for (const [width, height] of [
+          [375, 667],
+          [390, 664],
+          [360, 640],
+          [320, 568],
+        ] as const) {
+          const at = `${width}×${height}${query}`;
+          await page.setViewportSize({ width, height });
+          await page.goto(`/${locale}${query}`);
+          await expect(cta).toBeVisible();
+          if (query) {
+            // Without its year on the screen; whole for screen readers.
+            const [checkIn, checkOut] = [stay.checkIn, stay.checkOut].map((date) =>
+              formatDate(date, locale).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+            );
+            const name = new RegExp(`${checkIn}.*${checkOut}`);
+            await expect(page.locator("#hero-search-dates")).toHaveAccessibleName(name);
+          }
+          const [button, top] = [await cta.boundingBox(), await bar.boundingBox()];
+          expect(button && top, at).toBeTruthy();
+          expect((button?.y ?? 0) + (button?.height ?? 0), at).toBeLessThanOrEqual(top?.y ?? 0);
+          await expectUncovered(cta);
+        }
       }
     });
 
@@ -183,8 +203,23 @@ test("Leaflet loads only when the map comes into view, then shows tiles and numb
   await map.scrollIntoViewIfNeeded();
   await expect(map).toHaveAttribute("data-map-state", "ready");
   await expect(map.locator(".leaflet-marker-icon")).not.toHaveCount(0);
+  // The place list is what keyboards and screen readers use: the markers are no tab stops.
+  expect(
+    await map
+      .locator(".leaflet-marker-icon")
+      .evaluateAll((markers) => markers.map((one) => (one as HTMLElement).tabIndex).filter((index) => index >= 0)),
+  ).toEqual([]);
   await expect(map.locator(".leaflet-control-attribution")).toContainText("OpenStreetMap");
   await expect.poll(tiles).toBeGreaterThan(0);
+  // The map keeps its own colors (the owner's choice): no filter on its tiles.
+  await expect(map.locator("img.leaflet-tile").first()).toBeAttached();
+  expect(
+    await map.evaluate((element) =>
+      [element.querySelector(".leaflet-tile-pane"), element.querySelector("img.leaflet-tile")].map(
+        (one) => one && getComputedStyle(one).filter,
+      ),
+    ),
+  ).toEqual(["none", "none"]);
   await page.waitForLoadState("networkidle");
   expect(errors).toEqual([]);
 });
@@ -222,6 +257,39 @@ test("the hero with the booking form, then the rooms, the reviews and the neighb
   expect(await homeSections(page)).toEqual(HOME_ORDER);
   await expect(page.locator("[data-social-proof]")).toHaveAttribute("aria-labelledby", "reviews-title");
   await expect(page.locator("#reviews-title")).toHaveText(text("en", "home", "socialProof.title"));
+});
+
+// No quote has a control, so the row itself is a tab stop (axe: scrollable-region-focusable).
+test("a keyboard reaches the guest quotes after the rooms and moves through them with the arrow keys", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "keyboard");
+  await page.goto("/en");
+  const slides = page.getByRole("list", { name: text("en", "home", "socialProof.quotesLabel") });
+  await expect(slides).toHaveAttribute("tabindex", "0");
+  await page.locator("[data-room-teaser] a").last().focus();
+  await page.keyboard.press("Tab");
+  await expect(slides).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => slides.evaluate((row) => Math.round(row.scrollLeft / row.clientWidth))).toBe(1);
+});
+
+// Japanese, the default, has no spaces: without its parts a phone broke "ソファベッド1 / 台" and "ソファベッ / ド1台".
+test("on phones each room's guests and beds wrap between their parts, never inside a count", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "phones only");
+  for (const locale of LOCALES) {
+    await page.goto(`/${locale}`);
+    const lines = page.locator("[data-room-teaser] p:has([data-part])");
+    await expect(lines).toHaveCount(3);
+    for (const width of [320, 344, 360, 375, 390, 414]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const line of await lines.all()) await expectWrapsBetweenParts(line, `${locale} at ${width} px`);
+    }
+  }
 });
 
 test("the building's rooms, top tier first, each lead to its card on the building's page with the stay", async ({

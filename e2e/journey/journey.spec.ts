@@ -4,6 +4,7 @@ import { chooseMethod, expectConfirmation, fillGuest, pay } from "../booking/hel
 import { pickDay } from "../search/support";
 import { bookingOf, cancelBookingsOf } from "../support/db";
 import { watchForErrors } from "../support/errors";
+import { expectDisplayHeadings } from "../support/layout";
 import { waitForEmail } from "../support/mail";
 import { text } from "../support/messages";
 import { BUILDING, LOCALES, type Locale, openStay, topTierName, yen } from "../support/plan";
@@ -35,6 +36,7 @@ for (const [index, locale] of LOCALES.entries()) {
     });
     await page.goto(`/${locale}`);
     await expectStep(page, locale, "dates");
+    await expectDisplayHeadings(page, "on the home page");
     await page.locator("#hero-search-dates").click();
     const calendar = page.locator("#hero-search-dates-calendar");
     await pickDay(calendar, locale, stay.checkIn);
@@ -48,6 +50,7 @@ for (const [index, locale] of LOCALES.entries()) {
 
     // Step 2: the top tier first; book its rate plan (from the phone's bottom bar on phones).
     await expectStep(page, locale, "room");
+    await expectDisplayHeadings(page, "on the rooms");
     await expect(page.locator("#rooms")).toBeInViewport();
     const top = page.locator("article[data-room]").first();
     await expect(top.getByRole("heading", { level: 3 })).toHaveText(topTierName(locale));
@@ -67,6 +70,9 @@ for (const [index, locale] of LOCALES.entries()) {
     const holdId = page.url().split("/").at(-1) as string;
     try {
       await expectStep(page, locale, "details");
+      // Each step's headings are set alike, through to the confirmation.
+      await expect(page.getByTestId("summary-property")).toBeVisible();
+      await expectDisplayHeadings(page, "on details and payment", '[data-testid="summary-property"]');
       await expect(page.getByTestId("review-total")).toContainText(yen(total, locale));
       await expect(page.getByTestId("review-checkIn")).toContainText(formatDate(stay.checkIn, locale));
       // Pages wrap the policy's lines; the email and the stored text keep its line breaks.
@@ -76,6 +82,7 @@ for (const [index, locale] of LOCALES.entries()) {
       await pay(page, testInfo);
 
       const bookingId = await expectConfirmation(page, locale);
+      await expectDisplayHeadings(page, "on the confirmation");
       const reference = (await page.getByTestId("booking-reference").innerText()).trim();
       await expect(page.getByTestId("confirmation-total")).toContainText(yen(total, locale));
       await expect(page.getByTestId("confirmation-policy")).toHaveText(policy);

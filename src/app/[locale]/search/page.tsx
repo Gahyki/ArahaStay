@@ -92,7 +92,9 @@ async function SearchContent({ params, locale }: { params: Params; locale: Local
       <div className="border-b border-sand-200 bg-sand-100">
         <Container className="py-6 md:py-8">
           <StepIndicator current={1} />
-          <h1 className="mt-4 text-2xl font-bold text-ink-900 md:text-3xl">{t("results.title")}</h1>
+          <h1 className="mt-4 font-display text-[1.75rem] leading-tight text-balance text-ink-900 cjk:text-[1.375rem] md:text-[2rem] md:cjk:text-[1.625rem]">
+            {t("results.title")}
+          </h1>
           <div className="mt-4">
             <SearchForm
               key={`${searchHref("/search", query)}|${outcome.kind === "issues" ? JSON.stringify(outcome.issues) : ""}`}
@@ -118,7 +120,7 @@ async function SearchContent({ params, locale }: { params: Params; locale: Local
         )}
         {outcome.kind === "noDates" && (
           <section aria-labelledby="pick-dates">
-            <h2 id="pick-dates" className="text-xl font-bold text-ink-900">
+            <h2 id="pick-dates" className="font-display text-[1.375rem] leading-tight text-ink-900 cjk:text-[1.125rem]">
               {t("results.pickDates")}
             </h2>
             <StayGrid properties={listed} query={stayQuery} cta={t("results.seeStay")} />
@@ -150,7 +152,7 @@ async function Results({
   return (
     <section aria-labelledby="results-count" className="flex flex-col gap-6">
       <div>
-        <h2 id="results-count" className="text-xl font-bold text-ink-900">
+        <h2 id="results-count" className="font-display text-[1.375rem] leading-tight text-ink-900 cjk:text-[1.125rem]">
           {t("count", { count: cards.length })}
         </h2>
         <p className="text-ink-600" data-summary>
@@ -176,7 +178,9 @@ async function Results({
       ))}
       {unavailable.length > 0 && (
         <div>
-          <h2 className="text-lg font-bold text-ink-900">{t("unavailableTitle")}</h2>
+          <h2 className="font-display text-[1.375rem] leading-tight text-ink-900 cjk:text-[1.125rem]">
+            {t("unavailableTitle")}
+          </h2>
           <ul className="mt-3 flex flex-col gap-3">
             {unavailable.map((card) => (
               <UnavailableResult

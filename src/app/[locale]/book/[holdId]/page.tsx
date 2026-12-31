@@ -65,7 +65,9 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
   const header = (
     <>
       <StepIndicator current={3} />
-      <h1 className="mt-6 text-3xl leading-tight font-bold text-balance md:text-4xl">{t("page.title")}</h1>
+      <h1 className="mt-6 font-display text-[1.75rem] leading-tight text-balance text-ink-900 cjk:text-[1.375rem] md:text-[2rem] md:cjk:text-[1.625rem]">
+        {t("page.title")}
+      </h1>
     </>
   );
 

@@ -527,7 +527,7 @@ function SavedGuest({ fields, locale }: { fields: GuestFields; locale: Locale })
   const name = displayName(fields, locale);
   return (
     <section aria-labelledby="guest-heading" className="space-y-1">
-      <h2 id="guest-heading" className="text-xl font-bold">
+      <h2 id="guest-heading" className="font-display text-[1.375rem] leading-tight text-ink-900 cjk:text-[1.125rem]">
         {t("savedHeading")}
       </h2>
       {name && <p className="font-semibold text-ink-900">{name}</p>}

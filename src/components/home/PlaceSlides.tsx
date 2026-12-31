@@ -4,8 +4,8 @@ import type { PlacePhotoView } from "@/lib/site-photos";
 
 type Props = { photos: PlacePhotoView[]; label: string; previous: string; next: string };
 
-// The home page's neighborhood, one photo at a time (the building's page shows them in a row: PlacePhotos). Only a
-// build with the property's own photos has any; otherwise this renders nothing.
+// The home page's neighborhood, one photo at a time (the building's page shows none). Only a build with the property's
+// own photos has any; otherwise this renders nothing.
 export function PlaceSlides({ photos, label, previous, next }: Props) {
   if (photos.length === 0) return null;
   return (

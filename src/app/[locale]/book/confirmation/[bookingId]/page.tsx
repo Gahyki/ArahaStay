@@ -101,7 +101,9 @@ export default async function ConfirmationPage({ params }: PageProps<"/[locale]/
       <div className="flex items-start gap-3">
         <CircleCheck aria-hidden="true" className="mt-1 size-8 shrink-0 text-lagoon-700" strokeWidth={1.75} />
         <div>
-          <h1 className="text-3xl leading-tight font-bold text-balance">{t("confirmation.title")}</h1>
+          <h1 className="font-display text-[1.75rem] leading-tight text-balance text-ink-900 cjk:text-[1.375rem] md:text-[2rem] md:cjk:text-[1.625rem]">
+            {t("confirmation.title")}
+          </h1>
           {name && <p className="mt-2 text-lg text-ink-900">{t("confirmation.thanks", { name })}</p>}
         </div>
       </div>
@@ -161,7 +163,9 @@ export default async function ConfirmationPage({ params }: PageProps<"/[locale]/
       </Card>
 
       <Card className="p-5 sm:p-6">
-        <h2 className="text-xl font-bold">{t("confirmation.policy")}</h2>
+        <h2 className="font-display text-[1.375rem] leading-tight text-ink-900 cjk:text-[1.125rem]">
+          {t("confirmation.policy")}
+        </h2>
         <CancellationState free={free} zone={snapshot.timezone} locale={locale} />
         <p className="mt-3 text-sm text-ink-600">{t("confirmation.policyNote")}</p>
         <p

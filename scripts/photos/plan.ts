@@ -188,7 +188,9 @@ export const plan: PhotoPlan = {
       "Araha Stay 沖繩度假公寓",
       "Araha Stay 오키나와 리조트 콘도미니엄",
     ),
-    wordmark: { top: 116, alt: t("Araha Stay", "アラハステイ", "Araha Stay", "Araha Stay", "아라하 스테이") },
+    // The wordmark shows the Latin name alone, so it is named by those words in every language (WCAG 2.5.3, label in
+    // name: "Araha Stay" said to voice control reaches the header's home link on the Japanese page too).
+    wordmark: { top: 116, alt: t("Araha Stay", "Araha Stay", "Araha Stay", "Araha Stay", "Araha Stay") },
   },
   // The sea first. Phones show about half of this wide photo: keep the islet and the shallows in it; from md up the
   // box is a little wider than the photo, so a bit more sand than sky.

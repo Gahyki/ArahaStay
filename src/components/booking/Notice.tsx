@@ -26,7 +26,11 @@ export function Notice({ title, children, actions, icon, variant = "panel", leve
     <div className={variants[variant]} data-testid={testId}>
       <div className="flex items-start gap-3">
         {icon && <span className="mt-0.5 shrink-0 text-lagoon-700">{icon}</span>}
-        <Heading ref={headingRef} tabIndex={-1} className="min-w-0 text-xl font-bold text-ink-900 outline-none">
+        <Heading
+          ref={headingRef}
+          tabIndex={-1}
+          className="min-w-0 font-display text-[1.375rem] leading-tight text-ink-900 cjk:text-[1.125rem] outline-none"
+        >
           {title}
         </Heading>
       </div>

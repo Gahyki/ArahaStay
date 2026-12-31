@@ -1,3 +1,4 @@
+import { PAGE_COLORS } from "../src/app/page-colors";
 import { own } from "./photos/support";
 import { watchForErrors } from "./support/errors";
 import { NARROW_PHONE } from "./support/layout";
@@ -59,6 +60,16 @@ for (const locale of LOCALES) {
     expect(errors).toEqual([]);
   });
 }
+
+// The owner's warm white (globals.css sand-50), in the browser's own bar as well.
+test("the page and the browser's theme color are the warm white", async ({ page }) => {
+  await page.goto("/ja");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", PAGE_COLORS.background);
+  const rgb = PAGE_COLORS.background.match(/[0-9a-f]{2}/g)?.map((hex) => Number.parseInt(hex, 16));
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe(
+    `rgb(${rgb?.join(", ")})`,
+  );
+});
 
 // Korean is neither the default nor the browser's language, so only the saved choice leads back to it.
 test("the language choice is kept for the next visit", async ({ page, isMobile }) => {

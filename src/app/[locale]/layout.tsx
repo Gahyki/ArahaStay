@@ -9,6 +9,7 @@ import { MobileBottomBar } from "@/components/ui/MobileBottomBar";
 import { ClientMessages } from "@/i18n/ClientMessages";
 import { routing } from "@/i18n/routing";
 import { displayFace } from "../fonts/display";
+import { PAGE_COLORS } from "../page-colors";
 import "../globals.css";
 
 export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   return { title: { default: t("brand"), template: `%s · ${t("brand")}` }, description: t("footer.tagline") };
 }
 
-export const viewport: Viewport = { themeColor: "#fbf9f5" };
+export const viewport: Viewport = { themeColor: PAGE_COLORS.background };
 
 export default async function LocaleLayout({ children, params }: LayoutProps<"/[locale]">) {
   const { locale } = await params;

@@ -47,7 +47,7 @@ export function ReviewPanel({ hold, locale, policyText, free }: Props) {
 
   return (
     <section aria-labelledby="review-heading" className="space-y-5">
-      <h2 id="review-heading" className="text-xl font-bold">
+      <h2 id="review-heading" className="font-display text-[1.375rem] leading-tight text-ink-900 cjk:text-[1.125rem]">
         {t("heading")}
       </h2>
 

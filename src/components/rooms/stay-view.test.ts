@@ -13,19 +13,23 @@ function chosen(search: string) {
 
 type Chosen = ReturnType<typeof chosen>;
 const stayText = (stay: Chosen, locale: "en" | "ja") =>
-  staysT(locale).markup("rooms.stay", { ...stayValues(stay, locale), date: (date) => `[${date}]` });
+  staysT(locale).markup("rooms.stay", {
+    ...stayValues(stay, locale),
+    date: (date) => `[${date}]`,
+    part: (part) => `{${part}}`,
+  });
 
 describe("the stay in words", () => {
   it("gives both dates with TheHotel's formatter, then nights, guests and rooms", () => {
-    // Each date marked, so the page keeps it on one line.
+    // Each date and each count with its counter marked, so the page keeps each on one line.
     expect(stayText(chosen("checkIn=2026-12-31&checkOut=2027-01-02"), "en")).toBe(
-      "[Thu, Dec 31, 2026] – [Sat, Jan 2, 2027] · 2 nights · 2 guests · 1 room",
+      "[Thu, Dec 31, 2026] – [Sat, Jan 2, 2027] · {2 nights} · {2 guests} · {1 room}",
     );
     expect(stayText(chosen("checkIn=2028-02-28&checkOut=2028-03-01&guests=1"), "en")).toBe(
-      "[Mon, Feb 28, 2028] – [Wed, Mar 1, 2028] · 2 nights · 1 guest · 1 room",
+      "[Mon, Feb 28, 2028] – [Wed, Mar 1, 2028] · {2 nights} · {1 guest} · {1 room}",
     );
     expect(stayText(chosen("checkIn=2026-12-31&checkOut=2027-01-01&guests=4&rooms=2"), "ja")).toBe(
-      "[2026年12月31日(木)]〜[2027年1月1日(金)]・1泊・4名・2室",
+      "[2026年12月31日(木)]〜[2027年1月1日(金)]・{1泊}・{4名}・{2室}",
     );
   });
 

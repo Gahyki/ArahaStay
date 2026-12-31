@@ -1,4 +1,8 @@
 import { type HotelSettings, MIN_CLIENT_KEY_SECRET_LENGTH } from "@gahyki/thehotel";
+import { hotelI18nSettings } from "@/i18n/hotel";
+import { formatPropertyAddress } from "@/lib/address";
+import { GUEST_NAMES } from "@/lib/names";
+import { PAYMENT_METHODS } from "@/payments/methods";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -11,9 +15,21 @@ const PLACEHOLDER = /^development-only/;
 // The label says only "Only 1 left" (docs/ui.md). TheHotel marks an offer scarce only once some of its rooms are taken.
 export const SCARCITY_THRESHOLD = 1;
 
+/**
+ * What the site tells TheHotel about itself whatever the environment: its languages, payment methods, the name parts
+ * guests give and how its addresses read. Tests build their deps with it.
+ */
+export const SITE_SETTINGS = {
+  i18n: hotelI18nSettings,
+  paymentMethods: PAYMENT_METHODS,
+  guestNames: GUEST_NAMES,
+  formatPropertyAddress,
+  scarcityThreshold: SCARCITY_THRESHOLD,
+} satisfies Partial<HotelSettings>;
+
 export function hotelSettings(env: Env = process.env): Partial<HotelSettings> {
   const settings: Partial<HotelSettings> = {
-    scarcityThreshold: SCARCITY_THRESHOLD,
+    ...SITE_SETTINGS,
     clientIpHeader: env.VERCEL ? VERCEL_CLIENT_IP_HEADER : null,
     clientKeySecret: env.HOTEL_CLIENT_KEY_SECRET || null,
   };

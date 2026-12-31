@@ -1,14 +1,6 @@
-import { type Locale, localize } from "@gahyki/thehotel/client";
+import type { Locale } from "@gahyki/thehotel/client";
 import type { PropertyDetail } from "@gahyki/thehotel/search";
-
-/** Japanese order, largest unit first, with the postal code on its own line: 〒904-0116 / 沖縄県中頭郡北谷町北前0-3-12 (building). */
-export function japaneseAddress(address: PropertyDetail["address"]): { postalCode: string; place: string } {
-  const { postalCode, prefecture, municipality, streetAddress, building } = address;
-  return {
-    postalCode: `〒${postalCode}`,
-    place: `${prefecture}${municipality}${streetAddress}${building ? ` ${building}` : ""}`,
-  };
-}
+import { localize } from "@/i18n/hotel";
 
 export interface TierStep {
   code: string;

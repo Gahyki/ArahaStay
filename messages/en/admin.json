@@ -75,6 +75,7 @@
     "price": "Price",
     "roomNight": "Room, {date}",
     "tax": "Consumption tax",
+    "taxIncluded": "{name} included",
     "total": "Total",
     "paid": "Paid",
     "refunded": "Refunded",

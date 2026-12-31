@@ -1,17 +1,19 @@
 import { type Clock, createHotelDeps, type IsoDate } from "@gahyki/thehotel";
-import { addDays, hotelLocalToInstant } from "@gahyki/thehotel/dates";
+import { addDays, localToInstant } from "@gahyki/thehotel/dates";
 import { describeDb } from "@gahyki/thehotel/testing/vitest";
 import { beforeAll, expect, it } from "vitest";
+import { SITE_TIME_ZONE } from "@/i18n/hotel";
 import { buildSeed } from "@/seed/build.ts";
 import { SLUGS } from "@/seed/plan.ts";
 import { writeSeed } from "@/seed/write.ts";
+import { SITE_SETTINGS } from "@/server/settings";
 import { loadStayPage } from "./load";
 
 const TODAY = "2026-12-30" as IsoDate;
 const TOMORROW = addDays(TODAY, 1);
 const seed = buildSeed(TODAY);
 const open = seed.plan.open[0];
-const midnight = hotelLocalToInstant(TOMORROW, "00:00");
+const midnight = localToInstant(TOMORROW, "00:00", SITE_TIME_ZONE);
 
 const at = (time: Date): Clock => ({ now: () => time });
 // The page reads the URL a millisecond before midnight in Tokyo; TheHotel checks the stay after it.
@@ -22,8 +24,8 @@ function acrossMidnight(): Clock {
 
 describeDb("the property page's data", (database) => {
   const load = (clock: Clock, slug: string, search: string) =>
-    loadStayPage(createHotelDeps({ db: database().db, clock }), slug, search);
-  const morning = at(hotelLocalToInstant(TODAY, "09:00"));
+    loadStayPage(createHotelDeps({ db: database().db, clock, settings: SITE_SETTINGS }), slug, search);
+  const morning = at(localToInstant(TODAY, "09:00", SITE_TIME_ZONE));
   const openStay = `checkIn=${open?.checkIn}&checkOut=${open?.checkOut}`;
   const tonight = `checkIn=${TODAY}&checkOut=${TOMORROW}`;
 

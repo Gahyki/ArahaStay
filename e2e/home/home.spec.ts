@@ -1,5 +1,5 @@
-import { localize } from "@gahyki/thehotel/client";
 import type { Locator, Page } from "@playwright/test";
+import { localize } from "../../src/i18n/hotel";
 import { apiDetail, apiProperties, apiReviews } from "../search/support";
 import { watchForErrors } from "../support/errors";
 import { text } from "../support/messages";
@@ -76,7 +76,7 @@ for (const locale of LOCALES) {
       expect(properties).toHaveLength(1);
       await expect(proof).toContainText(
         text(locale, "home", "socialProof.single", {
-          name: localize(building?.name ?? { en: "", ja: "", zhCN: "", zhTW: "", ko: "" }, locale),
+          name: localize(building?.name ?? { en: "", ja: "", "zh-CN": "", "zh-TW": "", ko: "" }, locale),
         }),
       );
 
@@ -105,7 +105,7 @@ for (const locale of LOCALES) {
       await expect(places).toBeVisible();
       await expect(places.locator("li").first()).toBeVisible();
       await expect(places.locator("li").first()).toContainText(
-        localize(place?.name ?? { en: "", ja: "", zhCN: "", zhTW: "", ko: "" }, locale),
+        localize(place?.name ?? { en: "", ja: "", "zh-CN": "", "zh-TW": "", ko: "" }, locale),
       );
       await expect(places.locator("li").first()).toContainText(
         text(locale, "search", place?.mode === "drive" ? "location.drive" : "location.walk", {

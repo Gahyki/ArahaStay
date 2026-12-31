@@ -1,5 +1,5 @@
 import { toPublicBookingView } from "@gahyki/thehotel/booking";
-import { formatHotelDate, formatHotelTime, localize } from "@gahyki/thehotel/client";
+import { formatDate } from "@gahyki/thehotel/client";
 import { CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -16,7 +16,10 @@ import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { Price } from "@/components/ui/Price";
 import { sendsEmail } from "@/email/transport";
+import { localize } from "@/i18n/hotel";
 import { routing } from "@/i18n/routing";
+import { formatZonedTime } from "@/lib/hotel-time";
+import { totalOf } from "@/lib/price";
 import { searchTarget } from "@/lib/site-mode";
 import { HOLD_COOKIE, readHoldIds } from "@/server/hold-cookie";
 import { hotel } from "@/server/hotel";
@@ -121,17 +124,21 @@ export default async function ConfirmationPage({ params }: PageProps<"/[locale]/
           )}
           <div>
             <dt className="text-sm text-ink-600">{t("review.checkIn")}</dt>
-            <dd className="mt-1 font-semibold text-ink-900">{formatHotelDate(view.stay.checkIn, locale)}</dd>
+            <dd className="mt-1 font-semibold text-ink-900">{formatDate(view.stay.checkIn, locale)}</dd>
             <dd className="text-sm text-ink-600">
-              {t("review.from", { time: formatHotelTime(view.policy.snapshot.checkInTime, locale) })}
+              {t("review.from", {
+                time: formatZonedTime(view.policy.snapshot.checkInTime, view.policy.snapshot.timezone, locale),
+              })}
             </dd>
           </div>
           <div>
             <dt className="text-sm text-ink-600">{t("review.checkOut")}</dt>
-            <dd className="mt-1 font-semibold text-ink-900">{formatHotelDate(view.stay.checkOut, locale)}</dd>
+            <dd className="mt-1 font-semibold text-ink-900">{formatDate(view.stay.checkOut, locale)}</dd>
             {hold && (
               <dd className="text-sm text-ink-600">
-                {t("review.until", { time: formatHotelTime(hold.property.checkOutTime, locale) })}
+                {t("review.until", {
+                  time: formatZonedTime(hold.property.checkOutTime, hold.property.timezone, locale),
+                })}
               </dd>
             )}
           </div>
@@ -145,7 +152,7 @@ export default async function ConfirmationPage({ params }: PageProps<"/[locale]/
           <div>
             <dt className="text-sm text-ink-600">{t("confirmation.total")}</dt>
             <dd className="mt-1" data-testid="confirmation-total">
-              <Price amount={view.quote.totalYen} unit="total" size="lg" />
+              <Price {...totalOf(view.quote)} unit="total" size="lg" />
             </dd>
           </div>
         </dl>

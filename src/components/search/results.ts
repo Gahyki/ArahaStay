@@ -1,4 +1,4 @@
-import { type Locale, localize } from "@gahyki/thehotel/client";
+import type { Locale } from "@gahyki/thehotel/client";
 import type {
   PhotoView,
   PlaceView,
@@ -7,14 +7,15 @@ import type {
   RatingSummary,
   RoomOffer,
 } from "@gahyki/thehotel/search";
+import { localize } from "@/i18n/hotel";
 
 export interface TierSummary {
   code: string;
   /** 0 is the property's top tier. */
   rank: number;
   name: string;
-  /** The lowest tax-inclusive total for the stay in this tier. */
-  fromTotalYen: number;
+  /** The lowest tax-inclusive total for the stay in this tier, in the card's currency. */
+  fromTotal: number;
   /** Rooms left, only when every room type of the tier is scarce (offers[].scarce); null otherwise. */
   roomsLeft: number | null;
 }
@@ -27,7 +28,9 @@ export interface ResultCard {
   photo: PhotoView | null;
   rating: RatingSummary | null;
   /** The lowest tax-inclusive total for the whole stay. */
-  totalYen: number;
+  total: number;
+  /** The building's: every amount of the card is in its minor unit. */
+  currency: string;
   /** The property's top tier first. */
   tiers: TierSummary[];
 }
@@ -60,7 +63,7 @@ export function tierSummaries(offers: readonly RoomOffer[], locale: Locale): Tie
         code: tier.code,
         rank: tier.rank,
         name: localize(tier.name, locale),
-        fromTotalYen: lowestTotal(group),
+        fromTotal: lowestTotal(group),
         roomsLeft: scarce ? group.reduce((sum, offer) => sum + offer.availableRooms, 0) : null,
       };
     })
@@ -68,7 +71,7 @@ export function tierSummaries(offers: readonly RoomOffer[], locale: Locale): Tie
 }
 
 function lowestTotal(offers: readonly RoomOffer[]): number {
-  return Math.min(...offers.flatMap((offer) => offer.ratePlans.map((plan) => plan.quote.totalYen)));
+  return Math.min(...offers.flatMap((offer) => offer.ratePlans.map((plan) => plan.quote.total)));
 }
 
 // TheHotel returns only properties with offers, and only offers with a quoted plan.
@@ -80,7 +83,8 @@ export function resultCard(hit: PropertySearchHit, locale: Locale): ResultCard {
     place: placeOf(hit.area, hit.region, locale),
     photo: hit.photo,
     rating: hit.rating,
-    totalYen: hit.fromTotalYen,
+    total: hit.fromTotal,
+    currency: hit.currency,
     tiers: tierSummaries(hit.offers, locale),
   };
 }

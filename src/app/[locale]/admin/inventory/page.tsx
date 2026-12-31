@@ -1,7 +1,7 @@
 import type { IsoDate } from "@gahyki/thehotel";
 import { getInventoryCalendar, listPropertiesForAdmin } from "@gahyki/thehotel/admin";
-import { addDays, compareIsoDates, daysInMonth, isIsoDate, todayInHotelZone } from "@gahyki/thehotel/dates";
-import { formatHotelDate, localize } from "@gahyki/thehotel/i18n";
+import { addDays, compareIsoDates, daysInMonth, isIsoDate, todayInZone } from "@gahyki/thehotel/dates";
+import { formatDate } from "@gahyki/thehotel/i18n";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { AdminFrame } from "@/components/admin/AdminFrame";
@@ -11,6 +11,7 @@ import { InventoryForm } from "@/components/admin/InventoryForm";
 import { Notice } from "@/components/admin/Notice";
 import { Section } from "@/components/admin/Section";
 import { Button } from "@/components/ui/Button";
+import { localize, SITE_TIME_ZONE } from "@/i18n/hotel";
 import { requireAdminOrNotFound } from "@/lib/admin-access/require";
 import { hotel } from "@/server/hotel";
 import { setInventoryAction } from "../actions";
@@ -49,8 +50,8 @@ export default async function AdminInventoryPage({ params, searchParams }: PageP
   const properties = await listPropertiesForAdmin(hotel, admin);
   const roomTypes = properties.flatMap((property) => property.roomTypes.map((room) => ({ property, room })));
   const chosen = roomTypes.find(({ room }) => room.id === one(query, "roomType")) ?? roomTypes[0];
-  const today = todayInHotelZone(hotel.clock.now());
-  // The URL's month, else the current month in Asia/Tokyo.
+  // Today where the chosen room is, as TheHotel sells its nights; the URL's month, else the current month there.
+  const today = todayInZone(hotel.clock.now(), chosen?.property.timezone ?? SITE_TIME_ZONE);
   const shown = monthNights(one(query, "month")) ?? monthNights(today.slice(0, 7));
   if (!shown) throw new Error(`No calendar month for ${today}`);
   const { month, from, to } = shown;
@@ -73,7 +74,7 @@ export default async function AdminInventoryPage({ params, searchParams }: PageP
   const own = OWN_ERRORS.find((value) => value === code);
   const reason =
     code === "belowAllocated" && isIsoDate(night)
-      ? t("belowAllocated", { room: roomName(one(query, "refusedRoomType")), date: formatHotelDate(night, locale) })
+      ? t("belowAllocated", { room: roomName(one(query, "refusedRoomType")), date: formatDate(night, locale) })
       : own
         ? t(own)
         : errorText(code, locale);

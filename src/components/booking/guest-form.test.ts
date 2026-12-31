@@ -1,6 +1,9 @@
 import { createRequire } from "node:module";
-import { type GuestInput, LOCALES, validateGuestInput } from "@gahyki/thehotel/client";
+import { type GuestInput, validateGuestInput as validate } from "@gahyki/thehotel/client";
 import { describe, expect, it } from "vitest";
+import { hotelI18nSettings } from "@/i18n/hotel";
+import { routing } from "@/i18n/routing";
+import { GUEST_NAMES } from "@/lib/names";
 import {
   checkGuestFields,
   displayName,
@@ -16,6 +19,10 @@ import {
   withGuestDraft,
 } from "./guest-form";
 import { defaultPhoneCountry, PRIORITY_COUNTRIES, phoneCountries } from "./phone-countries";
+
+const LOCALES = routing.locales;
+// TheHotel's own check with the site's locales and name rules, as the server runs it.
+const validateGuestInput = (input: GuestInput) => validate(input, hotelI18nSettings, GUEST_NAMES);
 
 const filled = (overrides: Partial<GuestFields>): GuestFields => ({
   ...emptyGuestFields("JP"),
@@ -127,7 +134,7 @@ describe("toGuestInput", () => {
     });
     const valid = validateGuestInput(input);
     expect(valid.phoneE164).toBe("+886912345678");
-    expect(valid.nameScript).toBe("han");
+    expect(valid.nameScript).toBe("Hani");
   });
 
   it("sends no Latin forms once the native name is Latin again", () => {

@@ -8,9 +8,10 @@ import {
 } from "@gahyki/thehotel/http";
 import { cookies } from "next/headers";
 import { after } from "next/server";
+import { hotelI18n } from "@/i18n/hotel";
 import { adminGuard } from "@/lib/admin-access/guard";
 import { paymentsFor } from "@/payments";
-import { withApiLocale } from "@/server/api-locale";
+import { apiLocale } from "@/server/api-locale";
 import { bookingRouteOf } from "@/server/api-paths";
 import { redactAnswer } from "@/server/booking-answers";
 import { allowsGuest } from "@/server/guest-access";
@@ -78,14 +79,14 @@ async function refusedForRoom(response: Response): Promise<boolean> {
   return typeof code === "string" && REPLACEABLE.has(code);
 }
 
-async function handle(incoming: Request): Promise<Response> {
-  const { request, locale } = withApiLocale(incoming);
+async function handle(request: Request): Promise<Response> {
+  const locale = apiLocale(request);
   let current: BookingApi;
   try {
     current = bookingApi();
   } catch (error) {
     console.error("The booking API could not start:", error instanceof Error ? error.message : error);
-    return errorResponse(error, locale);
+    return errorResponse(error, locale, hotelI18n);
   }
   const route = bookingRouteOf(request.method, new URL(request.url).pathname, BASE);
   const holdIds = route === "other" ? [] : await ownHoldIds();
@@ -96,7 +97,7 @@ async function handle(incoming: Request): Promise<Response> {
       if (own) return own;
     } catch (error) {
       console.error(`booking API POST holds check failed: ${error instanceof Error ? error.name : "unknown"}`);
-      return errorResponse(error, locale);
+      return errorResponse(error, locale, hotelI18n);
     }
   }
   // Another plan, party or dates of a room this browser holds (Back from step 3): the new hold replaces the old one.

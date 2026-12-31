@@ -1,21 +1,24 @@
 import { evaluateCancellation, freeCancellationDeadline } from "@gahyki/thehotel/cancellation";
-import { formatHotelDateTime, type Locale, localize } from "@gahyki/thehotel/client";
+import type { Locale } from "@gahyki/thehotel/client";
 import { renderPolicyText } from "@gahyki/thehotel/i18n";
-import { consumptionTax, type PriceQuote } from "@gahyki/thehotel/pricing";
+import { computeTax, type PriceQuote } from "@gahyki/thehotel/pricing";
 import type { RatePlanOffer } from "@gahyki/thehotel/search";
+import { hotelI18n, localize } from "@/i18n/hotel";
+import { formatZonedDateTime } from "@/lib/hotel-time";
 import type { StaysTranslator } from "./translator";
 
 export interface RatePlanSummary {
   id: string;
   name: string;
   refundable: boolean;
-  /** Tax-inclusive, whole yen. */
-  totalYen: number;
-  /** A night of the rooms with its own tax, when every night costs the same; null when the nights differ. */
-  perNightYen: number | null;
+  /** Tax-inclusive, in the minor unit of currency. */
+  total: number;
+  currency: string;
+  /** A night of the rooms with its tax, when every night costs the same; null when the nights differ. */
+  perNight: number | null;
   nights: number;
   rooms: number;
-  /** Free cancellation until a JST deadline, what cancelling costs now, or non-refundable. */
+  /** Free cancellation until a deadline in the building's zone, what cancelling costs now, or non-refundable. */
   cancellation: string;
   /** True while cancelling is still free. */
   freeNow: boolean;
@@ -33,9 +36,10 @@ export function ratePlanSummary(
   const freeNow = deadline !== null && deadline.getTime() >= now.getTime();
   let cancellation: string;
   if (!plan.refundable) cancellation = t("ratePlan.nonRefundable");
-  else if (freeNow) cancellation = t("ratePlan.freeUntil", { deadline: formatHotelDateTime(deadline, locale) });
-  else {
-    const { chargeBasisPoints } = evaluateCancellation(policy, { at: now, totalYen: quote.totalYen, paidYen: 0 });
+  else if (freeNow) {
+    cancellation = t("ratePlan.freeUntil", { deadline: formatZonedDateTime(deadline, policy.timezone, locale) });
+  } else {
+    const { chargeBasisPoints } = evaluateCancellation(policy, { at: now, total: quote.total, paid: 0 });
     const full = chargeBasisPoints >= 10_000;
     const percent = chargeBasisPoints / 100;
     // Without a deadline the policy never had a free window, so nothing has "ended".
@@ -46,20 +50,27 @@ export function ratePlanSummary(
     id: plan.ratePlanId,
     name: localize(plan.name, locale),
     refundable: plan.refundable,
-    totalYen: quote.totalYen,
-    perNightYen: nightlyPriceYen(quote),
+    total: quote.total,
+    currency: quote.currency,
+    perNight: nightlyPrice(quote),
     nights: quote.nights,
     rooms: quote.rooms,
     cancellation,
     freeNow,
-    policyText: renderPolicyText(policy, locale),
+    policyText: renderPolicyText(policy, locale, hotelI18n),
   };
 }
 
-// Not total / nights: TheHotel taxes the stay once, so a total can be a yen above its nights' prices.
-export function nightlyPriceYen(quote: PriceQuote): number | null {
-  const rates = new Set(quote.lines.filter((line) => line.kind === "room_night").map((line) => line.unitYen));
+/**
+ * One night of the rooms as the guest pays it: the nightly rate, with its own tax where the prices leave the tax
+ * out. Not total / nights, which a stay's single rounding of the tax could move by a minor unit.
+ */
+export function nightlyPrice(quote: PriceQuote): number | null {
+  const rates = new Set(quote.lines.filter((line) => line.kind === "room_night").map((line) => line.unitAmount));
   if (rates.size !== 1) return null;
   const [rate = 0] = rates;
-  return (rate + consumptionTax(rate, quote.taxBasisPoints)) * quote.rooms;
+  const tax = quote.taxIncluded
+    ? 0
+    : computeTax(rate, { basisPoints: quote.taxBasisPoints, included: false, rounding: quote.taxRounding });
+  return (rate + tax) * quote.rooms;
 }

@@ -42,8 +42,8 @@ describe("rating label", () => {
 const translations = (prefix: string) => ({
   en: `${prefix} in English`,
   ja: `${prefix} in Japanese`,
-  zhCN: `${prefix} in Simplified Chinese`,
-  zhTW: `${prefix} in Traditional Chinese`,
+  "zh-CN": `${prefix} in Simplified Chinese`,
+  "zh-TW": `${prefix} in Traditional Chinese`,
   ko: `${prefix} in Korean`,
 });
 

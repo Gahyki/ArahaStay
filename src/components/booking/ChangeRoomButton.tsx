@@ -1,9 +1,10 @@
 "use client";
 
-import { type ErrorCode, errorMessage, type Locale } from "@gahyki/thehotel/client";
+import type { ErrorCode, Locale } from "@gahyki/thehotel/client";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { buttonClass } from "@/components/ui/Button";
+import { errorMessage } from "@/i18n/hotel";
 import { useRouter } from "@/i18n/navigation";
 import { releaseHold } from "./booking-api";
 

@@ -1,4 +1,5 @@
-import { ERROR_CODES, type ErrorCode, errorMessage, type Locale } from "@gahyki/thehotel/client";
+import { ERROR_CODES, type ErrorCode, type Locale } from "@gahyki/thehotel/client";
+import { errorMessage } from "@/i18n/hotel";
 import { isId } from "@/lib/ids";
 import { occupancyOf, type StayQuery } from "@/lib/stay-query";
 import type { StaysTranslator } from "./translator";

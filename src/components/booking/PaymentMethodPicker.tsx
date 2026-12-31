@@ -1,10 +1,10 @@
 "use client";
 
-import type { PaymentMethod } from "@gahyki/thehotel/payments";
 import { CreditCard, type LucideIcon, QrCode, ShieldCheck, Smartphone, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { MockMethod } from "@/payments/methods";
 
-const ICONS: Record<PaymentMethod, LucideIcon> = {
+const ICONS: Record<MockMethod, LucideIcon> = {
   card: CreditCard,
   alipay: Wallet,
   wechat_pay: QrCode,
@@ -12,10 +12,10 @@ const ICONS: Record<PaymentMethod, LucideIcon> = {
 };
 
 type Props = {
-  methods: readonly PaymentMethod[];
-  value: PaymentMethod;
+  methods: readonly MockMethod[];
+  value: MockMethod;
   disabled: boolean;
-  onChange: (method: PaymentMethod) => void;
+  onChange: (method: MockMethod) => void;
 };
 
 export function PaymentMethodPicker({ methods, value, disabled, onChange }: Props) {

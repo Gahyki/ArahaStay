@@ -1,7 +1,7 @@
 import { DEFAULT_SETTINGS } from "@gahyki/thehotel";
-import { errorMessage } from "@gahyki/thehotel/client";
 import { errorResponse } from "@gahyki/thehotel/http";
 import { describe, expect, it } from "vitest";
+import { errorMessage } from "@/i18n/hotel";
 import { readStayQuery } from "@/lib/stay-query";
 import { holdOutcome, holdRequest, holdStayOf, noticeMessage, reloadsOffers } from "./hold-request";
 import { staysT } from "./test-data";

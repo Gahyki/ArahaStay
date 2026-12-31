@@ -1,7 +1,7 @@
 import type { DeclineCode } from "@gahyki/thehotel/payments";
 import { digits, signature } from "../derive";
-import { decisionIn, type MockProvider, planAuthorize, planRetrieve } from "../provider";
-import { failed, succeeded, timedOut } from "../results";
+import { chargeOf, decisionIn, type MockProvider, planAuthorize, planRetrieve } from "../provider";
+import { failed, NO_CURRENCY, succeeded, timedOut } from "../results";
 import { type WalletShapes, walletAnswer } from "./wallet";
 
 // Shaped like Alipay's page payment (alipay.trade.page.pay): the merchant's out_trade_no is the reference,
@@ -20,22 +20,22 @@ const shapes: WalletShapes = {
   method: "alipay",
   actionType: "redirect",
   session: outTradeNo,
-  opened: (session, amountYen, link) => ({
+  opened: (session, charge, link) => ({
     method: "alipay.trade.page.pay",
     out_trade_no: session,
-    total_amount: String(amountYen),
-    trans_currency: "JPY",
+    total_amount: String(charge.amount),
+    trans_currency: charge.currency,
     product_code: "FAST_INSTANT_TRADE_PAY",
     page_url: link,
   }),
-  paid: (session, amountYen, now) => ({
+  paid: (session, charge, now) => ({
     code: "10000",
     msg: "Success",
     trade_status: "TRADE_SUCCESS",
     out_trade_no: session,
     trade_no: tradeNo(session),
-    total_amount: String(amountYen),
-    trans_currency: "JPY",
+    total_amount: String(charge.amount),
+    trans_currency: charge.currency,
     send_pay_date: now.toISOString(),
   }),
   closed: (session) => ({ code: "10000", msg: "Success", trade_status: "TRADE_CLOSED", out_trade_no: session }),
@@ -52,29 +52,29 @@ const shapes: WalletShapes = {
 export const alipay: MockProvider = {
   method: "alipay",
   owns: (reference) => /^ASALI\d{20}(R\d{6})?$/.test(reference),
-  returnQuery: (session, amountYen, decision): Record<string, string> =>
+  returnQuery: (session, charge, decision): Record<string, string> =>
     decision === "approve"
       ? {
           method: "alipay.trade.page.pay.return",
           out_trade_no: session,
           trade_no: tradeNo(session),
-          total_amount: String(amountYen),
+          total_amount: String(charge.amount),
           sign_type: "RSA2",
-          sign: signature("alipay", session, String(amountYen), decision),
+          sign: signature("alipay", session, String(charge.amount), charge.currency, decision),
         }
       : {
           out_trade_no: session,
           trade_status: "TRADE_CLOSED",
           sign_type: "RSA2",
-          sign: signature("alipay", session, String(amountYen), decision),
+          sign: signature("alipay", session, String(charge.amount), charge.currency, decision),
         },
 
   async authorize(request, ctx) {
     const plan = await planAuthorize(ctx, request.idempotencyKey);
-    // TODO: integrate real Alipay call (alipay.trade.page.pay with out_trade_no, total_amount in JPY and return_url)
+    // TODO: integrate real Alipay call (alipay.trade.page.pay with out_trade_no, total_amount, trans_currency and return_url)
     if (plan === "timeout" || plan === "charged_then_timeout") return timedOut("authorize", await ctx.timeout());
     await ctx.latency();
-    const input = { key: request.idempotencyKey, amountYen: request.amountYen, decision: null };
+    const input = { key: request.idempotencyKey, charge: chargeOf(request), decision: null };
     return (
       walletAnswer(shapes, plan, input, ctx) ??
       failed("authorize", shapes.fatalError.code, "No booking for this key.", false, {})
@@ -89,7 +89,7 @@ export const alipay: MockProvider = {
       method: "alipay",
       status: "captured",
       providerReference: request.providerReference,
-      amountYen: request.amountYen,
+      ...chargeOf(request),
       processedAt: ctx.now(),
       providerResponse: {
         code: "10000",
@@ -108,7 +108,8 @@ export const alipay: MockProvider = {
       method: "alipay",
       status: "cancelled",
       providerReference: request.providerReference,
-      amountYen: 0,
+      amount: 0,
+      currency: NO_CURRENCY,
       processedAt: ctx.now(),
       providerResponse: { code: "10000", msg: "Success", out_trade_no: request.providerReference },
     });
@@ -124,7 +125,7 @@ export const alipay: MockProvider = {
       method: "alipay",
       status: "refunded",
       providerReference: outRequestNo,
-      amountYen: request.amountYen,
+      ...chargeOf(request),
       processedAt: ctx.now(),
       providerResponse: {
         code: "10000",
@@ -132,7 +133,7 @@ export const alipay: MockProvider = {
         out_trade_no: session,
         trade_no: tradeNo(session),
         out_request_no: outRequestNo,
-        refund_fee: String(request.amountYen),
+        refund_fee: String(request.amount),
         fund_change: "Y",
       },
     });
@@ -145,7 +146,8 @@ export const alipay: MockProvider = {
     const plan = await planRetrieve(ctx, request.idempotencyKey, request.providerReference);
     if (plan === "unseen") return null;
     const session = outTradeNo(request.idempotencyKey);
-    const decision = decisionIn(alipay, request.providerReturn, session, request.amountYen);
-    return walletAnswer(shapes, plan, { key: request.idempotencyKey, amountYen: request.amountYen, decision }, ctx);
+    const charge = chargeOf(request);
+    const decision = decisionIn(alipay, request.providerReturn, session, charge);
+    return walletAnswer(shapes, plan, { key: request.idempotencyKey, charge, decision }, ctx);
   },
 };

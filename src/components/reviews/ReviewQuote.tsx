@@ -1,7 +1,8 @@
 import type { Locale } from "@gahyki/thehotel/client";
 import type { ReviewView } from "@gahyki/thehotel/search";
-import { useLocale, useTranslations } from "next-intl";
+import { hasLocale, useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/Badge";
+import { routing } from "@/i18n/routing";
 import { excerpt, reviewText } from "./quotes";
 
 type Props = {
@@ -18,6 +19,9 @@ export function ReviewQuote({ review, context, short = false }: Props) {
   const t = useTranslations("search.reviews");
   const shown = reviewText(review, locale);
   const country = review.authorCountry ? countryName(review.authorCountry, locale) : null;
+  // The site's own names for its languages, else Intl's for any other a guest wrote in.
+  const languageName = (lang: string) =>
+    hasLocale(routing.locales, lang) ? t(`languages.${LANGUAGE_KEYS[lang]}`) : displayName(lang, locale, "language");
   return (
     <figure className="flex h-full flex-col gap-3" data-review-id={review.id}>
       <div className="flex items-center gap-2">
@@ -38,7 +42,7 @@ export function ReviewQuote({ review, context, short = false }: Props) {
         {shown.original && (
           <details className="mt-1">
             <summary className="inline-flex min-h-11 cursor-pointer items-center text-lagoon-800 underline-offset-2 hover:underline">
-              {t("translated", { language: t(`languages.${languageKey(shown.original.lang)}`) })} · {t("showOriginal")}
+              {t("translated", { language: languageName(shown.original.lang) })} · {t("showOriginal")}
             </summary>
             <p lang={shown.original.lang} className="mt-1 text-ink-900">
               {shown.original.text}
@@ -52,13 +56,13 @@ export function ReviewQuote({ review, context, short = false }: Props) {
 
 const LANGUAGE_KEYS = { en: "en", ja: "ja", "zh-CN": "zhCN", "zh-TW": "zhTW", ko: "ko" } as const;
 
-function languageKey(locale: Locale) {
-  return LANGUAGE_KEYS[locale];
+function countryName(code: string, locale: Locale): string {
+  return displayName(code, locale, "region");
 }
 
-function countryName(code: string, locale: Locale): string {
+function displayName(code: string, locale: Locale, type: "region" | "language"): string {
   try {
-    return new Intl.DisplayNames([locale], { type: "region", style: "short" }).of(code) ?? code;
+    return new Intl.DisplayNames([locale], { type, style: "short" }).of(code) ?? code;
   } catch {
     return code;
   }

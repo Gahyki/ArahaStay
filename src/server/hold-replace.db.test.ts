@@ -1,7 +1,7 @@
 import { createHotelDeps, type HotelDeps, type IsoDate, type Stay } from "@gahyki/thehotel";
 import { setInventory } from "@gahyki/thehotel/admin";
 import { placeBooking } from "@gahyki/thehotel/booking";
-import { addDays, hotelLocalToInstant } from "@gahyki/thehotel/dates";
+import { addDays, localToInstant } from "@gahyki/thehotel/dates";
 import { createHold, getHold } from "@gahyki/thehotel/inventory";
 import { getPropertyDetail } from "@gahyki/thehotel/search";
 import {
@@ -14,12 +14,15 @@ import {
 } from "@gahyki/thehotel/testing";
 import { describeDb } from "@gahyki/thehotel/testing/vitest";
 import { beforeAll, expect, it } from "vitest";
+import { SITE_TIME_ZONE } from "@/i18n/hotel";
+import { routing } from "@/i18n/routing";
 import { buildSeed } from "@/seed/build";
 import { SLUGS } from "@/seed/plan";
 import { roomOf, type TierCode } from "@/seed/properties";
 import { writeSeed } from "@/seed/write";
 import { releaseReplacedHolds } from "./hold-replace";
 import { findRoomTypeOfPlan } from "./load";
+import { SITE_SETTINGS } from "./settings";
 
 const TODAY = "2026-12-30" as IsoDate;
 const seed = buildSeed(TODAY);
@@ -33,7 +36,8 @@ describeDb("the holds a new hold replaces", (database) => {
 
   beforeAll(async () => {
     await writeSeed(database().db, seed);
-    deps = createHotelDeps({ db: database().db, clock: createTestClock(hotelLocalToInstant(TODAY, "09:00")) });
+    const clock = createTestClock(localToInstant(TODAY, "09:00", SITE_TIME_ZONE));
+    deps = createHotelDeps({ db: database().db, clock, settings: SITE_SETTINGS });
     const codes: TierCode[] = ["royal-family-suite", "large-family-suite"];
     await database().db.orm.public.RatePlan.createAndCount(
       codes.map((code, index) => {
@@ -43,10 +47,10 @@ describeDb("the holds a new hold replaces", (database) => {
           id: SECOND_PLAN[code],
           roomTypeId: roomType.id,
           code: "nonref",
-          name: sameText("Non-refundable"),
+          name: sameText("Non-refundable", routing.locales),
           refundable: false,
           cancellationPolicyId: null,
-          nightlyRateYen: ratePlan.nightlyRateYen - 1_000,
+          nightlyRate: ratePlan.nightlyRate - 1_000,
         };
       }),
     );

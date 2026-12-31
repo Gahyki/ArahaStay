@@ -1,5 +1,6 @@
 import type { BookingCancellationCode } from "@gahyki/thehotel";
 import type { DeclineCode, ErrorCode, HotelErrorDetails } from "@gahyki/thehotel/client";
+import type { Amount } from "@/lib/price";
 import { sameSiteUrl } from "./action-url";
 import type { ApiAnswer, BookingRequest, WireBooking } from "./booking-api";
 import { errorsFromIssues, type FieldErrors } from "./guest-form";
@@ -47,7 +48,7 @@ export type Screen =
   /** No answer: Check again sends the very same request. */
   | { kind: "network" }
   | { kind: "expired" }
-  | { kind: "price_changed"; totalYen: number | null }
+  | { kind: "price_changed"; total: Amount | null }
   | { kind: "sold_out" }
   | { kind: "fields"; errors: FieldErrors }
   /** The booking was settled meanwhile (BOOKING_STATE_INVALID): open its confirmation page. */
@@ -113,7 +114,10 @@ export const ERROR_SCREENS: Record<ErrorCode, (details: HotelErrorDetails, code:
   PAYMENT_ATTEMPTS_EXHAUSTED: () => ({ kind: "failed", reason: "attempts_exhausted" }),
   PRICE_CHANGED: (details) => ({
     kind: "price_changed",
-    totalYen: Number.isSafeInteger(details.totalYen) ? (details.totalYen as number) : null,
+    total:
+      Number.isSafeInteger(details.total) && typeof details.currency === "string"
+        ? { amount: details.total as number, currency: details.currency }
+        : null,
   }),
   CONFLICT: (_, code) => again(code),
   PAYMENT_DECLINED: (_, code) => again(code),

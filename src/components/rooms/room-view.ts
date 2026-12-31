@@ -1,8 +1,9 @@
 import type { Occupancy } from "@gahyki/thehotel";
-import { type Locale, localize } from "@gahyki/thehotel/client";
+import type { Locale } from "@gahyki/thehotel/client";
 import type { PropertyDetail, RoomOffer, RoomTypeView } from "@gahyki/thehotel/search";
 import { type SitePhoto, sitePhoto } from "@/components/property/photo";
 import { roomAnchor } from "@/components/property/property-view";
+import { localize } from "@/i18n/hotel";
 import { type RatePlanSummary, ratePlanSummary } from "./rate-plan-view";
 import type { StaysTranslator } from "./translator";
 
@@ -124,7 +125,8 @@ export interface SelectablePlan {
   id: string;
   room: string;
   plan: string;
-  totalYen: number;
+  total: number;
+  currency: string;
 }
 
 export function selectablePlans(cards: RoomCardView[]): SelectablePlan[] {
@@ -134,7 +136,8 @@ export function selectablePlans(cards: RoomCardView[]): SelectablePlan[] {
           id: plan.id,
           room: card.name,
           plan: plan.name,
-          totalYen: plan.totalYen,
+          total: plan.total,
+          currency: plan.currency,
         }))
       : [],
   );

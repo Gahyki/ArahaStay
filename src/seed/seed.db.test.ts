@@ -1,12 +1,14 @@
 import { createHotelDeps, type HotelDeps, type IsoDate, type Stay } from "@gahyki/thehotel";
 import { freeCancellationDeadline } from "@gahyki/thehotel/cancellation";
-import { formatHotelDateTime } from "@gahyki/thehotel/client";
-import { addDays, hotelLocalToInstant } from "@gahyki/thehotel/dates";
+import { formatDateTime } from "@gahyki/thehotel/client";
+import { addDays, localToInstant } from "@gahyki/thehotel/dates";
 import { renderPolicyText } from "@gahyki/thehotel/i18n";
 import { getPropertyDetail, listProperties, searchProperties } from "@gahyki/thehotel/search";
 import { createTestClock, findInventoryDrift } from "@gahyki/thehotel/testing";
 import { describeDb } from "@gahyki/thehotel/testing/vitest";
 import { beforeAll, expect, it } from "vitest";
+import { hotelI18n, SITE_TIME_ZONE } from "../i18n/hotel.ts";
+import { SITE_SETTINGS } from "../server/settings.ts";
 import { buildSeed } from "./build.ts";
 import { SLUGS } from "./plan.ts";
 import { roomOf } from "./properties.ts";
@@ -28,7 +30,8 @@ describeDb("the seed", (database) => {
 
   beforeAll(async () => {
     await writeSeed(database().db, seed);
-    deps = createHotelDeps({ db: database().db, clock: createTestClock(hotelLocalToInstant(TODAY, "09:00")) });
+    const clock = createTestClock(localToInstant(TODAY, "09:00", SITE_TIME_ZONE));
+    deps = createHotelDeps({ db: database().db, clock, settings: SITE_SETTINGS });
   });
 
   it("refuses a database that already has properties, and leaves no inventory drift", async () => {
@@ -45,7 +48,17 @@ describeDb("the seed", (database) => {
       [1, "ラージファミリースイート"],
       [2, "ファミリースイート"],
     ]);
-    expect(detail.address).toMatchObject({ postalCode: "904-0117", streetAddress: "北前1丁目12-1" });
+    expect(detail.address).toMatchObject({
+      countryCode: "JP",
+      postalCode: "904-0117",
+      administrativeArea: "沖縄県",
+      addressLine1: "北前1丁目12-1",
+    });
+    expect(detail).toMatchObject({
+      timezone: "Asia/Tokyo",
+      currency: "JPY",
+      tax: { name: { ja: "消費税" }, basisPoints: 1000, included: true },
+    });
     expect(detail.nearby.map((place) => [place.code, place.minutes, place.mode])).toEqual([
       ["convenience-store", 3, "on_foot"],
       ["kitamae-bus-stop", 3, "on_foot"],
@@ -90,7 +103,7 @@ describeDb("the seed", (database) => {
   it("charges the site's tax-inclusive price for one night in each season", async () => {
     const total = async (code: Parameters<typeof roomOf>[0], date: string) => {
       const offer = (await offers(nightOf(date))).find((entry) => entry.tier.code === code);
-      return offer?.ratePlans[0]?.quote.totalYen;
+      return offer?.ratePlans[0]?.quote.total;
     };
     // 2027-06-08 off, 2027-03-09 shoulder, 2027-05-03 top (Golden Week).
     expect(await total("large-family-suite", "2027-06-08")).toBe(39_000);
@@ -98,14 +111,21 @@ describeDb("the seed", (database) => {
     expect(await total("large-family-suite", "2027-05-03")).toBe(55_000);
     expect(await total("royal-family-suite", "2027-05-03")).toBe(110_000);
     expect(await total("family-suite", "2027-11-10")).toBe(33_000);
-    // Two nights across a season change, off then top (Golden Week), with tax once on the sum.
+    // Two nights across a season change, off then top (Golden Week): exactly their prices, the tax inside them.
     const offer = (await offers({ checkIn: "2027-04-28" as IsoDate, checkOut: "2027-04-30" as IsoDate })).find(
       (entry) => entry.tier.code === "family-suite",
     );
-    expect(offer?.ratePlans[0]?.quote).toMatchObject({ roomSubtotalYen: 69_091, taxYen: 6_909, totalYen: 76_000 });
+    expect(offer?.ratePlans[0]?.quote).toMatchObject({
+      currency: "JPY",
+      roomSubtotal: 76_000,
+      taxAmount: 6_909,
+      taxIncluded: true,
+      total: 76_000,
+      taxName: { en: "Consumption tax", ja: "消費税" },
+    });
   });
 
-  it("states the 14-day policy in the guest's language: free until 00:00 JST on the 14th day before check-in", async () => {
+  it("states the 14-day policy in the guest's language: free until 00:00 in Japan on the 14th day before check-in", async () => {
     const stay = plan.open[0] as Stay;
     const [plan14] = (await offers(stay))[0]?.ratePlans ?? [];
     expect(plan14).toMatchObject({
@@ -113,9 +133,10 @@ describeDb("the seed", (database) => {
       policy: { rules: [{ hoursBeforeCheckIn: 351, chargeBasisPoints: 0 }] },
     });
     const deadline = freeCancellationDeadline(plan14?.policy ?? (null as never));
-    expect(deadline).toEqual(hotelLocalToInstant(addDays(stay.checkIn, -14), "00:00"));
-    const text = renderPolicyText(plan14?.policy ?? (null as never), "en");
-    expect(text).toContain(`Free cancellation until ${formatHotelDateTime(deadline as Date, "en")}.`);
+    expect(deadline).toEqual(localToInstant(addDays(stay.checkIn, -14), "00:00", SITE_TIME_ZONE));
+    const text = renderPolicyText(plan14?.policy ?? (null as never), "en", hotelI18n);
+    expect(text).toContain(`Free cancellation until ${formatDateTime(deadline as Date, SITE_TIME_ZONE, "en")}.`);
+    expect(text).toContain("All times are local time at the property (JST).");
     expect(text).not.toMatch(/hours before check-in/);
     expect(text).toMatch(/costs 100% of the total price/);
     expect(roomOf("family-suite").ratePlan.refundable).toBe(true);

@@ -11,7 +11,7 @@ const hold = (status: "active" | "converted" | "released", minutes = 10, more: P
   expiresAt: new Date(now.getTime() + minutes * 60_000),
   priceChanged: false,
   releaseReason: status === "released" ? "guest_abandoned" : null,
-  quote: { totalYen: 33_000 } as HoldOf["quote"],
+  quote: { total: 33_000, currency: "JPY" } as HoldOf["quote"],
   ...more,
 });
 // This browser's signed cookie has the hold.
@@ -59,13 +59,13 @@ describe("the booking page", () => {
   it("sends the guest back to choose again once the price moved, before they type their details", () => {
     expect(state(hold("active", 10, { priceChanged: true }), null)).toEqual({
       kind: "price_changed",
-      totalYen: 33_000,
+      total: { amount: 33_000, currency: "JPY" },
       holdId,
     });
     // POST /bookings already gave it back.
     expect(state(hold("released", 10, { releaseReason: "price_changed" }), null)).toEqual({
       kind: "price_changed",
-      totalYen: 33_000,
+      total: { amount: 33_000, currency: "JPY" },
       holdId: null,
     });
     expect(state(hold("active", 0, { priceChanged: true }), null)).toEqual({ kind: "expired" });

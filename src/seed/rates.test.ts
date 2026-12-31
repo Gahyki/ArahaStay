@@ -3,8 +3,8 @@ import { eachNight } from "@gahyki/thehotel/dates";
 import { quoteStay } from "@gahyki/thehotel/pricing";
 import { describe, expect, it } from "vitest";
 import { buildSeed } from "./build.ts";
-import { roomOf, TIERS } from "./properties.ts";
-import { rateBeforeTax, SITE_PRICES, seasonOf } from "./rates.ts";
+import { building, roomOf, TIERS } from "./properties.ts";
+import { CONSUMPTION_TAX, SITE_PRICES, seasonOf } from "./rates.ts";
 
 const day = (date: string) => date as IsoDate;
 
@@ -34,28 +34,33 @@ describe("seasons", () => {
 });
 
 describe("tax", () => {
-  it("prices one night, with TheHotel's 10% tax, at exactly the site's tax-inclusive price", () => {
-    for (const prices of Object.values(SITE_PRICES)) {
-      for (const price of Object.values(prices)) {
-        const rate = rateBeforeTax(price);
-        const quote = quoteStay({
-          stay: { checkIn: day("2027-01-10"), checkOut: day("2027-01-11") },
-          occupancy: { adults: 2, children: 0, rooms: 1 },
-          nightlyRates: [{ date: day("2027-01-10"), rateYen: rate }],
-          fees: [],
-          consumptionTaxBasisPoints: 1000,
-        });
-        expect([quote.roomSubtotalYen, quote.totalYen]).toEqual([rate, price]);
-      }
-    }
-    expect(rateBeforeTax(44_000)).toBe(40_000);
-    expect(rateBeforeTax(39_000)).toBe(35_455);
+  it("is Japan's 10% consumption tax, in the building's yen prices", () => {
+    expect(building.property).toMatchObject({
+      currency: "JPY",
+      taxName: CONSUMPTION_TAX.name,
+      taxBasisPoints: 1000,
+      pricesIncludeTax: true,
+      taxRounding: "floor",
+    });
+    expect(CONSUMPTION_TAX.name).toMatchObject({ en: "Consumption tax", ja: "消費税" });
   });
 
-  it("refuses a price no whole-yen rate reaches", () => {
-    // With tax, a rate of 19 yen comes to 20 and one of 20 to 22: nothing comes to 21.
-    expect(() => rateBeforeTax(21)).toThrow(/21 yen/);
-    expect(() => rateBeforeTax(40_006)).toThrow(/40006 yen/);
+  it("prices any stay at exactly the site's prices, its consumption tax inside them", () => {
+    const quote = quoteStay({
+      stay: { checkIn: day("2027-04-28"), checkOut: day("2027-04-30") },
+      occupancy: { adults: 2, children: 0, rooms: 1 },
+      currency: "JPY",
+      // An off-season night, then Golden Week's first, in the Large Family Suite.
+      nightlyRates: [
+        { date: day("2027-04-28"), rate: SITE_PRICES["large-family-suite"].off },
+        { date: day("2027-04-29"), rate: SITE_PRICES["large-family-suite"].top },
+      ],
+      fees: [],
+      tax: CONSUMPTION_TAX,
+    });
+    expect(quote).toMatchObject({ roomSubtotal: 94_000, total: 94_000, taxIncluded: true });
+    // The tax in 94,000 yen: 94,000 × 10 / 110, rounded down.
+    expect(quote.taxAmount).toBe(8_545);
   });
 });
 
@@ -66,13 +71,11 @@ describe("the seed's rates", () => {
   it("is the shoulder price on the plan and the off or top price on each of those nights", () => {
     for (const { code } of TIERS) {
       const { ratePlan } = roomOf(code);
-      expect(ratePlan.nightlyRateYen).toBe(rateBeforeTax(SITE_PRICES[code].shoulder));
+      expect(ratePlan.nightlyRate).toBe(SITE_PRICES[code].shoulder);
       for (const date of eachNight({ checkIn: seed.plan.today, checkOut: seed.plan.inventoryEnd })) {
         const season = seasonOf(date);
         const own = rateDays.filter((entry) => entry.ratePlanId === ratePlan.id && entry.date === date);
-        expect(own.map((entry) => entry.nightlyRateYen)).toEqual(
-          season === "shoulder" ? [] : [rateBeforeTax(SITE_PRICES[code][season])],
-        );
+        expect(own.map((entry) => entry.nightlyRate)).toEqual(season === "shoulder" ? [] : [SITE_PRICES[code][season]]);
       }
     }
   });

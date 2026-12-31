@@ -1,11 +1,12 @@
 "use client";
 
-import { errorMessage, type Locale } from "@gahyki/thehotel/client";
+import type { Locale } from "@gahyki/thehotel/client";
 import { CircleAlert, CircleCheck, ExternalLink, Hourglass, LoaderCircle, RefreshCw, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Ref } from "react";
 import { Button, ButtonLink, buttonClass } from "@/components/ui/Button";
 import { Price } from "@/components/ui/Price";
+import { errorMessage } from "@/i18n/hotel";
 import { joinSentences } from "@/lib/sentences";
 import { ChangeRoomButton } from "./ChangeRoomButton";
 import { Notice } from "./Notice";
@@ -252,10 +253,10 @@ export function TerminalNotice({
       return (
         <Notice {...common} title={t("priceChanged.title")} actions={backToRooms}>
           <p>{t("priceChanged.body")}</p>
-          {screen.totalYen !== null && (
+          {screen.total !== null && (
             <p className="flex flex-wrap items-baseline gap-2 text-ink-900">
               <span className="font-semibold">{t("priceChanged.newTotal")}</span>
-              <Price amount={screen.totalYen} unit="total" />
+              <Price {...screen.total} unit="total" />
             </p>
           )}
         </Notice>

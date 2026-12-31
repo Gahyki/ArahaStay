@@ -1,6 +1,7 @@
 import type { BookingCancellationCode } from "@gahyki/thehotel";
 import type { BookingView } from "@gahyki/thehotel/booking";
 import type { HoldView } from "@gahyki/thehotel/inventory";
+import { type Amount, totalOf } from "@/lib/price";
 
 type Booking = Pick<BookingView, "id" | "holdId" | "status" | "cancellation">;
 
@@ -15,7 +16,7 @@ export type HoldPageState =
    * The price moved after the hold was made, so TheHotel never books it: choose again. `holdId` while the hold is
    * still on, so it is given back first.
    */
-  | { kind: "price_changed"; totalYen: number; holdId: string | null }
+  | { kind: "price_changed"; total: Amount; holdId: string | null }
   | { kind: "expired" };
 
 type Hold = Pick<HoldView, "id" | "status" | "expiresAt" | "priceChanged" | "releaseReason" | "quote">;
@@ -34,12 +35,12 @@ export function holdPageState(hold: Hold | null, booking: Booking | null, now: D
     if (own.status !== "pending") return { kind: "confirmed", bookingId: own.id };
   }
   if (hold.status === "converted") return { kind: "used" };
-  const totalYen = hold.quote.totalYen;
+  const total = totalOf(hold.quote);
   if (hold.status === "released" && hold.releaseReason === "price_changed") {
-    return { kind: "price_changed", totalYen, holdId: null };
+    return { kind: "price_changed", total, holdId: null };
   }
   if (hold.status !== "active" || hold.expiresAt.getTime() <= now.getTime()) return { kind: "expired" };
-  if (hold.priceChanged && !own) return { kind: "price_changed", totalYen, holdId: hold.id };
+  if (hold.priceChanged && !own) return { kind: "price_changed", total, holdId: hold.id };
   return { kind: "open", bookingId: own?.id ?? null };
 }
 

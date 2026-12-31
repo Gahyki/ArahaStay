@@ -4,9 +4,10 @@ import type { ReactNode } from "react";
 
 type Props = {
   /** Japanese order, for taxis and car navigation. */
-  address: { postalCode: string; place: string };
-  romanized: string;
-  /** Formatted with TheHotel's formatHotelTime: "15:00 JST". */
+  address: { postalCode: string | null; place: string };
+  /** The building's address in Latin letters, when it has one. */
+  romanized: string | null;
+  /** With the building's zone (formatZonedTime): "3:00 PM JST", "15:00 日本時間". */
   checkIn: string;
   checkOut: string;
 };
@@ -20,12 +21,14 @@ export function PropertyFacts({ address, romanized, checkIn, checkOut }: Props) 
       <div className="sm:col-span-2">
         <Term icon={<MapPin aria-hidden="true" className={ICON} strokeWidth={1.75} />}>{t("address")}</Term>
         <dd lang="ja" className="mt-1 pl-9 text-ink-900">
-          <span className="block">{address.postalCode}</span>
+          {address.postalCode && <span className="block">{address.postalCode}</span>}
           <span className="block">{address.place}</span>
         </dd>
-        <dd lang="en" className="pl-9 text-ink-600">
-          {romanized}
-        </dd>
+        {romanized && (
+          <dd lang="en" className="pl-9 text-ink-600">
+            {romanized}
+          </dd>
+        )}
         <dd className="mt-1 pl-9 text-sm text-ink-600">{t("addressNote")}</dd>
       </div>
       <div>

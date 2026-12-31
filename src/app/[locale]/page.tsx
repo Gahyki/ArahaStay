@@ -1,4 +1,4 @@
-import { type Locale, localize } from "@gahyki/thehotel/client";
+import type { Locale } from "@gahyki/thehotel/client";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { type ReactNode, Suspense } from "react";
@@ -12,6 +12,7 @@ import { searchBounds } from "@/components/search/bounds";
 import { SearchForm } from "@/components/search/SearchForm";
 import { Button } from "@/components/ui/Button";
 import { ClientMessages } from "@/i18n/ClientMessages";
+import { localize } from "@/i18n/hotel";
 import { photos } from "@/lib/photos";
 import { MULTI, searchTarget } from "@/lib/site-mode";
 import { sitePhotos } from "@/lib/site-photos";

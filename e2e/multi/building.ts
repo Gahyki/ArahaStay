@@ -1,8 +1,10 @@
 import type { IsoDate } from "@gahyki/thehotel";
-import { addDays, hotelLocalToInstant } from "@gahyki/thehotel/dates";
+import { addDays, localToInstant } from "@gahyki/thehotel/dates";
 import { buildPropertyFixture, fixtureId, type PropertyFixture } from "@gahyki/thehotel/testing";
+import { SITE_TIME_ZONE } from "../../src/i18n/hotel.ts";
 import { buildSeed, type SeedData } from "../../src/seed/build.ts";
 import { photoFields } from "../../src/seed/content.ts";
+import { CONSUMPTION_TAX } from "../../src/seed/rates.ts";
 import { t } from "../../src/seed/text.ts";
 
 // A second, made-up building for the multi-building E2E project only: never part of `npm run seed`. With it the site
@@ -44,9 +46,9 @@ export const secondBuilding: PropertyFixture = buildPropertyFixture({
   tiers: [...SECOND_TIERS],
   rules: [{ hoursBeforeCheckIn: 72, chargeBasisPoints: 0 }],
   roomTypes: {
-    "ocean-suite": { name: SECOND_TIERS[0].name, queenBeds: 2, maxGuests: 4, sizeSqm: 60, nightlyRateYen: 30_000 },
-    "deluxe-double": { name: SECOND_TIERS[1].name, queenBeds: 1, maxGuests: 2, sizeSqm: 36, nightlyRateYen: 20_000 },
-    "standard-twin": { name: SECOND_TIERS[2].name, singleBeds: 2, maxGuests: 2, sizeSqm: 28, nightlyRateYen: 14_000 },
+    "ocean-suite": { name: SECOND_TIERS[0].name, queenBeds: 2, maxGuests: 4, sizeSqm: 60, nightlyRate: 30_000 },
+    "deluxe-double": { name: SECOND_TIERS[1].name, queenBeds: 1, maxGuests: 2, sizeSqm: 36, nightlyRate: 20_000 },
+    "standard-twin": { name: SECOND_TIERS[2].name, singleBeds: 2, maxGuests: 2, sizeSqm: 28, nightlyRate: 14_000 },
   },
   property: {
     name: t("Miyakojima Test Building", "宮古島テスト棟", "宫古岛测试楼", "宮古島測試棟", "미야코지마 테스트동"),
@@ -64,17 +66,28 @@ export const secondBuilding: PropertyFixture = buildPropertyFixture({
       "只存在於多棟樓測試中。",
       "여러 건물 테스트에만 있습니다.",
     ),
+    // Made up, in Japan as the real building is: its zone, yen and consumption tax in the prices.
+    countryCode: "JP",
     postalCode: "906-0000",
-    prefecture: "沖縄県",
-    municipality: "宮古島市",
-    streetAddress: "平良0-2-7",
-    romanizedAddress: "0-2-7 Hirara, Miyakojima, Okinawa 906-0000",
+    administrativeArea: "沖縄県",
+    locality: "宮古島市",
+    addressLine1: "平良0-2-7",
+    addressLine2: null,
+    addressForms: { en: "0-2-7 Hirara, Miyakojima, Okinawa 906-0000" },
+    timezone: SITE_TIME_ZONE,
+    currency: "JPY",
+    taxName: CONSUMPTION_TAX.name,
+    taxBasisPoints: CONSUMPTION_TAX.basisPoints,
+    pricesIncludeTax: CONSUMPTION_TAX.included,
+    taxRounding: CONSUMPTION_TAX.rounding,
     latitude: 24.8055,
     longitude: 125.2811,
     checkInTime: "16:00",
     checkOutTime: "10:00",
   },
 });
+
+const BODY_EN = "A sample review of the test building.";
 
 /** Its sample reviews' ratings: the rating across both buildings is not Araha Stay's own. */
 export const SECOND_RATINGS = [8, 7, 8, 9] as const;
@@ -84,7 +97,7 @@ export function multiSeed(today: IsoDate): SeedData {
   const seed = buildSeed(today);
   const { property, roomTypes } = secondBuilding;
   const body = t(
-    "A sample review of the test building.",
+    BODY_EN,
     "テスト棟のサンプルレビューです。",
     "测试楼的范例评价。",
     "測試棟的範例評價。",
@@ -108,12 +121,12 @@ export function multiSeed(today: IsoDate): SeedData {
       source: "sample" as const,
       rating,
       locale: "en" as const,
-      body: body.en,
+      body: BODY_EN,
       bodyTranslations: body,
       authorDisplayName: `Test guest ${index + 1}`,
       authorCountry: "JP",
       stayedOn: addDays(today, -(index + 20)),
-      publishedAt: hotelLocalToInstant(addDays(today, -(index + 15)), "12:00"),
+      publishedAt: localToInstant(addDays(today, -(index + 15)), "12:00", SITE_TIME_ZONE),
     })),
     nearby: [
       {

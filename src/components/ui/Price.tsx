@@ -1,14 +1,15 @@
 import { useLocale, useTranslations } from "next-intl";
-import { formatYen } from "@/lib/price";
+import { formatPrice } from "@/lib/price";
 
 type Props = {
-  // Tax-inclusive total in whole yen: Japan requires prices shown with tax included.
+  // Tax-inclusive, in the minor unit of its currency: Japan requires prices shown with tax included.
   amount: number;
+  currency: string;
   unit?: "night" | "total";
   size?: "md" | "lg";
 };
 
-export function Price({ amount, unit, size = "md" }: Props) {
+export function Price({ amount, currency, unit, size = "md" }: Props) {
   const locale = useLocale();
   const t = useTranslations("common.price");
   const note = [t("taxIncluded"), unit === "night" ? t("perNight") : unit === "total" ? t("total") : null]
@@ -17,7 +18,7 @@ export function Price({ amount, unit, size = "md" }: Props) {
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-2">
       <span className={`font-bold tabular-nums text-ink-900 ${size === "lg" ? "text-2xl" : "text-lg"}`}>
-        {formatYen(amount, locale)}
+        {formatPrice(amount, currency, locale)}
       </span>
       <span className="text-sm text-ink-600">{note}</span>
     </span>

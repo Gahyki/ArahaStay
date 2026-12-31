@@ -75,6 +75,7 @@
     "price": "요금",
     "roomNight": "객실 요금 ({date})",
     "tax": "소비세",
+    "taxIncluded": "{name} 포함",
     "total": "합계",
     "paid": "결제 금액",
     "refunded": "환불 금액",

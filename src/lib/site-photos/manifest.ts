@@ -6,9 +6,10 @@ import type { LocalizedText } from "@gahyki/thehotel";
 
 export const SITE_PHOTOS_DIR = "public/photos/site";
 export const SITE_PHOTOS_URL = "/photos/site/";
-export const MANIFEST_VERSION = 1;
+// 2: alt text and captions keyed by BCP 47 tags (zh-CN, zh-TW), as TheHotel keys its texts.
+export const MANIFEST_VERSION = 2;
 
-const LOCALE_KEYS = ["en", "ja", "zhCN", "zhTW", "ko"] as const satisfies readonly (keyof LocalizedText)[];
+const LOCALE_KEYS = ["en", "ja", "zh-CN", "zh-TW", "ko"] as const;
 
 export interface OwnPhoto {
   src: string;

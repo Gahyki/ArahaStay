@@ -1,8 +1,9 @@
-import { type Locale, localize } from "@gahyki/thehotel/client";
+import type { Locale } from "@gahyki/thehotel/client";
 import { getLocale, getTranslations } from "next-intl/server";
 import { LocationMap } from "@/components/location/LocationMap";
 import { PlacePhotos } from "@/components/location/PlacePhotos";
 import { Container } from "@/components/ui/Container";
+import { localize } from "@/i18n/hotel";
 import { mapTiles } from "@/lib/map-tiles";
 import { placePhotos } from "@/lib/site-photos";
 import { propertyDetails } from "./data";

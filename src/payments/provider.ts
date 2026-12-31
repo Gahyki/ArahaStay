@@ -3,7 +3,6 @@ import type {
   CancelAuthorizationRequest,
   CaptureRequest,
   PaymentAction,
-  PaymentMethod,
   PaymentResult,
   ProviderReturn,
   RefundRequest,
@@ -12,6 +11,7 @@ import type {
 import { paymentIdempotencyKey } from "@gahyki/thehotel/payments";
 import type { ForcedOutcome } from "./force";
 import type { Ledger } from "./ledger";
+import type { MockMethod } from "./methods";
 import { mockPagePath } from "./mock-provider/links";
 
 /** One request's view of the mock provider. */
@@ -29,12 +29,22 @@ export interface MockContext {
 
 export type Decision = "approve" | "cancel";
 
+/** What a request charges: minor units of its currency, both as TheHotel sends them (the booking's). */
+export interface Charge {
+  amount: number;
+  currency: string;
+}
+
+export function chargeOf(request: Charge): Charge {
+  return { amount: request.amount, currency: request.currency };
+}
+
 export interface MockProvider {
-  method: PaymentMethod;
+  method: MockMethod;
   /** True for the provider references this adapter hands out (capture, refund and cancel carry no method). */
   owns(reference: string): boolean;
   /** The query the provider sends the guest back with, after Approve or Cancel on its page. */
-  returnQuery(session: string, amountYen: number, decision: Decision): Record<string, string>;
+  returnQuery(session: string, charge: Charge, decision: Decision): Record<string, string>;
   authorize(request: AuthorizeRequest, ctx: MockContext): Promise<PaymentResult>;
   capture(request: CaptureRequest, ctx: MockContext): Promise<PaymentResult>;
   cancelAuthorization(request: CancelAuthorizationRequest, ctx: MockContext): Promise<PaymentResult>;
@@ -69,16 +79,16 @@ export async function planRetrieve(ctx: MockContext, key: string, reference: str
   return reference === null ? "unseen" : "default";
 }
 
-/** The guest's decision on the provider page, when the return query is genuine for this session and amount. */
+/** The guest's decision on the provider page, when the return query is genuine for this session and charge. */
 export function decisionIn(
   provider: Pick<MockProvider, "returnQuery">,
   providerReturn: ProviderReturn | null,
   session: string,
-  amountYen: number,
+  charge: Charge,
 ): Decision | null {
   if (!providerReturn) return null;
   for (const decision of ["approve", "cancel"] as const) {
-    const expected = provider.returnQuery(session, amountYen, decision);
+    const expected = provider.returnQuery(session, charge, decision);
     if (Object.entries(expected).every(([name, value]) => providerReturn[name] === value)) return decision;
   }
   return null;
@@ -98,10 +108,10 @@ export function bookingIdOf(key: string): string | null {
  */
 export function pageAction(
   type: PaymentAction["type"],
-  input: { method: PaymentMethod; session: string; amountYen: number; key: string },
+  input: { method: MockMethod; session: string; charge: Charge; key: string },
 ): PaymentAction | null {
   const bookingId = bookingIdOf(input.key);
   if (!bookingId) return null;
-  const path = mockPagePath({ method: input.method, session: input.session, amountYen: input.amountYen, bookingId });
+  const path = mockPagePath({ method: input.method, session: input.session, ...input.charge, bookingId });
   return type === "redirect" ? { type, url: path } : { type, data: path };
 }

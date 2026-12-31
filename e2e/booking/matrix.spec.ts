@@ -1,5 +1,5 @@
-import type { PaymentMethod } from "@gahyki/thehotel/payments";
 import type { Page } from "@playwright/test";
+import type { MockMethod } from "../../src/payments/methods";
 import { holdAnyRoom } from "../support/api";
 import { bookingsOfHold, cancelBookingsOf, succeeded } from "../support/db";
 import { watchForErrors } from "../support/errors";
@@ -10,7 +10,7 @@ import { chooseMethod, decideAtProvider, expectConfirmation, fillGuest, pay } fr
 
 // Every method with each forced outcome (?mockPayment=, MOCK_PAYMENT_CONTROLS=1 on the E2E server), each in a
 // guest's language. One night per method; each outcome takes another room type that night.
-const METHODS: [PaymentMethod, Locale][] = [
+const METHODS: [MockMethod, Locale][] = [
   ["card", "en"],
   ["alipay", "zh-CN"],
   ["wechat_pay", "zh-TW"],
@@ -19,7 +19,7 @@ const METHODS: [PaymentMethod, Locale][] = [
 const OUTCOMES = ["success", "decline", "timeout"] as const;
 
 /** Wallets open their own page to approve: after a timeout's Check again, and for a forced decline, which comes there. */
-async function finishAt(page: Page, method: PaymentMethod): Promise<void> {
+async function finishAt(page: Page, method: MockMethod): Promise<void> {
   if (method === "card") return;
   if (method === "wechat_pay") {
     const qr = page.getByTestId("screen-qr");
@@ -56,7 +56,11 @@ for (const [night, [method, locale]] of METHODS.entries()) {
             await expect(declined).toContainText(text(locale, "booking", reason));
             // The rooms stay held for another method.
             await expect(page.getByTestId("hold-countdown")).toBeVisible();
-            expect([booking?.status, booking?.payment.declines, booking?.payment.paidYen]).toEqual(["pending", 1, 0]);
+            expect([booking?.status, booking?.payment.declines, booking?.payment.paidAmount]).toEqual([
+              "pending",
+              1,
+              0,
+            ]);
           } else {
             const pending = page.getByTestId("screen-pending");
             await expect(pending).toContainText(text(locale, "booking", "screens.pending.title"));
@@ -73,8 +77,8 @@ for (const [night, [method, locale]] of METHODS.entries()) {
             expect(booking && succeeded(booking, "authorize")).toBe(1);
             // A card is captured after the confirmation; wallets charge at once.
             await expect
-              .poll(async () => (await bookingsOfHold(holdId))[0]?.payment.paidYen)
-              .toBe(booking?.quote.totalYen);
+              .poll(async () => (await bookingsOfHold(holdId))[0]?.payment.paidAmount)
+              .toBe(booking?.quote.total);
           }
           expect(errors).toEqual([]);
         } finally {

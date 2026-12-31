@@ -48,3 +48,4 @@ export function paymentsFor(request: Request | null): PaymentPort {
 }
 
 export { FORCE_HEADER, type ForcedOutcome } from "./force";
+export { isMockMethod, type MockMethod, PAYMENT_METHODS } from "./methods";

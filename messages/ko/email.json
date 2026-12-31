@@ -35,6 +35,7 @@
     "roomNightRooms": "객실 요금 × {rooms}실 ({date})",
     "feeQuantity": "{name} × {quantity}",
     "tax": "소비세",
+    "taxIncluded": "{name} 포함",
     "total": "합계 (세금 포함)"
   },
   "policy": {

@@ -1,10 +1,13 @@
 import type { Locale } from "@gahyki/thehotel";
 import type { PaymentAttemptView } from "@gahyki/thehotel/booking";
-import { formatHotelDateTime } from "@gahyki/thehotel/i18n";
 import { getTranslations } from "next-intl/server";
-import { formatYen } from "@/lib/price";
+import { formatZonedDateTime } from "@/lib/hotel-time";
+import { formatPrice } from "@/lib/price";
+import { isMockMethod } from "@/payments/methods";
 
-export async function PaymentAttempts({ locale, attempts }: { locale: Locale; attempts: PaymentAttemptView[] }) {
+type Props = { locale: Locale; timeZone: string; attempts: PaymentAttemptView[] };
+
+export async function PaymentAttempts({ locale, timeZone, attempts }: Props) {
   const t = await getTranslations("admin");
   if (attempts.length === 0) return <p className="text-ink-600">{t("booking.noAttempts")}</p>;
   return (
@@ -21,14 +24,16 @@ export async function PaymentAttempts({ locale, attempts }: { locale: Locale; at
                 number: attempt.attemptNo,
               })}
               {" · "}
-              {t(`method.${attempt.method}`)}
+              {isMockMethod(attempt.method) ? t(`method.${attempt.method}`) : attempt.method}
             </span>
             <span className="block text-sm text-ink-600">
-              {t("booking.requested", { date: formatHotelDateTime(attempt.requestedAt, locale) })}
+              {t("booking.requested", { date: formatZonedDateTime(attempt.requestedAt, timeZone, locale) })}
             </span>
           </span>
           <span className="text-right">
-            <span className="block font-semibold tabular-nums">{formatYen(attempt.amountYen, locale)}</span>
+            <span className="block font-semibold tabular-nums">
+              {formatPrice(attempt.amount, attempt.currency, locale)}
+            </span>
             <span className="block text-sm text-ink-600">
               {t(`booking.attemptStatus.${attempt.status}`)}
               {attempt.declineCode || attempt.errorCode ? ` (${attempt.declineCode ?? attempt.errorCode})` : ""}

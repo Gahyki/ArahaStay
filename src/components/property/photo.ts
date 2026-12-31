@@ -1,5 +1,6 @@
-import { type Locale, localize } from "@gahyki/thehotel/client";
+import type { Locale } from "@gahyki/thehotel/client";
 import type { PhotoView, PropertyDetail } from "@gahyki/thehotel/search";
+import { localize } from "@/i18n/hotel";
 import { blurDataURLOf } from "@/lib/site-photos";
 
 export interface SitePhoto {

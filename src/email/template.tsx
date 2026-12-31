@@ -1,4 +1,4 @@
-import type { Locale } from "@gahyki/thehotel/client";
+import type { Locale } from "@/i18n/routing";
 import type { EmailView, Row } from "./view";
 
 // Email clients ignore stylesheets and classes, so every style is inline and the layout is tables.

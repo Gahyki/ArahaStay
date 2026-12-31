@@ -12,16 +12,20 @@ import type {
 
 type Response = Readonly<Record<string, unknown>>;
 
+/** A cancel moves no money, and TheHotel's cancel request names no currency: ISO 4217's code for "no currency". */
+export const NO_CURRENCY = "XXX";
+
 export function succeeded(input: {
   operation: PaymentOperation;
   method: PaymentMethod;
   status: PaymentSucceeded["status"];
   providerReference: string;
-  amountYen: number;
+  amount: number;
+  currency: string;
   processedAt: Date;
   providerResponse: Response;
 }): PaymentSucceeded {
-  return { outcome: "success", currency: "JPY", ...input };
+  return { outcome: "success", ...input };
 }
 
 export function declined(

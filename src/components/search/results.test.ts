@@ -4,7 +4,13 @@ import type { PropertySearchHit, PropertySummary, RoomOffer } from "@gahyki/theh
 import { describe, expect, it } from "vitest";
 import { placeOf, resultCard, tierSummaries, unavailableCards } from "./results";
 
-const text = (en: string) => ({ en, ja: `${en} (ja)`, zhCN: `${en} (zh-CN)`, zhTW: `${en} (zh-TW)`, ko: `${en} (ko)` });
+const text = (en: string) => ({
+  en,
+  ja: `${en} (ja)`,
+  "zh-CN": `${en} (zh-CN)`,
+  "zh-TW": `${en} (zh-TW)`,
+  ko: `${en} (ko)`,
+});
 
 function offer(
   tier: { id: string; kind: TierKind; rank: number; name: string },
@@ -19,12 +25,12 @@ function offer(
     maxGuests: 4,
     availableRooms: left,
     scarce: left <= 2,
-    ratePlans: totals.map((totalYen, index) => ({
+    ratePlans: totals.map((total, index) => ({
       ratePlanId: `plan-${tier.id}-${index}`,
       code: index === 0 ? "flex" : "nonref",
       name: text("Plan"),
       refundable: index === 0,
-      quote: { totalYen } as RoomOffer["ratePlans"][number]["quote"],
+      quote: { total, currency: "JPY" } as RoomOffer["ratePlans"][number]["quote"],
       policy: {} as RoomOffer["ratePlans"][number]["policy"],
     })),
   };
@@ -34,10 +40,10 @@ const royal = { id: "rfs", kind: "suite" as const, rank: 0, name: "Royal Family 
 const suite = { id: "fs", kind: "suite" as const, rank: 1, name: "Family Suite" };
 const twin = { id: "st", kind: "standard" as const, rank: 2, name: "Standard Twin" };
 
-// As searchProperties: fromTotalYen is the cheapest plan of any offer.
+// As searchProperties: fromTotal is the cheapest plan of any offer.
 function hit(
   offers: RoomOffer[],
-  fromTotalYen = Math.min(...offers.flatMap((o) => o.ratePlans.map((p) => p.quote.totalYen))),
+  fromTotal = Math.min(...offers.flatMap((o) => o.ratePlans.map((p) => p.quote.total))),
 ): PropertySearchHit {
   return {
     propertyId: "p1",
@@ -48,7 +54,8 @@ function hit(
     area: { code: "chatan", name: text("Chatan") },
     rating: { average: 9.6, count: 6, includesSamples: true },
     photo: null,
-    fromTotalYen,
+    currency: "JPY",
+    fromTotal,
     offers,
   };
 }
@@ -56,19 +63,19 @@ function hit(
 describe("result card", () => {
   it("shows TheHotel's lowest tax-inclusive total for the stay", () => {
     const card = resultCard(hit([offer(royal, [120_000, 108_000]), offer(twin, [52_300, 47_070])]), "en");
-    expect(card.totalYen).toBe(47_070);
-    expect(resultCard(hit([offer(twin, [52_300])], 51_000), "en").totalYen).toBe(51_000);
+    expect(card).toMatchObject({ total: 47_070, currency: "JPY" });
+    expect(resultCard(hit([offer(twin, [52_300])], 51_000), "en").total).toBe(51_000);
   });
 
   it("orders tiers top first by rank, whatever order the offers come in", () => {
     const card = resultCard(hit([offer(twin, [50_000]), offer(suite, [90_000]), offer(royal, [120_000])]), "ja");
     expect(card.tiers.map((tier) => tier.code)).toEqual(["rfs", "fs", "st"]);
-    expect(card.tiers[0]).toMatchObject({ rank: 0, name: "Royal Family Suite (ja)", fromTotalYen: 120_000 });
+    expect(card.tiers[0]).toMatchObject({ rank: 0, name: "Royal Family Suite (ja)", fromTotal: 120_000 });
   });
 
   it("gives each tier its own lowest total across its rooms and plans", () => {
     const tiers = tierSummaries([offer(suite, [95_000, 85_500]), offer(suite, [99_000, 80_000])], "en");
-    expect(tiers).toEqual([{ code: "fs", rank: 1, name: "Family Suite", fromTotalYen: 80_000, roomsLeft: null }]);
+    expect(tiers).toEqual([{ code: "fs", rank: 1, name: "Family Suite", fromTotal: 80_000, roomsLeft: null }]);
   });
 
   it("shows rooms left only from offers marked scarce", () => {
@@ -103,7 +110,7 @@ describe("result card", () => {
     const listed = [
       { slug: "araha-stay", name: text("Beachside"), area, region },
       { slug: "american-village", name: text("Village"), area, region },
-    ] as PropertySummary[];
+    ] as unknown as PropertySummary[];
     const shown = [resultCard(hit([offer(twin, [50_000])]), "en")];
     expect(unavailableCards(listed, shown, "en")).toEqual([
       { slug: "american-village", name: "Village", place: { area: "Chatan", region: "Okinawa Island" } },

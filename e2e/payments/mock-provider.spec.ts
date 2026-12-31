@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
-import type { Locale } from "@gahyki/thehotel";
-import type { PaymentMethod } from "@gahyki/thehotel/payments";
 import type { Page } from "@playwright/test";
+import type { MockMethod } from "../../src/payments/methods";
 import { mockStrings } from "../../src/payments/mock-provider/strings";
 import { providers } from "../../src/payments/router";
 import { actionLink, holdRoom, payAgain, placeBooking } from "../support/api";
 import { watchForErrors } from "../support/errors";
 import { waitForEmail } from "../support/mail";
+import type { Locale } from "../support/plan";
 import { openStay } from "../support/plan";
 import { expect, test } from "../support/test";
 
@@ -15,7 +15,7 @@ import { expect, test } from "../support/test";
 // (forward the provider's query to POST /bookings/:id/payment), so this spec depends only on that contract.
 
 // Each case has an open night of its own per project (payments 0 to 4), so the cases run in parallel.
-const CASES: Array<[Locale, PaymentMethod]> = [
+const CASES: Array<[Locale, MockMethod]> = [
   ["en", "card"],
   ["zh-CN", "alipay"],
   ["zh-TW", "wechat_pay"],
@@ -122,7 +122,11 @@ test("a browser without the hold gets no provider page, and a return it makes up
   // Kakao Pay's Cancel return, as anyone who knows the booking could build it without the site's secret.
   const kept = process.env.HOTEL_CLIENT_KEY_SECRET;
   process.env.HOTEL_CLIENT_KEY_SECRET = "a-guess-at-the-site-secret-000000000000";
-  const madeUp = providers.kakao_pay.returnQuery(session, open.booking.quote.totalYen, "cancel");
+  const madeUp = providers.kakao_pay.returnQuery(
+    session,
+    { amount: open.booking.quote.total, currency: "JPY" },
+    "cancel",
+  );
   if (kept === undefined) delete process.env.HOTEL_CLIENT_KEY_SECRET;
   else process.env.HOTEL_CLIENT_KEY_SECRET = kept;
 

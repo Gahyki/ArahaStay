@@ -2,7 +2,7 @@ import type { NearbyPlaceView } from "@gahyki/thehotel/search";
 import { describe, expect, it } from "vitest";
 import { framedPoints, placeRows } from "./places";
 
-const text = (en: string, ja: string) => ({ en, ja, zhCN: en, zhTW: en, ko: en });
+const text = (en: string, ja: string) => ({ en, ja, "zh-CN": en, "zh-TW": en, ko: en });
 
 const nearby: NearbyPlaceView[] = [
   {

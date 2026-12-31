@@ -1,13 +1,12 @@
-import { formatHotelDate } from "@gahyki/thehotel/client";
+import { formatDate } from "@gahyki/thehotel/client";
 import type { Page, TestInfo } from "@playwright/test";
-import { formatYen } from "../../src/lib/price.ts";
 import { chooseMethod, expectConfirmation, fillGuest, pay } from "../booking/helpers";
 import { pickDay } from "../search/support";
 import { bookingOf, cancelBookingsOf } from "../support/db";
 import { watchForErrors } from "../support/errors";
 import { waitForEmail } from "../support/mail";
 import { text } from "../support/messages";
-import { BUILDING, LOCALES, type Locale, openStay, topTierName } from "../support/plan";
+import { BUILDING, LOCALES, type Locale, openStay, topTierName, yen } from "../support/plan";
 import { expect, test } from "../support/test";
 
 // The whole booking as a guest makes it, from the home page's date picker to the confirmation email, in every
@@ -58,11 +57,11 @@ for (const [index, locale] of LOCALES.entries()) {
     const top = page.locator("article[data-room]").first();
     await expect(top.getByRole("heading", { level: 3 })).toHaveText(topTierName(locale));
     const ratePlan = top.locator("[data-rate-plan]").first();
-    const totalYen = Number(await ratePlan.locator("[data-total]").getAttribute("data-total"));
+    const total = Number(await ratePlan.locator("[data-total]").getAttribute("data-total"));
     if (testInfo.project.name === "mobile") {
       await ratePlan.locator("label").click();
       const bar = page.locator('[data-bottom-bar="page"]');
-      await expect(bar).toContainText(formatYen(totalYen, locale));
+      await expect(bar).toContainText(yen(total, locale));
       await bar.getByRole("button", { name: new RegExp(`^${text(locale, "stays", "bar.book")}`) }).click();
     } else {
       await ratePlan.getByRole("button", { name: new RegExp(`^${text(locale, "stays", "ratePlan.book")}`) }).click();
@@ -73,8 +72,8 @@ for (const [index, locale] of LOCALES.entries()) {
     const holdId = page.url().split("/").at(-1) as string;
     try {
       await expectStep(page, locale, "details");
-      await expect(page.getByTestId("review-total")).toContainText(formatYen(totalYen, locale));
-      await expect(page.getByTestId("review-checkIn")).toContainText(formatHotelDate(stay.checkIn, locale));
+      await expect(page.getByTestId("review-total")).toContainText(yen(total, locale));
+      await expect(page.getByTestId("review-checkIn")).toContainText(formatDate(stay.checkIn, locale));
       // Pages wrap the policy's lines; the email and the stored text keep its line breaks.
       const policy = flat(await page.getByTestId("policy-text").innerText());
       await fillGuest(page, locale);
@@ -83,23 +82,19 @@ for (const [index, locale] of LOCALES.entries()) {
 
       const bookingId = await expectConfirmation(page, locale);
       const reference = (await page.getByTestId("booking-reference").innerText()).trim();
-      await expect(page.getByTestId("confirmation-total")).toContainText(formatYen(totalYen, locale));
+      await expect(page.getByTestId("confirmation-total")).toContainText(yen(total, locale));
       await expect(page.getByTestId("confirmation-policy")).toHaveText(policy);
 
       const email = await waitForEmail({ bookingId, kind: "booking_confirmation" });
       expect([email.locale, email.reference]).toEqual([locale, reference]);
       expect(email.subject).toContain(reference);
-      expect(email.text).toContain(formatYen(totalYen, locale));
+      expect(email.text).toContain(yen(total, locale));
       expect(flat(email.text)).toContain(policy);
 
       const booking = await bookingOf(bookingId);
       expect([booking.status, booking.reference, booking.locale]).toEqual(["confirmed", reference, locale]);
-      expect([booking.quote.totalYen, booking.policy.locale, flat(booking.policy.text)]).toEqual([
-        totalYen,
-        locale,
-        policy,
-      ]);
-      await expect.poll(async () => (await bookingOf(bookingId)).payment.paidYen).toBe(totalYen);
+      expect([booking.quote.total, booking.policy.locale, flat(booking.policy.text)]).toEqual([total, locale, policy]);
+      await expect.poll(async () => (await bookingOf(bookingId)).payment.paidAmount).toBe(total);
       expect(errors).toEqual([]);
     } finally {
       await cancelBookingsOf(holdId);

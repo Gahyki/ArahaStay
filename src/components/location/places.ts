@@ -1,5 +1,6 @@
-import { type Locale, localize } from "@gahyki/thehotel/client";
+import type { Locale } from "@gahyki/thehotel/client";
 import type { NearbyPlaceView } from "@gahyki/thehotel/search";
+import { localize } from "@/i18n/hotel";
 
 export interface LatLng {
   latitude: number;

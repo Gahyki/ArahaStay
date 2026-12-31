@@ -1,8 +1,9 @@
-import { type Locale, localize } from "@gahyki/thehotel/client";
+import type { Locale } from "@gahyki/thehotel/client";
 import { getLocale, getTranslations } from "next-intl/server";
 import { pickQuotes } from "@/components/reviews/quotes";
 import { RatingBadge } from "@/components/reviews/RatingBadge";
 import { ReviewQuote } from "@/components/reviews/ReviewQuote";
+import { localize } from "@/i18n/hotel";
 import { siteModeOf } from "@/lib/site-mode";
 import { homeProperties, topReviews } from "./data";
 

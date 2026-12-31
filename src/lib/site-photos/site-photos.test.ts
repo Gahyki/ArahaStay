@@ -19,7 +19,7 @@ const own = (id: string) => ({
 
 const shot = { living: own("living"), kitchen: own("kitchen"), bedroom: own("bedroom"), beach: own("beach") };
 const file: ManifestFile = {
-  version: 1,
+  version: 2,
   photos: shot,
   hero: { photo: "living", position: "80% 40%" },
   properties: {
@@ -61,7 +61,7 @@ describe("the own-photo manifest", () => {
   });
 
   it.each([
-    ["another version", { ...file, version: 2 }],
+    ["another version", { ...file, version: 1 }],
     ["a slot naming no photo", { ...file, hero: { photo: "pool" } }],
     ["a hero position that is not two percentages", { ...file, hero: { photo: "living", position: "url(x)" } }],
     [

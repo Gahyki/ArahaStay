@@ -1,8 +1,8 @@
 import { createHotelDeps, type HotelDeps, type IsoDate } from "@gahyki/thehotel";
 import { placeBooking, retryPayment, toPublicBookingView } from "@gahyki/thehotel/booking";
 import { freeCancellationDeadline } from "@gahyki/thehotel/cancellation";
-import { formatHotelDateTime } from "@gahyki/thehotel/client";
-import { hotelLocalToInstant } from "@gahyki/thehotel/dates";
+import { formatDateTime } from "@gahyki/thehotel/client";
+import { localToInstant } from "@gahyki/thehotel/dates";
 import { renderPolicyText } from "@gahyki/thehotel/i18n";
 import { createHold, releaseHold } from "@gahyki/thehotel/inventory";
 import { getPropertyDetail } from "@gahyki/thehotel/search";
@@ -11,11 +11,14 @@ import { describeDb } from "@gahyki/thehotel/testing/vitest";
 import { beforeAll, expect, it } from "vitest";
 import { toGuestInput } from "@/components/booking/guest-form";
 import { reviewLines } from "@/components/booking/review-lines";
+import { hotelI18n, SITE_TIME_ZONE } from "@/i18n/hotel";
+import { totalOf } from "@/lib/price";
 import { buildSeed } from "@/seed/build";
 import { SLUGS } from "@/seed/plan";
 import { writeSeed } from "@/seed/write";
 import { pendingAnswer, wireBooking } from "@/server/booking-answers";
 import { findBooking, findBookingOfHold, findHold, findHoldIdOfBooking } from "@/server/load";
+import { SITE_SETTINGS } from "@/server/settings";
 import { holdPageState, returnPageState } from "./state";
 
 const TODAY = "2026-12-30" as IsoDate;
@@ -37,7 +40,8 @@ describeDb("the booking pages' reads", (database) => {
 
   beforeAll(async () => {
     await writeSeed(database().db, seed);
-    deps = createHotelDeps({ db: database().db, clock: createTestClock(hotelLocalToInstant(TODAY, "09:00")) });
+    const clock = createTestClock(localToInstant(TODAY, "09:00", SITE_TIME_ZONE));
+    deps = createHotelDeps({ db: database().db, clock, settings: SITE_SETTINGS });
   });
 
   it("finds nothing for ids that are not TheHotel's, or unknown ones", async () => {
@@ -50,20 +54,28 @@ describeDb("the booking pages' reads", (database) => {
     expect(await findBooking(deps, "00000000-0000-4000-8000-000000000000")).toBeNull();
   });
 
-  it("opens step 3 for a fresh hold and shows its review lines, policy and JST deadline", async () => {
+  it("opens step 3 for a fresh hold and shows its review lines, policy and the deadline in Japan time", async () => {
     const { stay, ratePlanId } = await flexiblePlan();
     const created = await createHold(deps, { ratePlanId, stay, occupancy: couple, clientKey: null });
     const hold = await findHold(deps, created.id);
     if (!hold) throw new Error("hold not found");
     expect(holdPageState(hold, null, now(), true)).toEqual({ kind: "open", bookingId: null });
-    expect(reviewLines(hold.quote).reduce((sum, line) => sum + line.amountYen, 0)).toBe(hold.quote.totalYen);
-    expect(hold.quote.lines.some((line) => line.kind === "consumption_tax")).toBe(true);
+    // The building's prices include the consumption tax: the rooms add up to the total, the tax line is part of it.
+    const lines = reviewLines(hold.quote);
+    expect(lines.filter((line) => line.kind !== "tax").reduce((sum, line) => sum + line.amount, 0)).toBe(
+      hold.quote.total,
+    );
+    expect(lines.at(-1)).toMatchObject({ kind: "tax", included: true, name: { ja: "消費税" } });
+    expect(hold.quote).toMatchObject({ currency: "JPY", taxIncluded: true, taxBasisPoints: 1000 });
 
-    // Araha Stay: free until 00:00 JST on the 14th day before check-in, 351 hours before the 15:00 check-in.
+    // Araha Stay: free until 00:00 in Japan on the 14th day before check-in, 351 hours before the 15:00 check-in.
     const deadline = freeCancellationDeadline(hold.policy);
-    expect(deadline?.getTime()).toBe(hotelLocalToInstant(stay.checkIn, "15:00").getTime() - 351 * 3_600_000);
-    expect(renderPolicyText(hold.policy, "ja")).toContain(formatHotelDateTime(deadline as Date, "ja"));
-    expect(renderPolicyText(hold.policy, "en")).toContain("JST");
+    expect(deadline?.getTime()).toBe(localToInstant(stay.checkIn, "15:00", SITE_TIME_ZONE).getTime() - 351 * 3_600_000);
+    expect(renderPolicyText(hold.policy, "ja", hotelI18n)).toContain(
+      formatDateTime(deadline as Date, SITE_TIME_ZONE, "ja"),
+    );
+    expect(renderPolicyText(hold.policy, "ja", hotelI18n)).toContain("施設の現地時間(日本時間)");
+    expect(renderPolicyText(hold.policy, "en", hotelI18n)).toContain("(JST)");
   });
 
   it("shows the expired panel once the hold runs out or is given back", async () => {
@@ -80,30 +92,35 @@ describeDb("the booking pages' reads", (database) => {
   it("sends the guest back to choose again once the price moved, before and after POST /bookings", async () => {
     const { stay, ratePlanId } = await flexiblePlan(seed.plan.open[8]);
     const created = await createHold(deps, { ratePlanId, stay, occupancy: couple, clientKey: null });
-    const quoted = (await findHold(deps, created.id))?.quote.totalYen ?? 0;
+    const quoted = (await findHold(deps, created.id))?.quote.total ?? 0;
     // The seed may already price this night (off or top season): put its own rate back afterwards.
     const rates = database().db.orm.public.RateDay;
     const night = { ratePlanId, date: stay.checkIn };
-    const seeded = await rates.where(night).select("nightlyRateYen").first();
+    const seeded = await rates.where(night).select("nightlyRate").first();
     await rates.where(night).deleteAndCount();
-    await rates.createAndCount([{ ...night, nightlyRateYen: 99_000 }]);
+    await rates.createAndCount([{ ...night, nightlyRate: 99_000 }]);
     try {
       const moved = await findHold(deps, created.id);
-      const totalYen = moved?.quote.totalYen ?? 0;
-      expect(totalYen).not.toBe(quoted);
-      expect(holdPageState(moved, null, now(), true)).toEqual({ kind: "price_changed", totalYen, holdId: created.id });
+      const total = moved?.quote.total ?? 0;
+      expect(total).not.toBe(quoted);
+      const shown = { amount: total, currency: "JPY" };
+      expect(holdPageState(moved, null, now(), true)).toEqual({
+        kind: "price_changed",
+        total: shown,
+        holdId: created.id,
+      });
       await expect(
         placeBooking(
           { ...deps, payments: createFakePaymentPort({ clock: deps.clock }) },
           { holdId: created.id, guest: guestOf("moved@example.com"), payment: { method: "card" }, acceptTerms: true },
         ),
-      ).rejects.toMatchObject({ code: "PRICE_CHANGED", details: { quotedTotalYen: quoted, totalYen } });
+      ).rejects.toMatchObject({ code: "PRICE_CHANGED", details: { quotedTotal: quoted, total, currency: "JPY" } });
       const refused = await findHold(deps, created.id);
       expect(refused).toMatchObject({ status: "released", releaseReason: "price_changed" });
-      expect(holdPageState(refused, null, now(), true)).toEqual({ kind: "price_changed", totalYen, holdId: null });
+      expect(holdPageState(refused, null, now(), true)).toEqual({ kind: "price_changed", total: shown, holdId: null });
     } finally {
       await rates.where(night).deleteAndCount();
-      if (seeded) await rates.createAndCount([{ ...night, nightlyRateYen: seeded.nightlyRateYen }]);
+      if (seeded) await rates.createAndCount([{ ...night, nightlyRate: seeded.nightlyRate }]);
     }
   });
 
@@ -218,7 +235,7 @@ describeDb("the booking pages' reads", (database) => {
     expect(JSON.stringify(view)).not.toContain("meiling@example.com");
     expect(JSON.stringify(view)).not.toContain("+886");
     expect(view.policy.locale).toBe("zh-TW");
-    expect(view.policy.text).toBe(renderPolicyText(view.policy.snapshot, "zh-TW"));
-    expect(after?.quote.totalYen).toBe(view.quote.totalYen);
+    expect(view.policy.text).toBe(renderPolicyText(view.policy.snapshot, "zh-TW", hotelI18n));
+    expect(after && totalOf(after.quote)).toEqual(totalOf(view.quote));
   });
 });

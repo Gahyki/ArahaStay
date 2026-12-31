@@ -1,5 +1,5 @@
-import type { Locale } from "@gahyki/thehotel/client";
 import type { MessageKind, OutgoingEmail, RenderMessage } from "@gahyki/thehotel/outbox";
+import type { Locale } from "@/i18n/routing";
 import { renderHtml } from "./html";
 import { BookingEmail, bookingEmailText } from "./template";
 import { emailView } from "./view";

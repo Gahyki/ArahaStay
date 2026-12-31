@@ -1,7 +1,7 @@
 import { BOOKING_STATUSES, type Locale } from "@gahyki/thehotel";
 import type { AdminPropertyRow } from "@gahyki/thehotel/admin";
-import { localize } from "@gahyki/thehotel/i18n";
 import { getTranslations } from "next-intl/server";
+import { localize } from "@/i18n/hotel";
 import { fieldClass, labelClass, linkClass } from "./fields";
 
 export interface BookingFilterValues {

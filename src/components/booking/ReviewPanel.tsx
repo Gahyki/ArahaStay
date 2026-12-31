@@ -1,9 +1,11 @@
-import { formatHotelDate, formatHotelDateTime, formatHotelTime, type Locale, localize } from "@gahyki/thehotel/client";
+import { formatDate, type Locale } from "@gahyki/thehotel/client";
 import type { HoldView } from "@gahyki/thehotel/inventory";
 import { CalendarDays, CircleAlert, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Price } from "@/components/ui/Price";
-import { formatYen } from "@/lib/price";
+import { localize } from "@/i18n/hotel";
+import { formatZonedDateTime, formatZonedTime } from "@/lib/hotel-time";
+import { formatPrice, totalOf } from "@/lib/price";
 import type { FreeCancellation } from "./cancellation";
 import { type ReviewLine, reviewLines, taxPercent } from "./review-lines";
 
@@ -17,16 +19,19 @@ type Props = {
 };
 
 function lineKey(line: ReviewLine): string {
-  if (line.kind === "rooms") return `rooms-${line.unitYen}-${line.rooms}`;
+  if (line.kind === "rooms") return `rooms-${line.unitAmount}-${line.rooms}`;
   return line.kind === "fee" ? `fee-${line.code}` : "tax";
 }
 
-/** The review: check-in and check-out in JST, the quote's lines and total, and the cancellation policy. */
+/** The review: check-in and check-out in the building's zone, the quote's lines and total, and the cancellation policy. */
 export function ReviewPanel({ hold, locale, policyText, free }: Props) {
   const t = useTranslations("booking.review");
+  const { currency } = hold.quote;
+  const zone = hold.property.timezone;
+  const money = (amount: number) => formatPrice(amount, currency, locale);
   const label = (line: ReviewLine): string => {
     if (line.kind === "rooms") {
-      const rate = formatYen(line.unitYen, locale);
+      const rate = money(line.unitAmount);
       return line.rooms === 1
         ? t("roomLine", { nights: line.nights, rate })
         : t("roomsLine", { rooms: line.rooms, nights: line.nights, rate });
@@ -35,7 +40,8 @@ export function ReviewPanel({ hold, locale, policyText, free }: Props) {
       const name = line.name ? localize(line.name, locale) : t("fee");
       return line.quantity > 1 ? t("feeTimes", { name, quantity: line.quantity }) : name;
     }
-    return t("tax", { percent: taxPercent(line.basisPoints) });
+    const tax = { name: localize(line.name, locale), percent: taxPercent(line.basisPoints) };
+    return line.included ? t("taxIncluded", tax) : t("tax", tax);
   };
 
   return (
@@ -47,8 +53,16 @@ export function ReviewPanel({ hold, locale, policyText, free }: Props) {
       <dl className="divide-y divide-sand-200 rounded-xl border border-sand-200">
         {(
           [
-            ["checkIn", hold.stay.checkIn, t("from", { time: formatHotelTime(hold.property.checkInTime, locale) })],
-            ["checkOut", hold.stay.checkOut, t("until", { time: formatHotelTime(hold.property.checkOutTime, locale) })],
+            [
+              "checkIn",
+              hold.stay.checkIn,
+              t("from", { time: formatZonedTime(hold.property.checkInTime, zone, locale) }),
+            ],
+            [
+              "checkOut",
+              hold.stay.checkOut,
+              t("until", { time: formatZonedTime(hold.property.checkOutTime, zone, locale) }),
+            ],
           ] as const
         ).map(([key, date, time]) => (
           <div key={key} className="flex items-start justify-between gap-3 px-3 py-2.5">
@@ -57,9 +71,7 @@ export function ReviewPanel({ hold, locale, policyText, free }: Props) {
               {t(key)}
             </dt>
             <dd className="text-right" data-testid={`review-${key}`}>
-              <span className="block font-semibold whitespace-nowrap text-ink-900">
-                {formatHotelDate(date, locale)}
-              </span>
+              <span className="block font-semibold whitespace-nowrap text-ink-900">{formatDate(date, locale)}</span>
               <span className="block text-sm text-ink-600">{time}</span>
             </dd>
           </div>
@@ -75,7 +87,7 @@ export function ReviewPanel({ hold, locale, policyText, free }: Props) {
                 <th scope="row" className="py-1.5 pr-3 text-left font-normal text-ink-600">
                   {label(line)}
                 </th>
-                <td className="py-1.5 text-right tabular-nums text-ink-900">{formatYen(line.amountYen, locale)}</td>
+                <td className="py-1.5 text-right tabular-nums text-ink-900">{money(line.amount)}</td>
               </tr>
             ))}
           </tbody>
@@ -83,7 +95,7 @@ export function ReviewPanel({ hold, locale, policyText, free }: Props) {
         <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2 border-t border-sand-200 pt-3">
           <span className="font-semibold">{t("total")}</span>
           <span data-testid="review-total">
-            <Price amount={hold.quote.totalYen} size="lg" />
+            <Price {...totalOf(hold.quote)} size="lg" />
           </span>
         </div>
       </div>
@@ -102,7 +114,7 @@ export function ReviewPanel({ hold, locale, policyText, free }: Props) {
             {free.kind === "none"
               ? t("noFree")
               : t(free.kind === "until" ? "freeUntil" : "freeEnded", {
-                  deadline: formatHotelDateTime(free.deadline, locale),
+                  deadline: formatZonedDateTime(free.deadline, zone, locale),
                 })}
           </span>
         </p>

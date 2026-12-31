@@ -1,10 +1,10 @@
-import { hotelLocalToInstant } from "@gahyki/thehotel/dates";
+import { localToInstant } from "@gahyki/thehotel/dates";
 import { devices, type Locator, type Page } from "@playwright/test";
+import { SITE_TIME_ZONE } from "../../src/i18n/hotel";
 import { isId } from "../../src/lib/ids.ts";
-import { formatYen } from "../../src/lib/price.ts";
 import { watchForErrors } from "../support/errors";
 import { text } from "../support/messages";
-import { BUILDING, openStay, plan, roomCard, topTierName } from "../support/plan";
+import { BUILDING, openStay, plan, roomCard, topTierName, yen } from "../support/plan";
 import { expect, test } from "../support/test";
 import { stayUrl } from "./support";
 
@@ -65,7 +65,7 @@ test("last room: two guests book at once; one goes on to step 3, the other is to
       status: "active",
       ratePlanId: plans[winner],
       stay,
-      quote: { totalYen: totals[winner] },
+      quote: { total: totals[winner] },
     });
 
     // The other guest reads why, and the offers have reloaded: the top tier is gone, the other rooms are still on sale.
@@ -77,7 +77,7 @@ test("last room: two guests book at once; one goes on to step 3, the other is to
     await expect(refused.locator(`${roomCard("family-suite")} [data-rate-plan]`)).not.toHaveCount(0);
     if (isMobile) {
       const bar = refused.locator('[data-bottom-bar="page"]');
-      await expect(bar).toContainText(formatYen(await selectedTotal(refused), "en"));
+      await expect(bar).toContainText(yen(await selectedTotal(refused), "en"));
     }
     // The refused hold is a 409, which Chrome logs as a failed resource.
     expect(errors[1 - winner]?.filter((error) => !error.includes("status of 409"))).toEqual([]);
@@ -144,17 +144,17 @@ test("the phone's bottom bar keeps the dates, the selected total and Book within
 
   const short = (date: string) =>
     new Intl.DateTimeFormat("ja", { month: "short", day: "numeric", timeZone: "Asia/Tokyo" }).format(
-      hotelLocalToInstant(date as never, "12:00"),
+      localToInstant(date as never, "12:00", SITE_TIME_ZONE),
     );
   await expect(bar).toContainText(`${short(stay.checkIn)}〜${short(stay.checkOut)}`);
-  await expect(bar).toContainText(formatYen(await selectedTotal(page), "ja"));
+  await expect(bar).toContainText(yen(await selectedTotal(page), "ja"));
 
   // Choosing another plan moves the bar's total with it.
   const other = page.locator(`${roomCard("family-suite")} [data-rate-plan]`).first();
   await other.locator("label").click();
   await expect(other.locator('input[type="radio"]')).toBeChecked();
   const total = Number(await other.locator("[data-total]").getAttribute("data-total"));
-  await expect(bar).toContainText(formatYen(total, "ja"));
+  await expect(bar).toContainText(yen(total, "ja"));
   // It also names the room Book holds.
   const room = await page.locator(`${roomCard("family-suite")}-name`).innerText();
   await expect(bar.getByTestId("bar-selection")).toContainText(room.trim());

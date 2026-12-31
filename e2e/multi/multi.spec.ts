@@ -1,12 +1,11 @@
-import { localize } from "@gahyki/thehotel/client";
 import type { RoomOffer } from "@gahyki/thehotel/search";
+import { localize } from "../../src/i18n/hotel";
 import { photos } from "../../src/lib/photos";
-import { formatYen } from "../../src/lib/price.ts";
 import { galleryOf, ownSlots, shown, shownAll, storedGallery } from "../photos/support";
 import { apiDetail, apiProperties, apiSearch, query } from "../search/support";
 import { watchForErrors } from "../support/errors";
 import { text } from "../support/messages";
-import { BUILDING, plan, tierIdOf, tierName } from "../support/plan";
+import { BUILDING, plan, tierIdOf, tierName, yen } from "../support/plan";
 import { expect, test } from "../support/test";
 import { serveTiles } from "../support/tiles";
 import { SECOND, SECOND_RATINGS } from "./building";
@@ -15,7 +14,7 @@ import { SECOND, SECOND_RATINGS } from "./building";
 // (e2e/multi/seed.ts), so the paths a one-building site leaves out switch on by themselves: the results list, the
 // region filter, a rating across buildings. Read-only: these tests never hold a room.
 
-const lowest = (offers: RoomOffer[]) => Math.min(...offers.flatMap((o) => o.ratePlans.map((p) => p.quote.totalYen)));
+const lowest = (offers: RoomOffer[]) => Math.min(...offers.flatMap((o) => o.ratePlans.map((p) => p.quote.total)));
 const stay = plan.open[0];
 
 test("home: Check availability and Book direct lead to the search", async ({ page }) => {
@@ -76,7 +75,7 @@ test("/search stays the search: a result per building with its lowest tax-inclus
   for (const hit of result.hits) {
     const card = page.locator(`[data-result="${hit.slug}"]`);
     await expect(card.getByRole("heading", { level: 3 })).toHaveText(localize(hit.name, "en"));
-    await expect(card.locator("[data-total]")).toContainText(formatYen(lowest(hit.offers), "en"));
+    await expect(card.locator("[data-total]")).toContainText(yen(lowest(hit.offers), "en"));
     // Each building's own tiers, its top tier first.
     const top = hit.offers.find((offer) => offer.tier.rank === 0);
     if (top) await expect(card.locator("[data-tier]").first()).toHaveAttribute("data-tier", top.tier.code);

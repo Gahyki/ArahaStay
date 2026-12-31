@@ -1,14 +1,18 @@
+import { createHotelDb, createHotelDeps } from "@gahyki/thehotel";
+import { createBookingApi } from "@gahyki/thehotel/http";
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
-import { withApiLocale } from "./api-locale";
+import { errorMessage } from "@/i18n/hotel";
+import { apiLocale } from "./api-locale";
+import { SITE_SETTINGS } from "./settings";
 
 const ENDPOINT = "http://127.0.0.1:3000/api/hotel/holds";
 const get = (query = "", headers: Record<string, string> = {}) => new NextRequest(`${ENDPOINT}${query}`, { headers });
 
-describe("withApiLocale", () => {
-  it("leaves a request that names a supported locale as it is", () => {
-    const request = get("?locale=en", { "accept-language": "ko" });
-    expect(withApiLocale(request)).toEqual({ request, locale: "en" });
+describe("apiLocale", () => {
+  it("takes a supported ?locale= over Accept-Language, in any case", () => {
+    expect(apiLocale(get("?locale=en", { "accept-language": "ko" }))).toBe("en");
+    expect(apiLocale(get("?locale=zh-tw"))).toBe("zh-TW");
   });
 
   it.each([
@@ -20,30 +24,41 @@ describe("withApiLocale", () => {
     ["zh-HK", "zh-TW"],
     ["zh-Hant", "zh-TW"],
     ["zh", "zh-CN"],
-  ])("without ?locale=, Accept-Language %s gives TheHotel ?locale=%s", (acceptLanguage, expected) => {
-    const { request, locale } = withApiLocale(get("", acceptLanguage ? { "accept-language": acceptLanguage } : {}));
-    expect(locale).toBe(expected);
-    expect(new URL(request.url).searchParams.get("locale")).toBe(expected);
+  ])("without ?locale=, Accept-Language %s gives %s", (acceptLanguage, expected) => {
+    expect(apiLocale(get("", acceptLanguage ? { "accept-language": acceptLanguage } : {}))).toBe(expected);
   });
 
-  it("replaces a locale the site does not have and keeps the rest of the query", () => {
-    const { request, locale } = withApiLocale(get("?search=SEED000001&locale=fr&status=confirmed"));
-    expect(locale).toBe("ja");
-    const query = new URL(request.url).searchParams;
-    expect([...query]).toEqual([
-      ["search", "SEED000001"],
-      ["locale", "ja"],
-      ["status", "confirmed"],
-    ]);
+  it("skips a locale the site does not have", () => {
+    expect(apiLocale(get("?locale=fr", { "accept-language": "ko" }))).toBe("ko");
+    expect(apiLocale(get("?locale=fr"))).toBe("ja");
   });
 
-  it("keeps the method, path, headers and body", async () => {
-    const headers = { "content-type": "application/json", host: "127.0.0.1:3000", cookie: "arahastay_holds=x" };
-    const incoming = new NextRequest(ENDPOINT, { method: "POST", headers, body: '{"rooms":1}' });
-    const { request } = withApiLocale(incoming);
-    expect(request.method).toBe("POST");
-    expect(new URL(request.url).pathname).toBe("/api/hotel/holds");
-    for (const [name, value] of Object.entries(headers)) expect(request.headers.get(name)).toBe(value);
-    expect(await request.json()).toEqual({ rooms: 1 });
+  it("is the language TheHotel's own answers take, Japanese by default", async () => {
+    const api = createBookingApi({
+      deps: createHotelDeps({ db: createHotelDb({ url: undefined }), settings: SITE_SETTINGS }),
+      payments: () => {
+        throw new Error("no payments");
+      },
+      adminGuard: () => null,
+      guestAccess: () => false,
+      basePath: "/api/hotel",
+    });
+    const refused = async (request: Request) => {
+      const answer = await (await api.handle(request)).json();
+      return { code: answer.error.code, message: answer.error.message };
+    };
+    // A hold the browser does not own: TheHotel answers HOLD_NOT_FOUND before it reads the database.
+    const url = `${ENDPOINT}/00000000-0000-4000-8000-000000000000`;
+    for (const [request, locale] of [
+      [new Request(url), "ja"],
+      [new Request(url, { headers: { "accept-language": "zh-HK" } }), "zh-TW"],
+      [new Request(`${url}?locale=ko`, { headers: { "accept-language": "en" } }), "ko"],
+    ] as const) {
+      expect(apiLocale(request)).toBe(locale);
+      expect(await refused(request)).toEqual({
+        code: "HOLD_NOT_FOUND",
+        message: errorMessage("HOLD_NOT_FOUND", locale),
+      });
+    }
   });
 });

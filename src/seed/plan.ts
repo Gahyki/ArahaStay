@@ -1,5 +1,6 @@
 import { DEFAULT_SETTINGS, type IsoDate, type Stay } from "@gahyki/thehotel";
-import { addDays, isIsoDate, nextLeapDay, nightsBetween, todayInHotelZone } from "@gahyki/thehotel/dates";
+import { addDays, isIsoDate, nextLeapDay, nightsBetween, todayInZone } from "@gahyki/thehotel/dates";
+import { SITE_TIME_ZONE } from "../i18n/hotel.ts";
 
 // Every date the seed books or reserves, as a pure function of today in Asia/Tokyo, for the seed and the E2E tests.
 
@@ -88,7 +89,7 @@ export function keptNights(plan: SeedPlan): (date: IsoDate) => boolean {
 /** SEED_TODAY when set (YYYY-MM-DD), otherwise today in Asia/Tokyo. */
 export function seedToday(env: Readonly<Record<string, string | undefined>> = process.env, now = new Date()): IsoDate {
   const value = env.SEED_TODAY;
-  if (value === undefined || value === "") return todayInHotelZone(now);
+  if (value === undefined || value === "") return todayInZone(now, SITE_TIME_ZONE);
   if (!isIsoDate(value)) throw new Error("SEED_TODAY must be a real date, YYYY-MM-DD");
   return value;
 }

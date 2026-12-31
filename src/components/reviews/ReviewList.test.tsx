@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
-import type { Locale } from "@gahyki/thehotel";
 import type { ReviewView } from "@gahyki/thehotel/search";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { Locale } from "@/i18n/routing";
 import { RatingBadge } from "./RatingBadge";
 import { ReviewList } from "./ReviewList";
 
@@ -26,8 +26,8 @@ const review: ReviewView = {
   bodyTranslations: {
     en: "Bigger than the photos",
     ja: "写真より広い",
-    zhCN: "房间比照片还大",
-    zhTW: "房間比照片還大",
+    "zh-CN": "房间比照片还大",
+    "zh-TW": "房間比照片還大",
     ko: "사진보다 넓어요",
   },
   authorDisplayName: "Mei-ling L.",

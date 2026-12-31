@@ -1,10 +1,11 @@
 import type { Locale } from "@gahyki/thehotel";
 import type { AdminBookingRow, AdminPropertyRow } from "@gahyki/thehotel/admin";
-import { formatHotelDate, localize } from "@gahyki/thehotel/i18n";
+import { formatDate } from "@gahyki/thehotel/i18n";
 import { CircleAlert } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/Badge";
 import { Price } from "@/components/ui/Price";
+import { localize } from "@/i18n/hotel";
 import { Link } from "@/i18n/navigation";
 import { StatusBadge } from "./StatusBadge";
 
@@ -21,8 +22,7 @@ export async function BookingList({ locale, rows, properties }: Props) {
       room: room ? localize(room.name, locale) : row.roomTypeCode,
     };
   };
-  const stay = (row: AdminBookingRow) =>
-    `${formatHotelDate(row.checkIn, locale)} – ${formatHotelDate(row.checkOut, locale)}`;
+  const stay = (row: AdminBookingRow) => `${formatDate(row.checkIn, locale)} – ${formatDate(row.checkOut, locale)}`;
   const guest = (row: AdminBookingRow) => row.guestName ?? t("booking.erased");
   // TheHotel's flag: money the provider may still owe or hold, which staff settle there (the booking's attempts).
   const attention = (row: AdminBookingRow) =>
@@ -63,7 +63,7 @@ export async function BookingList({ locale, rows, properties }: Props) {
                   {stay(row)} · {t("nights", { count: row.nights })}
                 </span>
                 <span className="mt-2 block">
-                  <Price amount={row.totalYen} unit="total" />
+                  <Price amount={row.total} currency={row.currency} unit="total" />
                 </span>
               </Link>
             </li>
@@ -117,8 +117,8 @@ export async function BookingList({ locale, rows, properties }: Props) {
                     )}
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap text-ink-900">
-                    {formatHotelDate(row.checkIn, locale)}
-                    <span className="block">– {formatHotelDate(row.checkOut, locale)}</span>
+                    {formatDate(row.checkIn, locale)}
+                    <span className="block">– {formatDate(row.checkOut, locale)}</span>
                     <span className="block text-ink-600">{t("nights", { count: row.nights })}</span>
                   </td>
                   <td className="px-4 py-3 text-ink-900">
@@ -128,7 +128,7 @@ export async function BookingList({ locale, rows, properties }: Props) {
                     </span>
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
-                    <Price amount={row.totalYen} />
+                    <Price amount={row.total} currency={row.currency} />
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     <span className="flex flex-col items-start gap-2">

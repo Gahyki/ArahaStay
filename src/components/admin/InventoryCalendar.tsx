@@ -1,6 +1,6 @@
 import type { Locale } from "@gahyki/thehotel";
 import type { InventoryCalendarDay } from "@gahyki/thehotel/admin";
-import { formatHotelDate } from "@gahyki/thehotel/i18n";
+import { formatDate } from "@gahyki/thehotel/i18n";
 import { getTranslations } from "next-intl/server";
 
 const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
@@ -28,9 +28,9 @@ export async function InventoryCalendar({ locale, days }: { locale: Locale; days
         {days.map((day) => {
           const closed = !day.exists;
           const label = closed
-            ? `${formatHotelDate(day.date, locale)}: ${t("closed")}`
+            ? `${formatDate(day.date, locale)}: ${t("closed")}`
             : `${t("dayLabel", {
-                date: formatHotelDate(day.date, locale),
+                date: formatDate(day.date, locale),
                 available: day.available,
                 total: day.total,
                 booked: day.bookedRooms,

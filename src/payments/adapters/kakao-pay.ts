@@ -1,7 +1,7 @@
 import type { DeclineCode } from "@gahyki/thehotel/payments";
 import { digits, signature } from "../derive";
-import { decisionIn, type MockProvider, planAuthorize, planRetrieve } from "../provider";
-import { failed, succeeded, timedOut } from "../results";
+import { type Charge, chargeOf, decisionIn, type MockProvider, planAuthorize, planRetrieve } from "../provider";
+import { failed, NO_CURRENCY, succeeded, timedOut } from "../results";
 import { type WalletShapes, walletAnswer } from "./wallet";
 
 // Shaped like Kakao Pay's online payment: "ready" answers a tid and a redirect URL, the guest comes back to the
@@ -9,8 +9,8 @@ import { type WalletShapes, walletAnswer } from "./wallet";
 
 const tid = (key: string) => `T${digits(19, "kakao", key)}`;
 // Kakao Pay hands the pg_token only to the approval URL: signed, so only its page can make one.
-const pgToken = (session: string, amountYen: number) =>
-  signature("kakao:pg_token", session, String(amountYen)).slice(0, 20);
+const pgToken = (session: string, charge: Charge) =>
+  signature("kakao:pg_token", session, String(charge.amount), charge.currency).slice(0, 20);
 
 const ERROR_CODES: Partial<Record<DeclineCode, number>> = {
   insufficient_funds: -782,
@@ -22,19 +22,19 @@ const shapes: WalletShapes = {
   method: "kakao_pay",
   actionType: "redirect",
   session: tid,
-  opened: (session, _amountYen, link, now) => ({
+  opened: (session, _charge, link, now) => ({
     tid: session,
     next_redirect_pc_url: link,
     next_redirect_mobile_url: link,
     created_at: now.toISOString(),
   }),
-  paid: (session, amountYen, now) => ({
+  paid: (session, charge, now) => ({
     aid: `A${digits(19, "kakao:aid", session)}`,
     tid: session,
     cid: "TC0ONETIME",
     payment_method_type: "MONEY",
-    amount: { total: amountYen, tax_free: 0 },
-    currency: "JPY",
+    amount: { total: charge.amount, tax_free: 0 },
+    currency: charge.currency,
     approved_at: now.toISOString(),
   }),
   closed: (session) => ({ tid: session, status: "QUIT_PAYMENT" }),
@@ -51,17 +51,21 @@ const shapes: WalletShapes = {
 export const kakaoPay: MockProvider = {
   method: "kakao_pay",
   owns: (reference) => /^T\d{19}$/.test(reference),
-  returnQuery: (session, amountYen, decision): Record<string, string> =>
+  returnQuery: (session, charge, decision): Record<string, string> =>
     decision === "approve"
-      ? { pg_token: pgToken(session, amountYen) }
-      : { kakao_result: "cancel", tid: session, sig: signature("kakao_pay", session, String(amountYen), decision) },
+      ? { pg_token: pgToken(session, charge) }
+      : {
+          kakao_result: "cancel",
+          tid: session,
+          sig: signature("kakao_pay", session, String(charge.amount), charge.currency, decision),
+        },
 
   async authorize(request, ctx) {
     const plan = await planAuthorize(ctx, request.idempotencyKey);
     // TODO: integrate real Kakao Pay call (POST /online/v1/payment/ready with approval_url, cancel_url and fail_url)
     if (plan === "timeout" || plan === "charged_then_timeout") return timedOut("authorize", await ctx.timeout());
     await ctx.latency();
-    const input = { key: request.idempotencyKey, amountYen: request.amountYen, decision: null };
+    const input = { key: request.idempotencyKey, charge: chargeOf(request), decision: null };
     return (
       walletAnswer(shapes, plan, input, ctx) ??
       failed("authorize", shapes.fatalError.code, "No booking for this key.", false, {})
@@ -76,7 +80,7 @@ export const kakaoPay: MockProvider = {
       method: "kakao_pay",
       status: "captured",
       providerReference: request.providerReference,
-      amountYen: request.amountYen,
+      ...chargeOf(request),
       processedAt: ctx.now(),
       providerResponse: { tid: request.providerReference, status: "SUCCESS_PAYMENT" },
     });
@@ -90,7 +94,8 @@ export const kakaoPay: MockProvider = {
       method: "kakao_pay",
       status: "cancelled",
       providerReference: request.providerReference,
-      amountYen: 0,
+      amount: 0,
+      currency: NO_CURRENCY,
       processedAt: ctx.now(),
       providerResponse: { tid: request.providerReference, status: "QUIT_PAYMENT" },
     });
@@ -104,12 +109,12 @@ export const kakaoPay: MockProvider = {
       method: "kakao_pay",
       status: "refunded",
       providerReference: request.providerReference,
-      amountYen: request.amountYen,
+      ...chargeOf(request),
       processedAt: ctx.now(),
       providerResponse: {
         tid: request.providerReference,
         status: "PART_CANCEL_PAYMENT",
-        canceled_amount: { total: request.amountYen },
+        canceled_amount: { total: request.amount },
         canceled_at: ctx.now().toISOString(),
       },
     });
@@ -121,7 +126,8 @@ export const kakaoPay: MockProvider = {
     if (request.operation !== "authorize") return null;
     const plan = await planRetrieve(ctx, request.idempotencyKey, request.providerReference);
     if (plan === "unseen") return null;
-    const decision = decisionIn(kakaoPay, request.providerReturn, tid(request.idempotencyKey), request.amountYen);
-    return walletAnswer(shapes, plan, { key: request.idempotencyKey, amountYen: request.amountYen, decision }, ctx);
+    const charge = chargeOf(request);
+    const decision = decisionIn(kakaoPay, request.providerReturn, tid(request.idempotencyKey), charge);
+    return walletAnswer(shapes, plan, { key: request.idempotencyKey, charge, decision }, ctx);
   },
 };

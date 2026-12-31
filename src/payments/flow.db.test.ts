@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createHotelDeps, type HotelDeps, type IsoDate, type Stay } from "@gahyki/thehotel";
+import { createHotelDeps, type HotelDeps, type Stay } from "@gahyki/thehotel";
 import {
   type BookingView,
   cancelBooking,
@@ -11,19 +11,28 @@ import {
   resolvePendingPayments,
   retryPayment,
 } from "@gahyki/thehotel/booking";
-import { addDays, todayInHotelZone } from "@gahyki/thehotel/dates";
+import { addDays, todayInZone } from "@gahyki/thehotel/dates";
 import { createHold } from "@gahyki/thehotel/inventory";
-import type { PaymentAction, PaymentMethod } from "@gahyki/thehotel/payments";
+import type { PaymentAction } from "@gahyki/thehotel/payments";
 import { getPropertyDetail } from "@gahyki/thehotel/search";
-import { createTestAdmin, createTestClock, seedDemoData, type TestClock } from "@gahyki/thehotel/testing";
+import {
+  buildPropertyFixture,
+  createTestAdmin,
+  createTestClock,
+  insertInventory,
+  insertPropertyFixture,
+  type TestClock,
+} from "@gahyki/thehotel/testing";
 import { describeDb } from "@gahyki/thehotel/testing/vitest";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createMockPayments } from "./index";
+import { type MockMethod, PAYMENT_METHODS } from "./methods";
 import { readMockSession } from "./mock-provider/links";
 import { providers } from "./router";
 
 // The mocks under TheHotel's real booking state machine and database: every call goes through a new port, as on
-// a host where each request can land on another server instance.
+// a host where each request can land on another server instance. A building of their own, priced in yen as the
+// site's is, so the folder stays liftable (no site seed).
 
 const guest = {
   givenName: "怡君",
@@ -35,12 +44,26 @@ const guest = {
   locale: "zh-TW" as const,
 };
 const couple = { adults: 2, children: 0, rooms: 1 };
+const ZONE = "Asia/Tokyo";
+const building = buildPropertyFixture({
+  n: 1,
+  slug: "mock-flow",
+  property: {
+    timezone: ZONE,
+    currency: "JPY",
+    taxName: { en: "Consumption tax" },
+    taxBasisPoints: 1000,
+    pricesIncludeTax: true,
+    taxRounding: "floor",
+  },
+});
+// What TheHotel must know to take these guests and methods: their languages and the mocks' method ids.
+const settings = { i18n: { locales: ["zh-TW", "ko", "ja"], defaultLocale: "zh-TW" }, paymentMethods: PAYMENT_METHODS };
 
 describeDb("mock payments under TheHotel's booking flow", (database) => {
   let clock: TestClock;
   let deps: HotelDeps;
-  let slug: string;
-  let today: IsoDate;
+  let today: Stay["checkIn"];
   let night = 40;
   const ledgerDir = mkdtempSync(join(tmpdir(), "mock-flow-ledger-"));
 
@@ -63,22 +86,30 @@ describeDb("mock payments under TheHotel's booking flow", (database) => {
 
   beforeAll(async () => {
     clock = createTestClock("2027-03-01T01:00:00.000Z");
-    const seed = await seedDemoData(database().db, { clock });
-    deps = createHotelDeps({ db: database().db, clock });
-    today = todayInHotelZone(clock.now());
-    slug = seed.properties[0]?.property.slug ?? "";
+    today = todayInZone(clock.now(), ZONE);
+    await database().db.transaction(async (tx) => {
+      await insertPropertyFixture(tx, building);
+      const nights = building.roomTypes.map((room) => ({
+        roomTypeId: room.id,
+        from: today,
+        to: addDays(today, 90),
+        total: 5,
+      }));
+      await insertInventory(tx, nights);
+    });
+    deps = createHotelDeps({ db: database().db, clock, settings });
   });
   afterAll(() => rmSync(ledgerDir, { recursive: true, force: true }));
 
   async function hold(): Promise<string> {
     night += 1;
     const stay: Stay = { checkIn: addDays(today, night), checkOut: addDays(today, night + 1) };
-    const detail = await getPropertyDetail(deps, { slug }, { stay, occupancy: couple });
+    const detail = await getPropertyDetail(deps, { slug: building.property.slug }, { stay, occupancy: couple });
     const ratePlanId = detail.offers?.[0]?.ratePlans.find((plan) => plan.refundable)?.ratePlanId ?? "";
     return (await createHold(deps, { ratePlanId, stay, occupancy: couple, clientKey: null })).id;
   }
 
-  const book = async (method: PaymentMethod, force?: string) =>
+  const book = async (method: MockMethod, force?: string) =>
     placeBooking(via(force), { holdId: await hold(), guest, payment: { method, token: null }, acceptTerms: true });
 
   const ops = (booking: BookingView) =>
@@ -89,7 +120,7 @@ describeDb("mock payments under TheHotel's booking flow", (database) => {
     const method = link.pathname.split("/").at(-1) ?? "";
     const session = readMockSession(method, Object.fromEntries(link.searchParams));
     if (!session) throw new Error(`not a mock provider link: ${link}`);
-    return providers[session.method].returnQuery(session.session, session.amountYen, decision);
+    return providers[session.method].returnQuery(session.session, session, decision);
   }
 
   it("card: authorized, then captured; the booking is paid in full", async () => {
@@ -97,7 +128,7 @@ describeDb("mock payments under TheHotel's booking flow", (database) => {
     expect(result.outcome).toBe("confirmed");
     const booking = await getBooking(deps, result.booking.id);
     expect(ops(booking)).toEqual(["authorize#1:succeeded", "capture#1:succeeded"]);
-    expect(booking.payment.paidYen).toBe(booking.quote.totalYen);
+    expect(booking.payment.paidAmount).toBe(booking.quote.total);
   });
 
   it("timeout: the background resolver on another instance sends the key again and confirms once", async () => {
@@ -118,7 +149,7 @@ describeDb("mock payments under TheHotel's booking flow", (database) => {
     expect(retried.outcome).toBe("confirmed");
     const booking = await getBooking(deps, result.booking.id);
     expect(ops(booking)).toEqual(["authorize#1:succeeded", "capture#1:succeeded"]);
-    expect(booking.payment.paidYen).toBe(booking.quote.totalYen);
+    expect(booking.payment.paidAmount).toBe(booking.quote.total);
   });
 
   it("charged_then_timeout on a wallet: the order was made, so Check again shows it and the guest approves", async () => {
@@ -134,7 +165,7 @@ describeDb("mock payments under TheHotel's booking flow", (database) => {
     expect(paid.outcome).toBe("confirmed");
     const booking = await getBooking(deps, result.booking.id);
     expect(ops(booking)).toEqual(["authorize#1:succeeded"]);
-    expect(booking.payment.paidYen).toBe(booking.quote.totalYen);
+    expect(booking.payment.paidAmount).toBe(booking.quote.total);
   });
 
   it("a forced decline on a wallet comes when the guest approves at the wallet", async () => {
@@ -179,7 +210,7 @@ describeDb("mock payments under TheHotel's booking flow", (database) => {
       expect(paid.outcome).toBe("confirmed");
       const booking = await getBooking(deps, result.booking.id);
       expect(ops(booking)).toEqual(["authorize#1:succeeded"]);
-      expect(booking.payment.paidYen).toBe(booking.quote.totalYen);
+      expect(booking.payment.paidAmount).toBe(booking.quote.total);
     },
   );
 
@@ -259,7 +290,8 @@ describeDb("mock payments under TheHotel's booking flow", (database) => {
       reason: "Guest asked by phone",
     });
     expect(cancelled.refund).toMatchObject({ outcome: "success", status: "refunded", method: "card" });
-    expect(cancelled.booking.payment.refundedYen).toBe(cancelled.evaluation.refundYen);
-    expect(cancelled.evaluation.refundYen).toBeGreaterThan(0);
+    expect(cancelled.booking.payment.refundedAmount).toBe(cancelled.evaluation.refund);
+    expect(cancelled.evaluation.refund).toBeGreaterThan(0);
+    expect(cancelled.refund).toMatchObject({ amount: cancelled.evaluation.refund, currency: "JPY" });
   });
 });

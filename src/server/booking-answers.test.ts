@@ -5,7 +5,13 @@ const holdId = "0190a6f2-7c1e-7000-8000-000000000001";
 const answer = {
   data: {
     outcome: "confirmed",
-    booking: { id: "b", holdId, reference: "K3KJDTZPY6", guest: { givenName: "Emily" }, quote: { totalYen: 45_600 } },
+    booking: {
+      id: "b",
+      holdId,
+      reference: "K3KJDTZPY6",
+      guest: { givenName: "Emily" },
+      quote: { total: 45_600, currency: "JPY" },
+    },
   },
 };
 
@@ -14,7 +20,7 @@ describe("booking API answers", () => {
     expect(redactAnswer(answer, [holdId])).toBe(answer);
     const other = redactAnswer(answer, ["0190a6f2-7c1e-7000-8000-000000000002"]);
     expect(other).toEqual({
-      data: { outcome: "confirmed", booking: { id: "b", quote: { totalYen: 45_600 } } },
+      data: { outcome: "confirmed", booking: { id: "b", quote: { total: 45_600, currency: "JPY" } } },
     });
     expect(redactAnswer(answer, [])).toEqual(other);
   });
@@ -28,7 +34,7 @@ describe("booking API answers", () => {
     expect(redactAnswer(open, [])).toEqual({
       data: {
         outcome: "action_required",
-        booking: { id: "b", quote: { totalYen: 45_600 } },
+        booking: { id: "b", quote: { total: 45_600, currency: "JPY" } },
         holdExpiresAt: "2028-02-28T06:00:00Z",
       },
     });

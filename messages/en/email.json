@@ -35,6 +35,7 @@
     "roomNightRooms": "Room × {rooms}, {date}",
     "feeQuantity": "{name} × {quantity}",
     "tax": "Consumption tax",
+    "taxIncluded": "{name} included",
     "total": "Total (tax incl.)"
   },
   "policy": {

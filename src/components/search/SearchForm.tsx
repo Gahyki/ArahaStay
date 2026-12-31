@@ -1,6 +1,6 @@
 "use client";
 
-import { formatHotelDate, type IsoDate, type Locale } from "@gahyki/thehotel/client";
+import { formatDate, type IsoDate, type Locale } from "@gahyki/thehotel/client";
 import { addDays } from "@gahyki/thehotel/dates";
 import { CircleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -91,8 +91,8 @@ export function SearchForm({
 
   const message = (issue: SearchIssue): string => {
     const key = issueMessage(issue);
-    if (key === "inPast") return t("errors.inPast", { today: formatHotelDate(today, locale) });
-    if (key === "tooFar") return t("errors.tooFar", { last: formatHotelDate(addDays(today, horizonDays), locale) });
+    if (key === "inPast") return t("errors.inPast", { today: formatDate(today, locale) });
+    if (key === "tooFar") return t("errors.tooFar", { last: formatDate(addDays(today, horizonDays), locale) });
     if (key === "tooLong") return t("errors.tooLong", { max: maxNights });
     if (key === "roomsInvalid") return t("errors.roomsInvalid", { max: maxRooms });
     return t(`errors.${key}`);

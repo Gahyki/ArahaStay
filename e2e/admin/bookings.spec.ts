@@ -1,13 +1,13 @@
 import type { IsoDate } from "@gahyki/thehotel";
-import { formatHotelDate } from "@gahyki/thehotel/client";
-import { addDays, todayInHotelZone } from "@gahyki/thehotel/dates";
+import { formatDate } from "@gahyki/thehotel/client";
+import { addDays, todayInZone } from "@gahyki/thehotel/dates";
 import type { APIRequestContext } from "@playwright/test";
-import { formatYen } from "../../src/lib/price";
+import { SITE_TIME_ZONE } from "../../src/i18n/hotel";
 import { holdRoom, placeBooking } from "../support/api";
-import { bookingOf, cancelBookingsOf, setPaidYen } from "../support/db";
+import { bookingOf, cancelBookingsOf, setPaidAmount } from "../support/db";
 import { watchForErrors } from "../support/errors";
 import { waitForEmail } from "../support/mail";
-import { openStay, topTierName } from "../support/plan";
+import { openStay, topTierName, yen } from "../support/plan";
 import { adminBaseURL } from "../support/servers";
 import { expect, test } from "../support/test";
 
@@ -80,12 +80,12 @@ test("promises no cancellation email for a booking that was never confirmed", as
 });
 
 test("flags a booking whose money is out of step with Check payment", async ({ page, request, isMobile }, testInfo) => {
-  const { holdId, totalYen } = await holdRoom(request, { stay: openStay("admin", 4, testInfo) });
+  const { holdId, total } = await holdRoom(request, { stay: openStay("admin", 4, testInfo) });
   const booked = await placeBooking(request, { holdId, locale: "en", method: "card" });
   expect(booked.outcome).toBe("confirmed");
   const { id, reference } = booked.booking;
   try {
-    await expect.poll(async () => (await bookingOf(id)).payment.paidYen).toBe(totalYen);
+    await expect.poll(async () => (await bookingOf(id)).payment.paidAmount).toBe(total);
     const entry = isMobile
       ? page.getByRole("link", { name: new RegExp(reference) }).filter({ visible: true })
       : page.locator("tr").filter({ hasText: reference });
@@ -93,11 +93,11 @@ test("flags a booking whose money is out of step with Check payment", async ({ p
     await expect(entry).toContainText("Confirmed");
     await expect(entry).not.toContainText("Check payment");
     // Confirmed with nothing paid and nothing left to settle it: TheHotel sets paymentAttention.
-    await setPaidYen(id, 0);
+    await setPaidAmount(id, 0);
     await page.reload();
     await expect(entry).toContainText("Check payment");
   } finally {
-    await setPaidYen(id, totalYen);
+    await setPaidAmount(id, total);
     await cancelBookingsOf(holdId);
   }
 });
@@ -108,7 +108,7 @@ test("cancels a booking with the fee and refund preview; the guest gets the emai
 }, testInfo) => {
   const errors = await watchForErrors(page);
   const stay = openStay("admin", 5, testInfo);
-  const { holdId, totalYen } = await holdRoom(request, { stay });
+  const { holdId, total } = await holdRoom(request, { stay });
   const booked = await placeBooking(request, { holdId, locale: "ko", method: "card" });
   expect(booked.outcome).toBe("confirmed");
   const { id, reference } = booked.booking;
@@ -119,8 +119,8 @@ test("cancels a booking with the fee and refund preview; the guest gets the emai
   // Months before arrival: TheHotel would refuse check-in and no-show, so staff see when they open instead.
   await expect(page.getByRole("button", { name: "Check in" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Mark as a no-show" })).toHaveCount(0);
-  await expect(page.getByText(`Check-in opens on ${formatHotelDate(stay.checkIn, "en")}.`)).toBeVisible();
-  const dayAfter = formatHotelDate(addDays(stay.checkIn, 1), "en");
+  await expect(page.getByText(`Check-in opens on ${formatDate(stay.checkIn, "en")}.`)).toBeVisible();
+  const dayAfter = formatDate(addDays(stay.checkIn, 1), "en");
   await expect(page.getByText(`A no-show can be marked from ${dayAfter}.`)).toBeVisible();
   await page.goto(`/en/admin/bookings/${id}?error=paymentBusy`);
   await expect(page.locator("main").getByRole("alert")).toHaveText(
@@ -133,12 +133,12 @@ test("cancels a booking with the fee and refund preview; the guest gets the emai
   const row = (label: string) => preview.locator("dl > div").filter({ has: page.locator("dt", { hasText: label }) });
   await expect(preview).toContainText("Free cancellation");
   await expect(preview).toContainText(/\d+ hours before check-in \(JST\)/);
-  await expect(row("Paid so far")).toContainText(formatYen(totalYen, "en"));
-  await expect(row("Cancellation fee")).toContainText(formatYen(0, "en"));
-  await expect(row("Refund to the guest")).toContainText(formatYen(totalYen, "en"));
+  await expect(row("Paid so far")).toContainText(yen(total, "en"));
+  await expect(row("Cancellation fee")).toContainText(yen(0, "en"));
+  await expect(row("Refund to the guest")).toContainText(yen(total, "en"));
   await expect(page.getByText("The guest gets a cancellation email in Korean.")).toBeVisible();
   // As if a policy window had passed since the page opened: the action cancels only at the amounts shown.
-  await page.locator('input[name="feeYen"]').evaluate((input: HTMLInputElement) => {
+  await page.locator('input[name="fee"]').evaluate((input: HTMLInputElement) => {
     input.value = "1";
   });
   await page.getByRole("button", { name: "Cancel this booking" }).click();
@@ -159,14 +159,14 @@ test("cancels a booking with the fee and refund preview; the guest gets the emai
   const email = await waitForEmail({ bookingId: id, kind: "booking_cancellation" });
   expect(email.locale).toBe("ko");
   expect(email.subject).toBe(`[Araha Stay] 예약이 취소되었습니다 (예약 번호: ${reference})`);
-  expect(email.text).toContain(`환불 금액: ${formatYen(totalYen, "ko")}`);
+  expect(email.text).toContain(`환불 금액: ${yen(total, "ko")}`);
   expect(errors).toEqual([]);
 });
 
 test("checks a same-day guest in and out", async ({ page, request }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "one same-day booking per run is enough");
   // Today in Asia/Tokyo as the server sees it, whichever day the database was seeded.
-  const today = todayInHotelZone(new Date());
+  const today = todayInZone(new Date(), SITE_TIME_ZONE);
   const tonight = { checkIn: today, checkOut: addDays(today, 1) };
   const { holdId } = await holdRoom(request, { stay: tonight, code: "family-suite" });
   const booked = await placeBooking(request, { holdId, locale: "zh-CN", method: "alipay", force: "success" });
@@ -174,7 +174,7 @@ test("checks a same-day guest in and out", async ({ page, request }, testInfo) =
 
   await page.goto(`/zh-CN/admin/bookings/${booked.booking.id}`);
   await expect(page.getByRole("button", { name: "记为未到店" })).toHaveCount(0);
-  await expect(page.getByText(`${formatHotelDate(addDays(today, 1), "zh-CN")}起可记为未到店。`)).toBeVisible();
+  await expect(page.getByText(`${formatDate(addDays(today, 1), "zh-CN")}起可记为未到店。`)).toBeVisible();
   await page.getByRole("button", { name: "办理入住" }).click();
   await expect(page.getByRole("status")).toHaveText("已办理入住。");
   await expect(page.locator("main")).toContainText("已入住");

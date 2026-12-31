@@ -35,6 +35,7 @@
     "roomNightRooms": "客室料金 × {rooms}室（{date}）",
     "feeQuantity": "{name} × {quantity}",
     "tax": "消費税",
+    "taxIncluded": "うち{name}",
     "total": "合計（税込）"
   },
   "policy": {

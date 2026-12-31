@@ -75,6 +75,7 @@
     "price": "料金",
     "roomNight": "客室料金（{date}）",
     "tax": "消費税",
+    "taxIncluded": "うち{name}",
     "total": "合計",
     "paid": "支払済み",
     "refunded": "返金済み",

@@ -1,6 +1,6 @@
-import { PAYMENT_METHODS } from "@gahyki/thehotel/payments";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { PAYMENT_METHODS } from "../methods";
 import { providers } from "../router";
 import { MOCK_LOCALES, mockPagePath, readMockSession } from "./links";
 import { MockProviderActions, MockProviderPage } from "./MockProviderPage";
@@ -9,7 +9,8 @@ import { mockStrings } from "./strings";
 const session = {
   method: "kakao_pay" as const,
   session: "T1234567890123456789",
-  amountYen: 52_800,
+  amount: 52_800,
+  currency: "JPY",
   bookingId: "0b5c6a1e-3f7d-4c2a-9e1b-2d4f6a8c0e12",
 };
 
@@ -53,7 +54,7 @@ describe("the stand-in provider page", () => {
     for (const form of found) {
       expect(form.action).toBe(`/ko/book/return/${session.bookingId}`);
       expect(form.method).toBe("get");
-      const expected = providers[method].returnQuery(session.session, session.amountYen, form.decision as "approve");
+      const expected = providers[method].returnQuery(session.session, session, form.decision as "approve");
       expect(form.fields).toEqual(
         Object.fromEntries(Object.entries(expected).map(([k, v]) => [k, v.replace(/&/g, "&amp;")])),
       );
@@ -72,6 +73,7 @@ describe("provider page links", () => {
     expect(readMockSession("alipay", good)).toBeNull();
     for (const [name, value] of [
       ["amount", "1"],
+      ["currency", "USD"],
       ["session", "T9999999999999999999"],
       ["booking", "11111111-1111-4111-8111-111111111111"],
       ["sig", "0".repeat(32)],
@@ -79,6 +81,7 @@ describe("provider page links", () => {
       expect(readMockSession("kakao_pay", { ...good, [name]: value }), name).toBeNull();
     }
     expect(readMockSession("kakao_pay", { ...good, amount: ["1", "2"] })).toBeNull();
+    expect(readMockSession("kakao_pay", { ...good, currency: "jpy" })).toBeNull();
     expect(readMockSession("bitcoin", good)).toBeNull();
   });
 });

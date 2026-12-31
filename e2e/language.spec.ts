@@ -1,5 +1,5 @@
-import { errorMessage } from "@gahyki/thehotel/client";
 import type { APIRequestContext, PlaywrightWorkerArgs } from "@playwright/test";
+import { errorMessage } from "../src/i18n/hotel";
 import { messages } from "./support/messages";
 import { type Locale, plan } from "./support/plan";
 import { expect, test } from "./support/test";

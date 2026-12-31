@@ -1,7 +1,8 @@
 import type { Occupancy, Stay } from "@gahyki/thehotel";
-import { addDays, compareIsoDates, hotelLocalToInstant } from "@gahyki/thehotel/dates";
-import type { PaymentMethod } from "@gahyki/thehotel/payments";
+import { addDays, compareIsoDates, localToInstant } from "@gahyki/thehotel/dates";
 import type { BookingFixtureInput } from "@gahyki/thehotel/testing";
+import { SITE_TIME_ZONE } from "../i18n/hotel.ts";
+import type { MockMethod } from "../payments/methods.ts";
 import { keptNights, type SeedPlan, stayFrom } from "./plan.ts";
 import type { TierCode } from "./properties.ts";
 
@@ -41,7 +42,7 @@ export interface SeedBooking {
   stay: Stay;
   occupancy: Occupancy;
   guest: Guest;
-  paymentMethod: PaymentMethod;
+  paymentMethod: MockMethod;
   confirmedAt: Date;
 }
 
@@ -50,13 +51,13 @@ export function seedBookings(plan: SeedPlan): SeedBooking[] {
   const day = (offset: number) => addDays(today, offset);
   const stay = (checkIn: Stay["checkIn"], nights: number): Stay => ({ checkIn, checkOut: addDays(checkIn, nights) });
   const party = (adults: number, children = 0): Occupancy => ({ adults, children, rooms: 1 });
-  const confirmed = (daysAgo: number) => hotelLocalToInstant(day(-daysAgo), "10:00");
+  const confirmed = (daysAgo: number) => localToInstant(day(-daysAgo), "10:00", SITE_TIME_ZONE);
   // Off every night the plan keeps, so they never touch an edge case or an E2E night.
   const later = (from: number, nights: number) => stayFrom(day(from), nights, keptNights(plan));
   const first = busy.checkIn;
   const second = addDays(first, 1);
 
-  type Row = [TierCode, Stay, Occupancy, Guest, PaymentMethod, number];
+  type Row = [TierCode, Stay, Occupancy, Guest, MockMethod, number];
   const rows: Row[] = [
     // Every unit on busy's second night (soldOut.building): 501+502, both of 402 and 602, and 601.
     ["royal-family-suite", stay(first, 3), party(10, 3), guests.lin, "card", 21],

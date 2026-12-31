@@ -1,8 +1,9 @@
-import { formatHotelDate, type Locale, localize } from "@gahyki/thehotel/client";
+import { formatDate, type Locale } from "@gahyki/thehotel/client";
 import type { HoldView } from "@gahyki/thehotel/inventory";
 import { BedDouble, CalendarDays, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/Badge";
+import { localize } from "@/i18n/hotel";
 import type { FreeCancellation } from "./cancellation";
 
 type Props = {
@@ -33,8 +34,8 @@ export function StaySummary({ hold, locale, free }: Props) {
           <CalendarDays aria-hidden="true" className="mt-1 size-4 shrink-0 text-lagoon-700" strokeWidth={1.75} />
           <span>
             {bar("dates", {
-              checkIn: formatHotelDate(stay.checkIn, locale),
-              checkOut: formatHotelDate(stay.checkOut, locale),
+              checkIn: formatDate(stay.checkIn, locale),
+              checkOut: formatDate(stay.checkOut, locale),
             })}
             <span className="whitespace-nowrap text-ink-600"> · {t("nights", { count: hold.quote.nights })}</span>
           </span>

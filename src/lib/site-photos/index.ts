@@ -1,7 +1,8 @@
-import { type Locale, localize } from "@gahyki/thehotel/client";
+import type { Locale } from "@gahyki/thehotel/client";
 import type { PhotoView, PropertyDetail } from "@gahyki/thehotel/search";
 import manifest from "site-photos-manifest";
 import type { SitePhoto } from "@/components/property/photo";
+import { localize } from "@/i18n/hotel";
 import { photos } from "@/lib/photos";
 import { type OwnPhoto, parseSitePhotos, type SitePhotos } from "./manifest";
 

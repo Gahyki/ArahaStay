@@ -1,7 +1,8 @@
 import type { Stay } from "@gahyki/thehotel";
-import { localize } from "@gahyki/thehotel/client";
 import type { TestInfo } from "@playwright/test";
+import { localize } from "../../src/i18n/hotel";
 import { type Locale, routing } from "../../src/i18n/routing";
+import { formatPrice } from "../../src/lib/price";
 import { OPEN_LANES, SLUGS, seedPlan, seedToday } from "../../src/seed/plan";
 import { roomOf, TIERS, type TierCode } from "../../src/seed/properties";
 
@@ -15,6 +16,9 @@ export const plan = seedPlan(seedToday());
 
 /** The one building's slug. */
 export const BUILDING = SLUGS.arahaStay;
+
+/** A price at the building, in its yen, as the pages write it. */
+export const yen = (amount: number, locale: string) => formatPrice(amount, "JPY", locale);
 
 /** A tier of the building by its own name; TIERS[0] is the top tier. */
 export const tierName = (code: TierCode, locale: Locale) =>

@@ -3,19 +3,19 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   type AuthorizeRequest,
-  PAYMENT_METHODS,
-  type PaymentMethod,
   type PaymentResult,
   paymentIdempotencyKey,
   type RetrieveRequest,
 } from "@gahyki/thehotel/payments";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockPayments, MOCK_LATENCY_MS, MOCK_TIMEOUT_MS } from "./index";
+import { type MockMethod, PAYMENT_METHODS } from "./methods";
 import { readMockSession } from "./mock-provider/links";
 import { providers } from "./router";
 
 const BOOKING = "0b5c6a1e-3f7d-4c2a-9e1b-2d4f6a8c0e12";
 const AMOUNT = 48_400;
+const CHARGE = { amount: AMOUNT, currency: "JPY" };
 const NOW = new Date("2027-04-10T03:00:00.000Z");
 const key = (n = 1) => paymentIdempotencyKey(BOOKING, "authorize", n);
 
@@ -40,10 +40,10 @@ function port(options: { force?: string; locale?: string; env?: Record<string, s
   return Object.assign(payments, { sleep });
 }
 
-function authorize(method: PaymentMethod, n = 1): AuthorizeRequest {
+function authorize(method: MockMethod, n = 1): AuthorizeRequest {
   return {
     idempotencyKey: key(n),
-    amountYen: AMOUNT,
+    amount: AMOUNT,
     currency: "JPY",
     method,
     paymentToken: method === "card" ? "tok_mock_visa" : null,
@@ -55,7 +55,7 @@ function authorize(method: PaymentMethod, n = 1): AuthorizeRequest {
 }
 
 function retrieve(
-  method: PaymentMethod,
+  method: MockMethod,
   providerReference: string | null,
   providerReturn: Record<string, string> | null = null,
   n = 1,
@@ -65,7 +65,8 @@ function retrieve(
     operation: "authorize",
     providerReference,
     method,
-    amountYen: AMOUNT,
+    amount: AMOUNT,
+    currency: "JPY",
     providerReturn,
   };
 }
@@ -79,7 +80,7 @@ const without = (result: PaymentResult | null) => {
 };
 
 const WALLETS = ["alipay", "wechat_pay", "kakao_pay"] as const;
-const REFERENCE: Record<PaymentMethod, RegExp> = {
+const REFERENCE: Record<MockMethod, RegExp> = {
   card: /^pi_mock_[0-9a-f]{24}$/,
   alipay: /^ASALI\d{20}$/,
   wechat_pay: /^ASWXP\d{20}$/,
@@ -93,7 +94,8 @@ describe("default outcomes (no force switch)", () => {
       outcome: "success",
       operation: "authorize",
       status: "authorized",
-      amountYen: AMOUNT,
+      amount: AMOUNT,
+      currency: "JPY",
     });
     expect(reference(result)).toMatch(REFERENCE.card);
     expect(result.outcome === "success" && result.providerResponse).toMatchObject({
@@ -122,11 +124,21 @@ describe("default outcomes (no force switch)", () => {
       expect(readMockSession(method, Object.fromEntries(url.searchParams))).toEqual({
         method,
         session: result.providerReference,
-        amountYen: AMOUNT,
+        amount: AMOUNT,
+        currency: "JPY",
         bookingId: BOOKING,
       });
     },
   );
+
+  it.each(PAYMENT_METHODS)("%s answers in the request's currency, never assuming yen", async (method) => {
+    const usd = { ...authorize(method), amount: 12_345, currency: "USD" };
+    const result = await port({ force: "success" }).authorize(usd);
+    expect(result).toMatchObject({ outcome: "success", amount: 12_345, currency: "USD" });
+    const fields = JSON.stringify(result.outcome === "success" ? result.providerResponse : null);
+    expect(fields).toMatch(/"(usd|USD)"/);
+    expect(fields).not.toMatch(/jpy|JPY/);
+  });
 
   it("names provider fields the way each provider does", async () => {
     const answers = Object.fromEntries(
@@ -196,7 +208,8 @@ describe("forced outcomes", () => {
     expect(result).toMatchObject({
       outcome: "success",
       status: method === "card" ? "authorized" : "captured",
-      amountYen: AMOUNT,
+      amount: AMOUNT,
+      currency: "JPY",
       method,
     });
     expect(reference(result)).toMatch(REFERENCE[method]);
@@ -220,7 +233,7 @@ describe("forced outcomes", () => {
       const session = reference(opened);
       expect(session).toMatch(REFERENCE[method]);
       const query = (decision: "approve" | "cancel") =>
-        providers[method].returnQuery(session as string, AMOUNT, decision);
+        providers[method].returnQuery(session as string, CHARGE, decision);
       expect(await port().retrieve(retrieve(method, session, null, n))).toEqual(opened);
       expect(await port().retrieve(retrieve(method, session, query("approve"), n))).toMatchObject({
         outcome: "declined",
@@ -266,7 +279,7 @@ describe("forced outcomes", () => {
       const session = reference(found);
       expect(session).toMatch(REFERENCE[method]);
       expect(await port().authorize(authorize(method))).toEqual(found);
-      const approve = providers[method].returnQuery(session as string, AMOUNT, "approve");
+      const approve = providers[method].returnQuery(session as string, CHARGE, "approve");
       expect(await port().retrieve(retrieve(method, session, approve))).toMatchObject({
         outcome: "success",
         status: "captured",
@@ -310,13 +323,13 @@ describe("forced outcomes", () => {
 });
 
 describe("the guest's decision on the provider page", () => {
-  async function opened(method: PaymentMethod) {
+  async function opened(method: MockMethod) {
     const result = await port({ force: method === "card" ? "action" : undefined }).authorize(authorize(method));
     const session = reference(result) as string;
     return {
       result,
       session,
-      query: (decision: "approve" | "cancel") => providers[method].returnQuery(session, AMOUNT, decision),
+      query: (decision: "approve" | "cancel") => providers[method].returnQuery(session, CHARGE, decision),
     };
   }
 
@@ -327,7 +340,8 @@ describe("the guest's decision on the provider page", () => {
       outcome: "success",
       status: method === "card" ? "authorized" : "captured",
       providerReference: session,
-      amountYen: AMOUNT,
+      amount: AMOUNT,
+      currency: "JPY",
     });
   });
 
@@ -344,8 +358,8 @@ describe("the guest's decision on the provider page", () => {
     "%s: a return that does not match this session and amount changes nothing",
     async (method) => {
       const { result, session } = await opened(method);
-      const forged = providers[method].returnQuery(session, AMOUNT + 1, "approve");
-      const tampered = { ...providers[method].returnQuery(session, AMOUNT, "approve") };
+      const forged = providers[method].returnQuery(session, { ...CHARGE, amount: AMOUNT + 1 }, "approve");
+      const tampered = { ...providers[method].returnQuery(session, CHARGE, "approve") };
       const [first] = Object.keys(tampered) as [string];
       tampered[first] = `${tampered[first]}x`;
       for (const providerReturn of [forged, tampered, {}]) {
@@ -378,21 +392,21 @@ describe("capture, refund and cancel go to the adapter that owns the reference",
     const payments = port();
     const paid = await payments.authorize(authorize(method));
     const ref = reference(paid) as string;
-    const follow = { amountYen: AMOUNT, currency: "JPY" as const, providerReference: ref };
+    const follow = { ...CHARGE, providerReference: ref };
     const capture = await payments.capture({ idempotencyKey: paymentIdempotencyKey(BOOKING, "capture", 1), ...follow });
     expect(capture).toMatchObject({ outcome: "success", status: "captured", method, providerReference: ref });
     const refund = await payments.refund({
       idempotencyKey: paymentIdempotencyKey(BOOKING, "refund", 1),
       ...follow,
-      amountYen: 24_200,
+      amount: 24_200,
       reason: "admin_cancellation",
     });
-    expect(refund).toMatchObject({ outcome: "success", status: "refunded", method, amountYen: 24_200 });
+    expect(refund).toMatchObject({ outcome: "success", status: "refunded", method, amount: 24_200, currency: "JPY" });
     expect(providers[method].owns(reference(refund) as string)).toBe(true);
     const replay = await port().refund({
       idempotencyKey: paymentIdempotencyKey(BOOKING, "refund", 1),
       ...follow,
-      amountYen: 24_200,
+      amount: 24_200,
       reason: "admin_cancellation",
     });
     expect(reference(replay)).toBe(reference(refund));
@@ -400,7 +414,8 @@ describe("capture, refund and cancel go to the adapter that owns the reference",
       idempotencyKey: paymentIdempotencyKey(BOOKING, "cancel_authorization", 1),
       providerReference: ref,
     });
-    expect(cancel).toMatchObject({ outcome: "success", status: "cancelled", method });
+    // A cancel moves no money, and its request names no currency.
+    expect(cancel).toMatchObject({ outcome: "success", status: "cancelled", method, amount: 0, currency: "XXX" });
   });
 
   it("follow-ups the provider never answered are unseen, so TheHotel sends the same key again", async () => {
@@ -410,7 +425,7 @@ describe("capture, refund and cancel go to the adapter that owns the reference",
         operation,
         providerReference: "pi_mock_0123456789abcdef01234567",
         method: "card",
-        amountYen: AMOUNT,
+        ...CHARGE,
         providerReturn: null,
       });
     for (const operation of ["capture", "refund", "cancel_authorization"] as const)
@@ -420,17 +435,17 @@ describe("capture, refund and cancel go to the adapter that owns the reference",
   it("refunds the demo seed's fixture payments like a card", async () => {
     const result = await port().refund({
       idempotencyKey: paymentIdempotencyKey(BOOKING, "refund", 1),
-      amountYen: 30_000,
+      amount: 30_000,
       currency: "JPY",
       providerReference: "fixture_7",
       reason: "admin_cancellation",
     });
-    expect(result).toMatchObject({ outcome: "success", status: "refunded", amountYen: 30_000 });
+    expect(result).toMatchObject({ outcome: "success", status: "refunded", amount: 30_000, currency: "JPY" });
   });
 
   it("refuses a reference no adapter handed out, without retrying", async () => {
     const payments = port();
-    const unknown = { amountYen: AMOUNT, currency: "JPY" as const, providerReference: "ch_someone_else" };
+    const unknown = { ...CHARGE, providerReference: "ch_someone_else" };
     const results = [
       await payments.capture({ idempotencyKey: "k1", ...unknown }),
       await payments.refund({ idempotencyKey: "k2", ...unknown, reason: "other" }),

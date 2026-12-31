@@ -28,7 +28,7 @@ export default async function MockPayPage({ params, searchParams }: PageProps<"/
       <MockProviderPage
         locale={locale}
         session={session}
-        amount={<Price amount={session.amountYen} unit="total" size="lg" />}
+        amount={<Price amount={session.amount} currency={session.currency} unit="total" size="lg" />}
       />
       <MobileBottomBar>
         <MockProviderActions locale={locale} session={session} className="flex-1" />

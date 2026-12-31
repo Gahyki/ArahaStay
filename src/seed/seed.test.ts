@@ -1,8 +1,9 @@
 import { existsSync } from "node:fs";
 import { DEFAULT_SETTINGS, type IsoDate, type Stay } from "@gahyki/thehotel";
-import { addDays, assertBookableStay, eachNight, hotelLocalToInstant } from "@gahyki/thehotel/dates";
+import { addDays, assertBookableStay, eachNight, localToInstant } from "@gahyki/thehotel/dates";
 import { describe, expect, it } from "vitest";
 import { DOUBLE_OR_SEMI_DOUBLE } from "@/components/rooms/room-view";
+import { SITE_TIME_ZONE } from "../i18n/hotel.ts";
 import { buildSeed, type SeedData } from "./build.ts";
 import { keptNights, LAST_ROOM_LANES, OPEN_LANES, SLUGS, seedPlan, seedToday } from "./plan.ts";
 import { FREE_UNTIL_HOURS, roomOf, type TierCode, UNITS } from "./properties.ts";
@@ -45,7 +46,7 @@ function leftOn(seed: SeedData, night: IsoDate): Record<TierCode, number> {
 function localizedTexts(value: unknown): Record<string, string>[] {
   if (Array.isArray(value)) return value.flatMap(localizedTexts);
   if (value === null || typeof value !== "object") return [];
-  if ("zhTW" in value) return [value as Record<string, string>];
+  if ("zh-TW" in value) return [value as Record<string, string>];
   return Object.values(value).flatMap(localizedTexts);
 }
 
@@ -66,13 +67,15 @@ describe("seedPlan", () => {
   });
 
   it("gives the E2E tests distinct one-night stays that are bookable today", () => {
-    const now = hotelLocalToInstant(TODAY, "09:00");
+    const now = localToInstant(TODAY, "09:00", SITE_TIME_ZONE);
     const e2e = [plan.oneLeft, ...plan.lastRoom, ...plan.open];
     expect(plan.lastRoom).toHaveLength(LAST_ROOM_LANES);
     expect(plan.open).toHaveLength(OPEN_LANES);
     expect(new Set(e2e.map((stay) => stay.checkIn)).size).toBe(e2e.length);
     for (const stay of [...e2e, plan.leapStay as Stay, plan.soldOut.building]) {
-      expect(() => assertBookableStay(stay, { now, settings: DEFAULT_SETTINGS })).not.toThrow();
+      expect(() =>
+        assertBookableStay(stay, { now, timeZone: SITE_TIME_ZONE, settings: DEFAULT_SETTINGS }),
+      ).not.toThrow();
     }
     for (const stay of e2e) expect(eachNight(stay)).toHaveLength(1);
   });
@@ -106,16 +109,20 @@ describe("buildSeed", () => {
     expect(JSON.stringify(buildSeed(TODAY))).toBe(JSON.stringify(seed));
   });
 
-  it("is the one real building: its name, Japanese address, Asia/Tokyo and 15:00 to 11:00", () => {
+  it("is the one real building: its name, Japanese address, Asia/Tokyo, yen and 15:00 to 11:00", () => {
     expect(seed.properties).toHaveLength(1);
     expect(building?.property).toMatchObject({
       slug: SLUGS.arahaStay,
       name: { en: "Araha Stay", ja: "アラハステイ" },
+      countryCode: "JP",
       postalCode: "904-0117",
-      prefecture: "沖縄県",
-      municipality: "中頭郡北谷町",
-      streetAddress: "北前1丁目12-1",
-      romanizedAddress: "1-12-1 Kitamae, Chatan, Nakagami District, Okinawa 904-0117",
+      administrativeArea: "沖縄県",
+      locality: "中頭郡北谷町",
+      addressLine1: "北前1丁目12-1",
+      addressLine2: null,
+      addressForms: { en: "1-12-1 Kitamae, Chatan, Nakagami District, Okinawa 904-0117" },
+      timezone: "Asia/Tokyo",
+      currency: "JPY",
       checkInTime: "15:00",
       checkOutTime: "11:00",
     });
@@ -190,7 +197,7 @@ describe("buildSeed", () => {
     const texts = localizedTexts(seed);
     expect(texts.length).toBeGreaterThan(50);
     for (const text of texts) {
-      expect(Object.keys(text).sort()).toEqual(["en", "ja", "ko", "zhCN", "zhTW"]);
+      expect(Object.keys(text).sort()).toEqual(["en", "ja", "ko", "zh-CN", "zh-TW"]);
       for (const value of Object.values(text)) expect(value.trim()).not.toBe("");
     }
   });

@@ -12,7 +12,7 @@ export function staysT(locale: Locale = "en"): StaysTranslator {
   return createTranslator({ locale, messages: { stays } as never, namespace: "stays" as never }) as never;
 }
 
-export const text = (en: string, ja = en): LocalizedText => ({ en, ja, zhCN: en, zhTW: en, ko: en });
+export const text = (en: string, ja = en): LocalizedText => ({ en, ja, "zh-CN": en, "zh-TW": en, ko: en });
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
@@ -52,7 +52,7 @@ export function roomType(code: TierCode, overrides: Partial<RoomTypeView> = {}):
   };
 }
 
-/** Check-in 2027-01-10 at 15:00 JST; free until 48 h before, then 50% until 24 h before. */
+/** Check-in 2027-01-10 at 15:00 in Tokyo; free until 48 h before, then 50% until 24 h before. */
 export const CHECK_IN_AT = "2027-01-10T06:00:00.000Z";
 
 export function policy(refundable: boolean): PolicySnapshot {
@@ -73,33 +73,35 @@ export function policy(refundable: boolean): PolicySnapshot {
   };
 }
 
-/** A tax-inclusive total with a ¥3,000 cleaning fee and 10% tax inside it, so no pre-tax amount equals the total. */
-export function quote(totalYen: number, nights = 2, rooms = 1): PriceQuote {
-  const taxableYen = Math.round((totalYen * 10) / 11);
-  const feesYen = 3_000;
+/** A yen total, as the building's prices are, with a ¥3,000 cleaning fee and 10% consumption tax inside it. */
+export function quote(total: number, nights = 2, rooms = 1): PriceQuote {
+  const fees = 3_000;
+  const taxAmount = Math.floor(total / 11);
   return {
-    version: 1,
+    version: 2,
     currency: "JPY",
     nights,
     rooms,
     lines: [],
-    roomSubtotalYen: taxableYen - feesYen,
-    feesYen,
-    taxableYen,
-    taxYen: totalYen - taxableYen,
-    totalYen,
+    roomSubtotal: total - fees,
+    feeTotal: fees,
+    taxableAmount: total,
+    taxAmount,
+    total,
+    taxName: text("Consumption tax", "消費税"),
     taxBasisPoints: 1000,
+    taxIncluded: true,
     taxRounding: "floor",
   };
 }
 
-export function ratePlan(refundable: boolean, totalYen: number, overrides: Partial<RatePlanOffer> = {}): RatePlanOffer {
+export function ratePlan(refundable: boolean, total: number, overrides: Partial<RatePlanOffer> = {}): RatePlanOffer {
   return {
     ratePlanId: uuid(next++),
     code: refundable ? "flex" : "nonref",
     name: refundable ? text("Flexible", "フレキシブル") : text("Non-refundable", "返金不可"),
     refundable,
-    quote: quote(totalYen),
+    quote: quote(total),
     policy: policy(refundable),
     ...overrides,
   };

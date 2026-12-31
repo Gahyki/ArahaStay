@@ -3,6 +3,7 @@ import { getBooking, previewCancellation } from "@gahyki/thehotel/booking";
 import type { CancellationEvaluation } from "@gahyki/thehotel/cancellation";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { hasLocale } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { AdminFrame } from "@/components/admin/AdminFrame";
 import { fieldClass, labelClass, linkClass } from "@/components/admin/fields";
@@ -11,6 +12,7 @@ import { Facts, Section } from "@/components/admin/Section";
 import { Button } from "@/components/ui/Button";
 import { Price } from "@/components/ui/Price";
 import { Link } from "@/i18n/navigation";
+import { routing } from "@/i18n/routing";
 import { requireAdminOrNotFound } from "@/lib/admin-access/require";
 import { isId } from "@/lib/ids";
 import { hotel } from "@/server/hotel";
@@ -34,7 +36,7 @@ export default async function AdminCancelPage({ params, searchParams }: Props) {
     if (isHotelError(error) && error.code === "BOOKING_NOT_FOUND") notFound();
     throw error;
   });
-  // What cancelling now costs, from the policy stored with the booking, in Asia/Tokyo.
+  // What cancelling now costs, from the policy stored with the booking, in the building's zone.
   let preview: CancellationEvaluation | null = null;
   try {
     preview = await previewCancellation(hotel, id);
@@ -68,15 +70,29 @@ export default async function AdminCancelPage({ params, searchParams }: Props) {
                     ? t("cancel.free")
                     : t("cancel.charge", { percent: preview.chargeBasisPoints / 100 }),
                 ],
-                [t("cancel.paid"), <Price key="paid" amount={booking.payment.paidYen - booking.payment.refundedYen} />],
-                [t("cancel.fee"), <Price key="fee" amount={preview.feeYen} />],
-                [t("cancel.refund"), <Price key="refund" amount={preview.refundYen} size="lg" />],
+                [
+                  t("cancel.paid"),
+                  <Price
+                    key="paid"
+                    amount={booking.payment.paidAmount - booking.payment.refundedAmount}
+                    currency={booking.currency}
+                  />,
+                ],
+                [t("cancel.fee"), <Price key="fee" amount={preview.fee} currency={booking.currency} />],
+                [
+                  t("cancel.refund"),
+                  <Price key="refund" amount={preview.refund} currency={booking.currency} size="lg" />,
+                ],
               ]}
             />
             <p className="mt-4 text-sm text-ink-600">
               {/* TheHotel emails only a guest whose booking was confirmed, never an erased one. */}
               {booking.status !== "pending" && booking.guest.email
-                ? t("cancel.email", { language: t(`language.${booking.locale}`) })
+                ? t("cancel.email", {
+                    language: hasLocale(routing.locales, booking.locale)
+                      ? t(`language.${booking.locale}`)
+                      : booking.locale,
+                  })
                 : t("cancel.noEmail")}
             </p>
           </Section>
@@ -89,8 +105,8 @@ export default async function AdminCancelPage({ params, searchParams }: Props) {
             <input type="hidden" name="bookingId" value={booking.id} />
             <input type="hidden" name="locale" value={locale} />
             {/* The amounts staff confirm; the action cancels only if cancelling then costs the same. */}
-            <input type="hidden" name="feeYen" value={preview.feeYen} />
-            <input type="hidden" name="refundYen" value={preview.refundYen} />
+            <input type="hidden" name="fee" value={preview.fee} />
+            <input type="hidden" name="refund" value={preview.refund} />
             <label className={labelClass}>
               {t("cancel.reason")}
               <textarea name="reason" rows={3} maxLength={1000} className={`${fieldClass} py-2`} />

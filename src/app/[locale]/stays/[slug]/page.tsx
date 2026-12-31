@@ -1,4 +1,3 @@
-import { errorMessage, formatHotelTime, localize } from "@gahyki/thehotel/client";
 import { listReviews, type RatingSummary } from "@gahyki/thehotel/search";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -11,7 +10,7 @@ import { AmenityList } from "@/components/property/AmenityList";
 import { Gallery } from "@/components/property/Gallery";
 import { PropertyFacts } from "@/components/property/PropertyFacts";
 import { galleryPhotos } from "@/components/property/photo";
-import { japaneseAddress, tierLadder } from "@/components/property/property-view";
+import { tierLadder } from "@/components/property/property-view";
 import { TierLadder } from "@/components/property/TierLadder";
 import { RatingBadge } from "@/components/reviews/RatingBadge";
 import { ReviewList } from "@/components/reviews/ReviewList";
@@ -28,7 +27,10 @@ import { SearchForm } from "@/components/search/SearchForm";
 import { tierChoices } from "@/components/search/tiers";
 import { Container } from "@/components/ui/Container";
 import { MobileBottomBar } from "@/components/ui/MobileBottomBar";
+import { errorMessage, localize } from "@/i18n/hotel";
 import type { Locale } from "@/i18n/routing";
+import { japaneseAddress } from "@/lib/address";
+import { formatZonedTime } from "@/lib/hotel-time";
 import { placePhotos, withOwnPhotos } from "@/lib/site-photos";
 import { occupancyOf, stayHref } from "@/lib/stay-query";
 import { hotel } from "@/server/hotel";
@@ -121,9 +123,9 @@ export default async function StayPage({ params, searchParams }: Props) {
               </h2>
               <PropertyFacts
                 address={japaneseAddress(detail.address)}
-                romanized={detail.address.romanized}
-                checkIn={formatHotelTime(detail.checkInTime, locale)}
-                checkOut={formatHotelTime(detail.checkOutTime, locale)}
+                romanized={detail.address.forms?.en ?? null}
+                checkIn={formatZonedTime(detail.checkInTime, detail.timezone, locale)}
+                checkOut={formatZonedTime(detail.checkOutTime, detail.timezone, locale)}
               />
             </section>
             <section aria-labelledby="tiers-title" className="space-y-3">

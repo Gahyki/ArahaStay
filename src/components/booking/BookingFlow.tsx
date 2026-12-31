@@ -1,7 +1,6 @@
 "use client";
 
 import type { Locale } from "@gahyki/thehotel/client";
-import type { PaymentMethod } from "@gahyki/thehotel/payments";
 import { ExternalLink, LoaderCircle, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
@@ -10,7 +9,9 @@ import { Card } from "@/components/ui/Card";
 import { MobileBottomBar } from "@/components/ui/MobileBottomBar";
 import { Price } from "@/components/ui/Price";
 import { useRouter } from "@/i18n/navigation";
+import { type Amount, totalOf } from "@/lib/price";
 import type { SearchTarget } from "@/lib/site-mode";
+import { isMockMethod, type MockMethod } from "@/payments/methods";
 import { type ApiAnswer, type BookingRequest, sendBookingRequest, type WireBooking } from "./booking-api";
 import { ChangeRoomButton } from "./ChangeRoomButton";
 import { deviceNow, offsetFor } from "./countdown";
@@ -44,7 +45,7 @@ type Props = {
   holdId: string | null;
   /** Known when a booking already exists (wallet return, retry): payments go to POST /bookings/:id/payment. */
   bookingId: string | null;
-  totalYen: number | null;
+  total: Amount | null;
   /** The hold's expiresAt (ISO). */
   expiresAt: string | null;
   serverNow: number;
@@ -79,12 +80,12 @@ export function BookingFlow(props: Props) {
 
   const [fields, setFields] = useState<GuestFields>(() => emptyGuestFields(guest?.defaultCountry ?? ""));
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [method, setMethod] = useState<PaymentMethod>(methods[0] ?? "card");
+  const [method, setMethod] = useState<MockMethod>(methods[0] ?? "card");
   const [screen, setScreen] = useState<Screen | null>(null);
   const [busy, setBusy] = useState(Boolean(props.initialRequest));
   const [bookingId, setBookingId] = useState(props.bookingId);
   const [holdId, setHoldId] = useState(props.holdId);
-  const [total, setTotal] = useState(props.totalYen);
+  const [total, setTotal] = useState(props.total);
   const [expiresAt, setExpiresAt] = useState(props.expiresAt ? Date.parse(props.expiresAt) : null);
   const [searchHref, setSearchHref] = useState(props.searchAgainHref);
   const [rechecks, setRechecks] = useState(0);
@@ -124,7 +125,7 @@ export function BookingFlow(props: Props) {
         holdRef.current = booking.holdId;
         setHoldId(booking.holdId);
       }
-      setTotal(booking.quote.totalYen);
+      setTotal(totalOf(booking.quote));
       setSearchHref(searchHrefFor(booking, props.searchTarget));
       // A reload or Back then opens this booking's payment step, not an empty form whose changes would be ignored.
       const url = new URL(window.location.href);
@@ -273,7 +274,8 @@ export function BookingFlow(props: Props) {
     const answer = opening.current;
     if (!answer) return;
     opening.current = undefined;
-    if (answer.kind === "result") setMethod(answer.result.booking.payment.method);
+    const paidWith = answer.kind === "result" ? answer.result.booking.payment.method : null;
+    if (isMockMethod(paidWith)) setMethod(paidWith);
     apply(answer, null, true);
   }, [apply]);
 
@@ -436,7 +438,7 @@ export function BookingFlow(props: Props) {
                   </p>
                 )}
                 <div className="hidden flex-wrap items-center justify-between gap-4 md:flex">
-                  {total !== null && <Price amount={total} unit="total" size="lg" />}
+                  {total !== null && <Price {...total} unit="total" size="lg" />}
                   <PayButton disabled={!canPay} busy={busy} label={payLabel} />
                 </div>
               </>
@@ -451,7 +453,7 @@ export function BookingFlow(props: Props) {
           {openOnPhone ? null : (
             <div className="min-w-0 leading-tight" data-testid="bar-total">
               <span className="sr-only">{t("payment.total")}</span>
-              <Price amount={total} />
+              <Price {...total} />
             </div>
           )}
           {(showPayment || busy) && <PayButton disabled={!canPay} busy={busy} label={barLabel} compact />}

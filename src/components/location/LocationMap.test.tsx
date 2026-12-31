@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LocationMap } from "./LocationMap";
 
-const text = (en: string, ko: string) => ({ en, ja: en, zhCN: en, zhTW: en, ko });
+const text = (en: string, ko: string) => ({ en, ja: en, "zh-CN": en, "zh-TW": en, ko });
 const places: NearbyPlaceView[] = [
   {
     code: "supermarket",

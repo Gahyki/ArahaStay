@@ -1,5 +1,5 @@
 import { type HotelError, isHotelError, type Stay } from "@gahyki/thehotel";
-import { errorMessage, formatHotelDate, localize } from "@gahyki/thehotel/client";
+import { formatDate } from "@gahyki/thehotel/client";
 import { nightsBetween } from "@gahyki/thehotel/dates";
 import { getPropertyDetail, type PropertySummary, type SearchResult, searchProperties } from "@gahyki/thehotel/search";
 import type { Metadata } from "next";
@@ -15,6 +15,7 @@ import { SearchSkeleton } from "@/components/search/SearchSkeleton";
 import { StayCard } from "@/components/search/StayCard";
 import { tierChoices } from "@/components/search/tiers";
 import { Container } from "@/components/ui/Container";
+import { errorMessage, localize } from "@/i18n/hotel";
 import { redirect } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { buildingSearchHref } from "@/lib/site-mode";
@@ -154,8 +155,8 @@ async function Results({
         </h2>
         <p className="text-ink-600" data-summary>
           {t("summary", {
-            checkIn: formatHotelDate(result.stay.checkIn, locale),
-            checkOut: formatHotelDate(result.stay.checkOut, locale),
+            checkIn: formatDate(result.stay.checkIn, locale),
+            checkOut: formatDate(result.stay.checkOut, locale),
             nights,
             guests: query.guests,
             rooms: query.rooms,

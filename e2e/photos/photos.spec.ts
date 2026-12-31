@@ -13,7 +13,10 @@ test.describe(own ? "with the property's own photos" : "with the placeholders on
     const hero = section.locator("img").first();
     const photo = own?.hero?.photo ?? photos.arahaBeach;
     expect(await shown(hero)).toBe(photo.src);
-    await expect(hero).toHaveAttribute("alt", own?.hero ? own.hero.photo.alt.ja : text("ja", "photos", "arahaBeach"));
+    await expect(hero).toHaveAttribute(
+      "alt",
+      own?.hero ? (own.hero.photo.alt.ja ?? "") : text("ja", "photos", "arahaBeach"),
+    );
     await expect(hero).toHaveCSS("object-position", own?.hero?.position ?? "50% 50%");
     expect(asked[0]).toBe(photo.src);
     if (!own) expect(asked.filter((src) => src.startsWith("/photos/site/"))).toEqual([]);
@@ -65,8 +68,8 @@ test.describe(own ? "with the property's own photos" : "with the placeholders on
     const places = page.locator("[data-place-photos] figure");
     await expect(places).toHaveCount(ownSlots?.places.length ?? 0);
     for (const [index, place] of (ownSlots?.places ?? []).entries()) {
-      await expect(places.nth(index).locator("figcaption")).toHaveText(place.caption.en);
-      await expect(places.nth(index).locator("img")).toHaveAttribute("alt", place.photo.alt.en);
+      await expect(places.nth(index).locator("figcaption")).toHaveText(place.caption.en ?? "");
+      await expect(places.nth(index).locator("img")).toHaveAttribute("alt", place.photo.alt.en ?? "");
     }
   });
 

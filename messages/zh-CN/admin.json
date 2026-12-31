@@ -75,6 +75,7 @@
     "price": "费用",
     "roomNight": "房费（{date}）",
     "tax": "消费税",
+    "taxIncluded": "含{name}",
     "total": "总计",
     "paid": "已付款",
     "refunded": "已退款",

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
-import { localize } from "@gahyki/thehotel/client";
 import type { PhotoView, PropertyDetail } from "@gahyki/thehotel/search";
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
+import { localize } from "../../src/i18n/hotel";
 import { parseSitePhotos, SITE_PHOTOS_DIR, type SitePhotos } from "../../src/lib/site-photos/manifest";
 import { apiDetail } from "../search/support";
 import { text } from "../support/messages";

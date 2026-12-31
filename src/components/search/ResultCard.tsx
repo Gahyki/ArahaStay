@@ -1,4 +1,4 @@
-import { type Locale, localize } from "@gahyki/thehotel/client";
+import type { Locale } from "@gahyki/thehotel/client";
 import type { PhotoView } from "@gahyki/thehotel/search";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
@@ -6,6 +6,7 @@ import { RatingBadge } from "@/components/reviews/RatingBadge";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Price } from "@/components/ui/Price";
+import { localize } from "@/i18n/hotel";
 import { blurDataURLOf } from "@/lib/site-photos";
 import type { ResultCard as Card, UnavailableCard } from "./results";
 
@@ -81,7 +82,9 @@ export function ResultCard({ card, href, nights, guests, first = false }: Props)
                 <span className="font-semibold text-ink-900">{tier.name}</span>
               )}
               <span className="inline-flex flex-wrap items-baseline gap-x-1 text-sm text-ink-600">
-                {t.rich("tierFrom", { price: () => <Price amount={tier.fromTotalYen} unit="total" /> })}
+                {t.rich("tierFrom", {
+                  price: () => <Price amount={tier.fromTotal} currency={card.currency} unit="total" />,
+                })}
               </span>
               {tier.roomsLeft !== null && <Badge tone="coral">{t("onlyLeft", { count: tier.roomsLeft })}</Badge>}
             </li>
@@ -90,7 +93,7 @@ export function ResultCard({ card, href, nights, guests, first = false }: Props)
         <div className="mt-auto flex flex-col gap-3 border-t border-sand-200 pt-4 sm:flex-row sm:items-end sm:justify-between">
           <div data-total>
             <p className="text-sm text-ink-600">{t("totalFor", { nights, guests })}</p>
-            <Price amount={card.totalYen} unit="total" size="lg" />
+            <Price amount={card.total} currency={card.currency} unit="total" size="lg" />
           </div>
           <ButtonLink href={href} size="lg" className="w-full sm:w-auto">
             {t("seeRooms")}

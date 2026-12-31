@@ -3,15 +3,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHotelDeps, type HotelDeps, type Stay } from "@gahyki/thehotel";
 import { cancelBooking, placeBooking } from "@gahyki/thehotel/booking";
-import { addDays, todayInHotelZone } from "@gahyki/thehotel/dates";
+import { todayInZone } from "@gahyki/thehotel/dates";
 import { createHold } from "@gahyki/thehotel/inventory";
 import { deliverPendingMessages } from "@gahyki/thehotel/outbox";
 import { getPropertyDetail } from "@gahyki/thehotel/search";
-import { createTestAdmin, createTestClock, seedDemoData } from "@gahyki/thehotel/testing";
+import { createTestAdmin, createTestClock } from "@gahyki/thehotel/testing";
 import { describeDb } from "@gahyki/thehotel/testing/vitest";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { formatYen } from "@/lib/price";
+import { SITE_TIME_ZONE } from "@/i18n/hotel";
+import { formatPrice } from "@/lib/price";
 import { createMockPayments } from "@/payments";
+import { buildSeed } from "@/seed/build";
+import { SLUGS } from "@/seed/plan";
+import { writeSeed } from "@/seed/write";
+import { SITE_SETTINGS } from "@/server/settings";
 import { renderBookingEmail } from "./render";
 import { fileTransport } from "./transport";
 
@@ -31,16 +36,12 @@ describeDb("booking emails from TheHotel's outbox", (database) => {
   let deps: HotelDeps;
   beforeAll(async () => {
     const clock = createTestClock("2027-03-01T01:00:00.000Z");
-    const seed = await seedDemoData(database().db, { clock });
-    deps = createHotelDeps({ db: database().db, clock });
-    const today = todayInHotelZone(clock.now());
-    const stay: Stay = { checkIn: addDays(today, 60), checkOut: addDays(today, 62) };
+    const seed = buildSeed(todayInZone(clock.now(), SITE_TIME_ZONE));
+    await writeSeed(database().db, seed);
+    deps = createHotelDeps({ db: database().db, clock, settings: SITE_SETTINGS });
+    const stay = seed.plan.open[0] as Stay;
     const occupancy = { adults: 2, children: 1, rooms: 1 };
-    const detail = await getPropertyDetail(
-      deps,
-      { slug: seed.properties[0]?.property.slug ?? "" },
-      { stay, occupancy },
-    );
+    const detail = await getPropertyDetail(deps, { slug: SLUGS.arahaStay }, { stay, occupancy });
     const ratePlanId = detail.offers?.[0]?.ratePlans.find((plan) => plan.refundable)?.ratePlanId ?? "";
     const hold = await createHold(deps, { ratePlanId, stay, occupancy, clientKey: null });
     const payments = createMockPayments({ request: null, env: {}, sleep: async () => {} });
@@ -82,8 +83,12 @@ describeDb("booking emails from TheHotel's outbox", (database) => {
     expect(confirmation.subject).toBe(`[Araha Stay] 예약이 확정되었습니다 (예약 번호: ${confirmation.reference})`);
     expect(confirmation.text).toContain("박지우님, 안녕하십니까.");
     expect(confirmation.text).toContain("성인 2명, 어린이 1명");
+    // Korean reads the building's Latin form (the fallback chain's English); the price includes the consumption tax.
+    expect(confirmation.text).toContain("1-12-1 Kitamae, Chatan, Nakagami District, Okinawa 904-0117");
+    expect(confirmation.text).toContain("소비세 포함");
+    expect(confirmation.text).toContain("일본 시간");
     expect(cancellation.subject).toContain(cancellation.reference);
-    expect(cancellation.text).toContain(`취소 수수료: ${formatYen(0, "ko")}`);
+    expect(cancellation.text).toContain(`취소 수수료: ${formatPrice(0, "JPY", "ko")}`);
     expect(cancellation.text).toMatch(/환불 금액: JP¥[\d,]+/);
   });
 });

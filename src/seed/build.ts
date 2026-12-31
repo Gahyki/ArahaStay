@@ -1,6 +1,5 @@
 import type { IsoDate } from "@gahyki/thehotel";
-import { addDays, eachNight, hotelLocalToInstant } from "@gahyki/thehotel/dates";
-import { localize } from "@gahyki/thehotel/i18n";
+import { addDays, eachNight, localToInstant } from "@gahyki/thehotel/dates";
 import {
   type AmenityFixture,
   fixtureId,
@@ -9,11 +8,12 @@ import {
   type PropertyFixture,
   type RateDayFixture,
 } from "@gahyki/thehotel/testing";
+import { localize, SITE_TIME_ZONE } from "../i18n/hotel.ts";
 import { type SeedBooking, seedBookings } from "./bookings.ts";
 import { amenities, contentBySlug, photoFields, roomAmenityCodes } from "./content.ts";
 import { type SeedPlan, SLUGS, seedPlan } from "./plan.ts";
 import { building, roomOf, TIERS, type TierCode, UNITS } from "./properties.ts";
-import { rateBeforeTax, SITE_PRICES, seasonOf } from "./rates.ts";
+import { SITE_PRICES, seasonOf } from "./rates.ts";
 import { reviewsBySlug } from "./reviews.ts";
 
 // Everything `npm run seed` writes, as plain data built from today alone.
@@ -42,7 +42,7 @@ function rateDays(from: IsoDate, to: IsoDate): RateDayFixture[] {
     return TIERS.map(({ code }) => ({
       ratePlanId: roomOf(code).ratePlan.id,
       date,
-      nightlyRateYen: rateBeforeTax(SITE_PRICES[code][season]),
+      nightlyRate: SITE_PRICES[code][season],
     }));
   });
 }
@@ -86,7 +86,7 @@ export function buildSeed(today: IsoDate): SeedData {
       authorDisplayName: review.author,
       authorCountry: review.country,
       stayedOn: addDays(today, -(review.daysAgo + 5)),
-      publishedAt: hotelLocalToInstant(addDays(today, -review.daysAgo), "12:00"),
+      publishedAt: localToInstant(addDays(today, -review.daysAgo), "12:00", SITE_TIME_ZONE),
     })),
     nearby: own.nearby.map((place, index) => ({ ...place, id: fixtureId("nearby", 100 + index) })),
     rateDays: rateDays(today, plan.inventoryEnd),

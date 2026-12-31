@@ -1,11 +1,13 @@
 import { type BedMix, buildPropertyFixture, type PropertyFixture, type TierOption } from "@gahyki/thehotel/testing";
+import { SITE_TIME_ZONE } from "../i18n/hotel.ts";
 import { SLUGS } from "./plan.ts";
-import { rateBeforeTax, SITE_PRICES } from "./rates.ts";
+import { CONSUMPTION_TAX, SITE_PRICES } from "./rates.ts";
 import { t } from "./text.ts";
 
 // The one building, Araha Stay in Kitamae, Chatan: the facts its own site gives (name, address, check-in and
-// check-out, units, beds, guests, seasonal prices, cancellation) in our own words. Room sizes are not published,
-// so the site does not show them (TheHotel needs a positive number: SIZE_NOT_PUBLISHED).
+// check-out, units, beds, guests, seasonal prices, cancellation) in our own words, and what TheHotel needs to know of
+// a building in Japan: its zone, yen and consumption tax. Room sizes are not published, so the site does not show
+// them (TheHotel needs a positive number: SIZE_NOT_PUBLISHED).
 
 const SIZE_NOT_PUBLISHED = 1;
 
@@ -122,7 +124,7 @@ function build(): PropertyFixture {
           ...rooms[code],
           name,
           sizeSqm: SIZE_NOT_PUBLISHED,
-          nightlyRateYen: rateBeforeTax(SITE_PRICES[code].shoulder),
+          nightlyRate: SITE_PRICES[code].shoulder,
         },
       ]),
     ),
@@ -142,17 +144,26 @@ function build(): PropertyFixture {
         "位於北前58號國道旁的公寓，可住6至15人，每間都有完整廚房、洗衣機和烘乾機。設有免費停車場、電梯和屋頂露台，開車約5分鐘即到安良波海灘。",
         "기타마에 58번 국도변에 있는 6~15명용 아파트로, 모든 호실에 풀 키친과 세탁기, 건조기가 있습니다. 무료 주차장, 엘리베이터, 옥상 테라스가 있고 아라하 비치까지 차로 약 5분입니다.",
       ),
-      // A public business address, as the building's own site gives it.
+      // A public business address, as the building's own site gives it, and in Latin letters for guests who read
+      // no Japanese (Korean guests read it too, through the fallback chain: src/i18n/hotel.ts).
+      countryCode: "JP",
       postalCode: "904-0117",
-      prefecture: "沖縄県",
-      municipality: "中頭郡北谷町",
-      streetAddress: "北前1丁目12-1",
-      romanizedAddress: "1-12-1 Kitamae, Chatan, Nakagami District, Okinawa 904-0117",
+      administrativeArea: "沖縄県",
+      locality: "中頭郡北谷町",
+      addressLine1: "北前1丁目12-1",
+      addressLine2: null,
+      addressForms: { en: "1-12-1 Kitamae, Chatan, Nakagami District, Okinawa 904-0117" },
       // Where the building's own site puts it on its map.
       latitude: 26.2979,
       longitude: 127.7581,
       checkInTime: "15:00",
       checkOutTime: "11:00",
+      timezone: SITE_TIME_ZONE,
+      currency: "JPY",
+      taxName: CONSUMPTION_TAX.name,
+      taxBasisPoints: CONSUMPTION_TAX.basisPoints,
+      pricesIncludeTax: CONSUMPTION_TAX.included,
+      taxRounding: CONSUMPTION_TAX.rounding,
     },
   });
   // One plan per unit, as on the site. Room type codes are the tier codes.

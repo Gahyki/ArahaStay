@@ -116,6 +116,6 @@ npm run build                                                 # or restart npm r
 
 ## Docs
 
-- [docs/architecture.md](docs/architecture.md): how the site uses TheHotel, the booking flow, payments, email, admin, demo data and tests (leap years, JST cancellation windows and inventory locking live in TheHotel; this page says where the site relies on them)
+- [docs/architecture.md](docs/architecture.md): how the site uses TheHotel, the booking flow, payments, email, admin, demo data and tests (leap years, cancellation windows in the building's zone and inventory locking live in TheHotel; the site supplies the Japan settings: zone, yen, tax, address, languages and payment methods; this page says where)
 - [docs/deploy.md](docs/deploy.md): Vercel Hobby and Neon Free, step by step
 - [docs/ui.md](docs/ui.md): the visual system and conversion patterns

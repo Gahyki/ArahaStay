@@ -1,7 +1,7 @@
 import { ERROR_CODES, type ErrorCode, type Locale } from "@gahyki/thehotel";
-import { errorMessage } from "@gahyki/thehotel/i18n";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
+import { errorMessage } from "@/i18n/hotel";
 import { routing } from "@/i18n/routing";
 import { param } from "@/lib/stay-query";
 

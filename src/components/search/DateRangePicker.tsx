@@ -1,6 +1,6 @@
 "use client";
 
-import { formatHotelDate, type IsoDate, type Locale } from "@gahyki/thehotel/client";
+import { formatDate, type IsoDate, type Locale } from "@gahyki/thehotel/client";
 import { addDays, nightsBetween } from "@gahyki/thehotel/dates";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -192,7 +192,7 @@ export function DateRangePicker({ id, value, onChange, limits, describedBy }: Pr
             </span>
             {/* halt: half-width brackets, so a Chinese weekday （周三） fits beside the date. */}
             <span className="text-sm leading-snug font-semibold [font-feature-settings:'halt']">
-              {value[end] ? <DateText text={formatHotelDate(value[end], locale)} /> : t("form.addDate")}
+              {value[end] ? <DateText text={formatDate(value[end], locale)} /> : t("form.addDate")}
             </span>
           </span>
         ))}
@@ -345,7 +345,7 @@ type DayProps = {
 function Day({ date, range, limits, locale, focusable, onChoose, labels }: DayProps) {
   const state = dayState(date, range, limits);
   const label = [
-    formatHotelDate(date, locale),
+    formatDate(date, locale),
     state.role === "checkIn" ? labels.checkIn : state.role === "checkOut" ? labels.checkOut : null,
     state.today ? labels.today : null,
   ]

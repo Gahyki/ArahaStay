@@ -1,8 +1,9 @@
 import type { HotelSettings, IsoDate } from "@gahyki/thehotel";
-import { todayInHotelZone } from "@gahyki/thehotel/dates";
+import { todayInZone } from "@gahyki/thehotel/dates";
+import { SITE_TIME_ZONE } from "@/i18n/hotel";
 
 export interface SearchBounds {
-  /** Today in Asia/Tokyo, from the server's clock. */
+  /** Today at the buildings (SITE_TIME_ZONE), from the server's clock. */
   today: IsoDate;
   horizonDays: number;
   maxNights: number;
@@ -15,7 +16,7 @@ export function searchBounds(
   settings: Pick<HotelSettings, "bookingHorizonDays" | "maxStayNights" | "maxRoomsPerHold">,
 ): SearchBounds {
   return {
-    today: todayInHotelZone(now),
+    today: todayInZone(now, SITE_TIME_ZONE),
     horizonDays: settings.bookingHorizonDays,
     maxNights: settings.maxStayNights,
     maxRooms: settings.maxRoomsPerHold,

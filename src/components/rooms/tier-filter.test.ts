@@ -7,7 +7,7 @@ const tier = (rank: number, id = `t${rank}`): TierView => ({
   kind: "suite",
   rank,
   code: `tier-${rank}`,
-  name: { en: `Tier ${rank}`, ja: "", zhCN: "", zhTW: "", ko: "" },
+  name: { en: `Tier ${rank}`, ja: "", "zh-CN": "", "zh-TW": "", ko: "" },
 });
 const tiers = [tier(0), tier(1), tier(2)];
 const room = (rank: number) => ({ id: `r${rank}`, tier: tier(rank) }) as RoomTypeView;

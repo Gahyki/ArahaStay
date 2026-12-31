@@ -1,9 +1,8 @@
 import type { Stay } from "@gahyki/thehotel";
-import { errorMessage } from "@gahyki/thehotel/client";
-import { formatYen } from "../../src/lib/price.ts";
+import { errorMessage } from "../../src/i18n/hotel";
 import { watchForErrors } from "../support/errors";
 import { text } from "../support/messages";
-import { BUILDING, LOCALES, openStay, roomCard, tierIdOf, tierName } from "../support/plan";
+import { BUILDING, LOCALES, openStay, roomCard, tierIdOf, tierName, yen } from "../support/plan";
 import { expect, test } from "../support/test";
 import { serveTiles } from "../support/tiles";
 import { apiDetail, query } from "./support";
@@ -34,14 +33,12 @@ for (const locale of LOCALES) {
       for (const offer of detail.offers ?? []) {
         for (const plan of offer.ratePlans) {
           const shown = page.locator(`[data-rate-plan="${plan.ratePlanId}"] [data-total]`);
-          await expect(shown).toHaveAttribute("data-total", String(plan.quote.totalYen));
-          await expect(shown).toContainText(formatYen(plan.quote.totalYen, locale));
+          await expect(shown).toHaveAttribute("data-total", String(plan.quote.total));
+          await expect(shown).toContainText(yen(plan.quote.total, locale));
           await expect(shown).toContainText(taxIncluded);
         }
       }
-      expect(formatYen(1000, locale)).toMatch(
-        { en: /^¥/, ja: /^￥/, "zh-CN": /^JP¥/, "zh-TW": /^¥/, ko: /^JP¥/ }[locale],
-      );
+      expect(yen(1000, locale)).toMatch({ en: /^¥/, ja: /^￥/, "zh-CN": /^JP¥/, "zh-TW": /^¥/, ko: /^JP¥/ }[locale]);
       await page.waitForLoadState("networkidle");
       expect(errors).toEqual([]);
     });

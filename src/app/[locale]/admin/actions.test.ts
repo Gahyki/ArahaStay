@@ -182,9 +182,9 @@ describe("cancelling a booking", () => {
   const cancelled = (confirmedAt: Date | null, email: string | null) => ({
     booking: { confirmedAt, guest: { email } },
   });
-  const preview = { feeYen: 6_930, refundYen: 16_170, freeCancellation: false };
+  const preview = { fee: 6_930, refund: 16_170, freeCancellation: false };
   const cancel = (fields: Record<string, string> = {}) =>
-    post(cancelBookingAction, { locale: "ja", bookingId: BOOKING, feeYen: "6930", refundYen: "16170", ...fields });
+    post(cancelBookingAction, { locale: "ja", bookingId: BOOKING, fee: "6930", refund: "16170", ...fields });
 
   beforeEach(() => {
     mocks.previewCancellation.mockResolvedValue(preview);
@@ -212,8 +212,8 @@ describe("cancelling a booking", () => {
   });
 
   it.each([
-    ["fee", { feeYen: "0" }],
-    ["refund", { refundYen: "23100" }],
+    ["fee", { fee: "0" }],
+    ["refund", { refund: "23100" }],
   ])("sends staff back to the preview when the %s changed since it was shown", async (_name, fields) => {
     const result = await cancel(fields);
     expect(result).toEqual({ path: `/ja/admin/bookings/${BOOKING}/cancel`, query: { changed: "1" } });

@@ -1,4 +1,4 @@
-import { type Locale, localize } from "@gahyki/thehotel/client";
+import type { Locale } from "@gahyki/thehotel/client";
 import { ArrowRight, BedDouble, Crown, Users } from "lucide-react";
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -6,6 +6,7 @@ import { roomCards } from "@/components/rooms/room-view";
 import { STAY_CARD_SIZES } from "@/components/search/StayCard";
 import { Badge } from "@/components/ui/Badge";
 import { Container } from "@/components/ui/Container";
+import { localize } from "@/i18n/hotel";
 import { Link } from "@/i18n/navigation";
 import { withOwnPhotos } from "@/lib/site-photos";
 import { type StayQuery, stayHref } from "@/lib/stay-query";

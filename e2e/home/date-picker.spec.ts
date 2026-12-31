@@ -1,4 +1,4 @@
-import { formatHotelDate, type IsoDate } from "@gahyki/thehotel/client";
+import { formatDate, type IsoDate } from "@gahyki/thehotel/client";
 import { addDays } from "@gahyki/thehotel/dates";
 import type { Page } from "@playwright/test";
 import { pickDay, showMonth } from "../search/support";
@@ -46,8 +46,8 @@ for (const locale of LOCALES) {
       await expect(calendar).toBeHidden();
 
       const trigger = page.locator("#hero-search-dates");
-      await expect(trigger).toContainText(formatHotelDate(leap as IsoDate, locale));
-      await expect(trigger).toContainText(formatHotelDate(checkOut, locale));
+      await expect(trigger).toContainText(formatDate(leap as IsoDate, locale));
+      await expect(trigger).toContainText(formatDate(checkOut, locale));
       await page.getByRole("button", { name: text(locale, "home", "hero.checkAvailability"), exact: true }).click();
       await expect(page).toHaveURL(
         `/${locale}/stays/${BUILDING}?checkIn=${leap}&checkOut=${checkOut}&guests=2&rooms=1#rooms`,
@@ -97,7 +97,7 @@ test("check-out must be after check-in and at most 30 nights later", async ({ pa
   await expect(calendar).toBeVisible();
   await calendar.locator(`[data-date="${addDays(checkIn, 30)}"]`).click();
   await expect(calendar).toBeHidden();
-  await expect(page.locator("#hero-search-dates")).toContainText(formatHotelDate(addDays(checkIn, 30), "en"));
+  await expect(page.locator("#hero-search-dates")).toContainText(formatDate(addDays(checkIn, 30), "en"));
 });
 
 test("Check availability without dates opens the calendar and asks for check-in", async ({ page }) => {

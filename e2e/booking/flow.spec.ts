@@ -1,9 +1,11 @@
 import { createHmac } from "node:crypto";
 import type { IsoDate, Stay } from "@gahyki/thehotel";
 import { freeCancellationDeadline } from "@gahyki/thehotel/cancellation";
-import { formatHotelDate, formatHotelDateTime } from "@gahyki/thehotel/client";
+import { formatDate } from "@gahyki/thehotel/client";
 import { addDays } from "@gahyki/thehotel/dates";
 import type { APIResponse, Page, TestInfo } from "@playwright/test";
+import { SITE_TIME_ZONE } from "../../src/i18n/hotel";
+import { formatZonedDateTime, zoneLabel } from "../../src/lib/hotel-time";
 import { guests, holdAnyRoom, placeBooking } from "../support/api";
 import { bookingsOfHold, cancelBookingsOf, holdOf } from "../support/db";
 import { watchForErrors } from "../support/errors";
@@ -17,7 +19,7 @@ async function expectFreeCancellation(page: Page, holdId: string, locale: Locale
   const deadline = freeCancellationDeadline((await holdOf(holdId)).policy);
   if (!deadline) throw new Error("this rate has no free window");
   const key = state === "until" ? "review.freeUntil" : "review.freeEnded";
-  const when = formatHotelDateTime(deadline, locale);
+  const when = formatZonedDateTime(deadline, SITE_TIME_ZONE, locale);
   await expect(page.getByTestId("free-until")).toHaveText(text(locale, "booking", key, { deadline: when }));
 }
 
@@ -40,7 +42,8 @@ for (const locale of LOCALES) {
       await expect(page.getByRole("navigation", { name: text(locale, "booking", "steps.label") })).toBeVisible();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(text(locale, "booking", "page.title"));
       await expect(page.getByTestId("hold-countdown")).toBeVisible();
-      await expect(page.getByTestId("policy-text")).toContainText("JST");
+      // TheHotel's policy text names the building's zone by the site's label for it.
+      await expect(page.getByTestId("policy-text")).toContainText(zoneLabel(SITE_TIME_ZONE, locale));
       // This server writes emails to a mailbox, so the form may promise one.
       await expect(page.locator("#guest-email-hint")).toHaveText(text(locale, "booking", "fields.emailHint"));
       const total = (await page.getByTestId("review-total").innerText()).split("\n")[0] ?? "";
@@ -133,14 +136,16 @@ for (const locale of LOCALES) {
 const ownLocale = (testInfo: TestInfo, desktop: Locale, mobile: Locale) =>
   testInfo.project.name === "mobile" ? mobile : desktop;
 
-test("same-day booking: tonight, from 15:00 JST, past the free cancellation window", async ({ page }, testInfo) => {
+test("same-day booking: tonight, from 15:00 in Japan, past the free cancellation window", async ({
+  page,
+}, testInfo) => {
   const locale = ownLocale(testInfo, "ja", "ko");
   const errors = await watchForErrors(page);
   const tonight: Stay = { checkIn: plan.today, checkOut: addDays(plan.today, 1) };
   const holdId = await holdAnyRoom(page.request, tonight, runIndex(locale, testInfo), locale);
   try {
     await page.goto(`/${locale}/book/${holdId}`);
-    await expect(page.getByTestId("review-checkIn")).toContainText(formatHotelDate(plan.today, locale));
+    await expect(page.getByTestId("review-checkIn")).toContainText(formatDate(plan.today, locale));
     // The free window ends on the 14th day before check-in: tonight it has long ended.
     await expectFreeCancellation(page, holdId, locale, "ended");
     await expect(page.getByTestId("summary-cancellation")).toHaveText(
@@ -150,7 +155,7 @@ test("same-day booking: tonight, from 15:00 JST, past the free cancellation wind
     await chooseMethod(page, "card");
     await pay(page, testInfo);
     await expectConfirmation(page, locale);
-    await expect(page.getByTestId("confirmation")).toContainText(formatHotelDate(plan.today, locale));
+    await expect(page.getByTestId("confirmation")).toContainText(formatDate(plan.today, locale));
     expect(errors).toEqual([]);
   } finally {
     await cancelBookingsOf(holdId);
@@ -168,8 +173,8 @@ test("the leap stay, 27 February to 1 March across the 29th: three nights", asyn
   const holdId = await holdAnyRoom(page.request, stay, runIndex(locale, testInfo), locale);
   try {
     await page.goto(`/${locale}/book/${holdId}`);
-    await expect(page.getByTestId("review-checkIn")).toContainText(formatHotelDate(stay.checkIn, locale));
-    await expect(page.getByTestId("review-checkOut")).toContainText(formatHotelDate(stay.checkOut, locale));
+    await expect(page.getByTestId("review-checkIn")).toContainText(formatDate(stay.checkIn, locale));
+    await expect(page.getByTestId("review-checkOut")).toContainText(formatDate(stay.checkOut, locale));
     await expectFreeCancellation(page, holdId, locale, "until");
     await expect(page.getByTestId("summary-cancellation")).toHaveText(text(locale, "booking", "summary.refundable"));
     await fillGuest(page, locale);

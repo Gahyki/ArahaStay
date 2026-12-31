@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
-import { DEFAULT_SETTINGS, type IsoDate, type Locale } from "@gahyki/thehotel";
-import { formatHotelDate } from "@gahyki/thehotel/client";
+import { DEFAULT_SETTINGS, type IsoDate } from "@gahyki/thehotel";
+import { formatDate } from "@gahyki/thehotel/client";
 import { assertBookableStay } from "@gahyki/thehotel/dates";
 import { createTranslator, NextIntlClientProvider } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { SITE_TIME_ZONE } from "@/i18n/hotel";
+import type { Locale } from "@/i18n/routing";
 import { DEFAULT_STAY_QUERY } from "@/lib/stay-query";
 import type { SearchIssue } from "./query";
 import { SearchForm, type SearchFormProps } from "./SearchForm";
@@ -108,7 +110,7 @@ describe("SearchForm", () => {
   });
 
   it("names the last check-in TheHotel accepts when the stay is too far ahead", () => {
-    const context = { now, settings: DEFAULT_SETTINGS };
+    const context = { now, timeZone: SITE_TIME_ZONE, settings: DEFAULT_SETTINGS };
     const last = "2028-06-22" as IsoDate;
     expect(() => assertBookableStay({ checkIn: last, checkOut: "2028-06-23" as IsoDate }, context)).not.toThrow();
     expect(() =>
@@ -116,7 +118,7 @@ describe("SearchForm", () => {
     ).toThrow(expect.objectContaining({ code: "STAY_TOO_FAR_AHEAD" }));
     const issues: SearchIssue[] = [{ path: "checkIn", code: "STAY_TOO_FAR_AHEAD" }];
     for (const locale of ["en", "ja"] as const) {
-      expect(render(locale, { issues })).toContain(t(locale)("errors.tooFar", { last: formatHotelDate(last, locale) }));
+      expect(render(locale, { issues })).toContain(t(locale)("errors.tooFar", { last: formatDate(last, locale) }));
     }
   });
 
@@ -127,7 +129,7 @@ describe("SearchForm", () => {
       { path: "rooms", code: "OCCUPANCY_INVALID" },
     ];
     const html = render("en", { issues, maxNights: 14, maxRooms: 6 });
-    expect(html).toContain(t("en")("errors.inPast", { today: formatHotelDate(today, "en") }));
+    expect(html).toContain(t("en")("errors.inPast", { today: formatDate(today, "en") }));
     expect(html).toContain(t("en")("errors.tooLong", { max: 14 }));
     expect(html).toContain(t("en")("errors.roomsInvalid", { max: 6 }));
   });

@@ -1,19 +1,20 @@
-import type { DeclineCode, PaymentMethod, PaymentResult } from "@gahyki/thehotel/payments";
+import type { DeclineCode, PaymentResult } from "@gahyki/thehotel/payments";
 import { forcedDeclineCode, isDecline } from "../force";
-import { type Decision, type MockContext, type Plan, pageAction } from "../provider";
+import type { MockMethod } from "../methods";
+import { type Charge, type Decision, type MockContext, type Plan, pageAction } from "../provider";
 import { actionRequired, declined, failed, succeeded } from "../results";
 
 type Body = Record<string, unknown>;
 
 /** What one wallet's API answers, in its own field names. */
 export interface WalletShapes {
-  method: PaymentMethod;
+  method: MockMethod;
   /** A redirect to the wallet's page, or a QR code the guest scans. */
   actionType: "redirect" | "qr";
   /** The payment's id at the wallet, derived from the idempotency key. */
   session(key: string): string;
-  opened(session: string, amountYen: number, link: string, now: Date): Body;
-  paid(session: string, amountYen: number, now: Date): Body;
+  opened(session: string, charge: Charge, link: string, now: Date): Body;
+  paid(session: string, charge: Charge, now: Date): Body;
   closed(session: string): Body;
   rejected(session: string, code: DeclineCode): Body;
   retryableError: { code: string; message: string };
@@ -28,11 +29,11 @@ export interface WalletShapes {
 export function walletAnswer(
   shapes: WalletShapes,
   plan: Plan,
-  input: { key: string; amountYen: number; decision: Decision | null },
+  input: { key: string; charge: Charge; decision: Decision | null },
   ctx: MockContext,
 ): PaymentResult | null {
   const { method } = shapes;
-  const { amountYen } = input;
+  const { charge } = input;
   const session = shapes.session(input.key);
   const paid = () =>
     succeeded({
@@ -40,9 +41,9 @@ export function walletAnswer(
       method,
       status: "captured",
       providerReference: session,
-      amountYen,
+      ...charge,
       processedAt: ctx.now(),
-      providerResponse: shapes.paid(session, amountYen, ctx.now()),
+      providerResponse: shapes.paid(session, charge, ctx.now()),
     });
   if (plan === "success") return paid();
   if (isDecline(plan) && input.decision === "approve") {
@@ -67,8 +68,8 @@ export function walletAnswer(
       shapes.closed(session),
     );
   }
-  const action = pageAction(shapes.actionType, { method, session, amountYen, key: input.key });
+  const action = pageAction(shapes.actionType, { method, session, charge, key: input.key });
   if (!action) return null;
   const link = action.type === "redirect" ? action.url : action.data;
-  return actionRequired(action, session, shapes.opened(session, amountYen, link, ctx.now()));
+  return actionRequired(action, session, shapes.opened(session, charge, link, ctx.now()));
 }

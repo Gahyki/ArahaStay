@@ -1,19 +1,36 @@
 import { readFileSync } from "node:fs";
 import { createHotelDb, createHotelDeps } from "@gahyki/thehotel";
 import { describe, expect, it } from "vitest";
-import { hotelSettings } from "./settings";
+import { hotelI18nSettings } from "@/i18n/hotel";
+import { formatPropertyAddress } from "@/lib/address";
+import { GUEST_NAMES } from "@/lib/names";
+import { PAYMENT_METHODS } from "@/payments/methods";
+import { hotelSettings, SITE_SETTINGS } from "./settings";
 
 const secret = "s".repeat(32);
 const placeholder = readFileSync(".env.example", "utf8").match(/^HOTEL_CLIENT_KEY_SECRET=(.+)$/m)?.[1];
 
 describe("hotelSettings", () => {
+  it("tells TheHotel the site's languages, payment methods, name rules and address order in every environment", () => {
+    for (const env of [{}, { VERCEL: "1", HOTEL_CLIENT_KEY_SECRET: secret }]) {
+      expect(hotelSettings(env)).toMatchObject({
+        i18n: hotelI18nSettings,
+        paymentMethods: PAYMENT_METHODS,
+        guestNames: { latinForm: "required", familyName: "required" },
+        formatPropertyAddress,
+        scarcityThreshold: 1,
+      });
+    }
+    expect(GUEST_NAMES).toEqual({ latinForm: "required", familyName: "required" });
+  });
+
   it("turns the per-client hold cap off locally", () => {
-    expect(hotelSettings({})).toEqual({ scarcityThreshold: 1, clientIpHeader: null, clientKeySecret: null });
+    expect(hotelSettings({})).toEqual({ ...SITE_SETTINGS, clientIpHeader: null, clientKeySecret: null });
   });
 
   it("reads the client IP from the header Vercel sets, keyed by the secret", () => {
     expect(hotelSettings({ VERCEL: "1", HOTEL_CLIENT_KEY_SECRET: secret })).toEqual({
-      scarcityThreshold: 1,
+      ...SITE_SETTINGS,
       clientIpHeader: "x-real-ip",
       clientKeySecret: secret,
     });
@@ -32,6 +49,8 @@ describe("hotelSettings", () => {
     const deps = createHotelDeps({ db, settings: hotelSettings({ VERCEL: "1", HOTEL_CLIENT_KEY_SECRET: secret }) });
     expect(deps.settings.clientIpHeader).toBe("x-real-ip");
     expect(deps.settings.scarcityThreshold).toBe(1);
+    expect(deps.settings.i18n).toMatchObject({ locales: ["en", "zh-CN", "zh-TW", "ja", "ko"], defaultLocale: "ja" });
+    expect(deps.settings.paymentMethods).toEqual(["card", "alipay", "wechat_pay", "kakao_pay"]);
   });
 
   it("shortens holds only with a whole number of minutes from 1 to 60", () => {

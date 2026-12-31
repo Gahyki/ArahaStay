@@ -33,7 +33,7 @@ export function StayBar({ dates, unavailable }: { dates: string | null; unavaila
         )}
         <p className={`truncate text-ink-600 ${selected ? "text-xs" : "text-sm"}`}>{dates}</p>
         {selected ? (
-          <Price amount={selected.totalYen} />
+          <Price amount={selected.total} currency={selected.currency} />
         ) : (
           <p className="font-semibold text-ink-900">{t(tooSmall ? "tooSmall" : "soldOut")}</p>
         )}

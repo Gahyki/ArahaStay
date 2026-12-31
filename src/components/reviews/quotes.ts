@@ -1,4 +1,4 @@
-import { type Locale, localize } from "@gahyki/thehotel/client";
+import type { Locale } from "@gahyki/thehotel/client";
 import type { ReviewView } from "@gahyki/thehotel/search";
 
 export interface ReviewText {
@@ -11,8 +11,9 @@ export interface ReviewText {
 
 type Readable = Pick<ReviewView, "locale" | "body" | "bodyTranslations">;
 
+// The page's own language only: the site's fallback languages would put other words under this page's lang.
 function translation(review: Readable, locale: Locale): string | null {
-  const text = review.bodyTranslations ? localize(review.bodyTranslations, locale) : undefined;
+  const text = review.bodyTranslations?.[locale];
   return text?.trim() ? text : null;
 }
 

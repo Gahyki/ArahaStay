@@ -1,5 +1,6 @@
-import { todayInHotelZone } from "@gahyki/thehotel/dates";
+import { todayInZone } from "@gahyki/thehotel/dates";
 import { test as base } from "@playwright/test";
+import { SITE_TIME_ZONE } from "../../src/i18n/hotel";
 import { seededToday } from "./db";
 import { stubTiles } from "./tiles";
 
@@ -19,7 +20,7 @@ export const test = base.extend<{ tiles: undefined; seedDay: undefined }, { seed
   ],
   seedDay: [
     async ({ seeded }, use) => {
-      const today = todayInHotelZone(new Date());
+      const today = todayInZone(new Date(), SITE_TIME_ZONE);
       if (seeded && seeded !== today) {
         throw new Error(
           `The database was seeded for ${seeded}, but today in Tokyo is ${today}: re-seed it and run again`,

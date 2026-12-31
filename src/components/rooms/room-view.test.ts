@@ -205,7 +205,7 @@ describe("availability", () => {
       { slug: "test-stay", roomTypes: [room], offers: [offer(room, { ratePlans: plans })] },
       context,
     );
-    expect(card?.availability.kind === "open" && card.availability.ratePlans.map((plan) => plan.totalYen)).toEqual([
+    expect(card?.availability.kind === "open" && card.availability.ratePlans.map((plan) => plan.total)).toEqual([
       74_580, 82_500,
     ]);
   });
@@ -253,7 +253,7 @@ describe("the selection", () => {
       context,
     );
     expect(selectablePlans(cards)).toEqual([
-      { id: plan.ratePlanId, room: "Royal Family Suite", plan: "Flexible", totalYen: 82_500 },
+      { id: plan.ratePlanId, room: "Royal Family Suite", plan: "Flexible", total: 82_500, currency: "JPY" },
     ]);
   });
 });

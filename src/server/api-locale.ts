@@ -1,12 +1,10 @@
-import { isLocale, type Locale, negotiateLocale } from "@gahyki/thehotel/i18n";
-import { routing } from "@/i18n/routing";
+import { hotelI18n } from "@/i18n/hotel";
 
-/** ?locale=, else Accept-Language, else the site's default, set on the URL TheHotel reads (its fallback is English). */
-export function withApiLocale(request: Request): { request: Request; locale: Locale } {
+/**
+ * The language TheHotel answers an API request in, with the site's catalogs: ?locale= when it is one of the site's,
+ * else Accept-Language, else Japanese. The route's own error answers use it too.
+ */
+export function apiLocale(request: Request): string {
   const url = new URL(request.url);
-  const asked = url.searchParams.get("locale");
-  if (isLocale(asked)) return { request, locale: asked };
-  const locale = negotiateLocale(request.headers.get("accept-language"), routing.defaultLocale);
-  url.searchParams.set("locale", locale);
-  return { request: new Request(url, request), locale };
+  return hotelI18n.match(url.searchParams.get("locale")) ?? hotelI18n.negotiate(request.headers.get("accept-language"));
 }

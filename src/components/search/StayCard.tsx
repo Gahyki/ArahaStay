@@ -1,8 +1,9 @@
-import { type Locale, localize } from "@gahyki/thehotel/client";
+import type { Locale } from "@gahyki/thehotel/client";
 import type { PropertySummary } from "@gahyki/thehotel/search";
 import { ArrowRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { RatingBadge } from "@/components/reviews/RatingBadge";
+import { localize } from "@/i18n/hotel";
 import { Link } from "@/i18n/navigation";
 import { CardPhoto } from "./ResultCard";
 import { placeOf } from "./results";

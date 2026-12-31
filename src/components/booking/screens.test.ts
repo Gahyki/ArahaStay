@@ -15,7 +15,11 @@ import {
 } from "./screens";
 
 const origin = "https://stay.example";
-const booking = { id: "b-1", holdId: "h-1", quote: { totalYen: 45_600 } } as unknown as WireResult["booking"];
+const booking = {
+  id: "b-1",
+  holdId: "h-1",
+  quote: { total: 45_600, currency: "JPY" },
+} as unknown as WireResult["booking"];
 const result = (data: Record<string, unknown>): ApiAnswer => ({
   kind: "result",
   result: { booking, ...data } as unknown as WireResult,
@@ -194,7 +198,7 @@ describe("API errors", () => {
     CANCELLATION_NOT_ALLOWED: { kind: "error", code: "CANCELLATION_NOT_ALLOWED", retry: false },
     PAYMENT_IN_PROGRESS: { kind: "in_progress", bookingId: null },
     PAYMENT_ATTEMPTS_EXHAUSTED: { kind: "failed", reason: "attempts_exhausted" },
-    PRICE_CHANGED: { kind: "price_changed", totalYen: null },
+    PRICE_CHANGED: { kind: "price_changed", total: null },
     CONFLICT: { kind: "error", code: "CONFLICT", retry: true },
     PAYMENT_DECLINED: { kind: "error", code: "PAYMENT_DECLINED", retry: true },
     PAYMENT_TIMEOUT: { kind: "error", code: "PAYMENT_TIMEOUT", retry: true },
@@ -238,11 +242,15 @@ describe("API errors", () => {
       bookingId: "b-2",
     });
     expect(screen(error("BOOKING_STATE_INVALID", { bookingId: "b-3" }))).toEqual({ kind: "settled", bookingId: "b-3" });
-    expect(screen(error("PRICE_CHANGED", { quotedTotalYen: 30_000, totalYen: 33_000 }))).toEqual({
+    expect(screen(error("PRICE_CHANGED", { quotedTotal: 30_000, total: 33_000, currency: "JPY" }))).toEqual({
       kind: "price_changed",
-      totalYen: 33_000,
+      total: { amount: 33_000, currency: "JPY" },
     });
-    expect(screen(error("PRICE_CHANGED", { totalYen: 1.5 }))).toEqual({ kind: "price_changed", totalYen: null });
+    expect(screen(error("PRICE_CHANGED", { total: 1.5, currency: "JPY" }))).toEqual({
+      kind: "price_changed",
+      total: null,
+    });
+    expect(screen(error("PRICE_CHANGED", { total: 33_000 }))).toEqual({ kind: "price_changed", total: null });
   });
 
   it("only failed, expired, price changed and sold out end the page", () => {
@@ -332,6 +340,6 @@ describe("the hold countdown reaching zero", () => {
     expect(ends({ kind: "redirect", bookingId: "b-1", url: `${origin}/x`, follow: true })).toBe("keep");
     expect(ends({ kind: "confirmed", bookingId: "b-1" })).toBe("keep");
     expect(ends({ kind: "failed", reason: "hold_expired" })).toBe("keep");
-    expect(ends({ kind: "price_changed", totalYen: 1 })).toBe("keep");
+    expect(ends({ kind: "price_changed", total: { amount: 1, currency: "JPY" } })).toBe("keep");
   });
 });

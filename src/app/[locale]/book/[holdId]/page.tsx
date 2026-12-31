@@ -16,8 +16,10 @@ import { StaySummary } from "@/components/booking/StaySummary";
 import { StepIndicator } from "@/components/booking/StepIndicator";
 import { Container } from "@/components/ui/Container";
 import { sendsEmail } from "@/email/transport";
+import { hotelI18n } from "@/i18n/hotel";
 import { redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
+import { totalOf } from "@/lib/price";
 import { searchTarget } from "@/lib/site-mode";
 import { firstParam } from "@/lib/stay-query";
 import { pendingAnswer } from "@/server/booking-answers";
@@ -80,7 +82,7 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
                 state.kind === "failed"
                   ? { kind: "failed", reason: state.reason }
                   : state.kind === "price_changed"
-                    ? { kind: "price_changed", totalYen: state.totalYen }
+                    ? { kind: "price_changed", total: state.total }
                     : { kind: "expired" }
               }
               holdId={state.kind === "price_changed" ? state.holdId : null}
@@ -104,7 +106,7 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
           locale={locale}
           holdId={hold.id}
           bookingId={state.bookingId}
-          totalYen={hold.quote.totalYen}
+          total={totalOf(hold.quote)}
           expiresAt={hold.expiresAt.toISOString()}
           serverNow={now.getTime()}
           mockPayment={readMockPayment(query.mockPayment)}
@@ -119,7 +121,12 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
           }
           summary={<StaySummary hold={hold} locale={locale} free={free} />}
           review={
-            <ReviewPanel hold={hold} locale={locale} policyText={renderPolicyText(hold.policy, locale)} free={free} />
+            <ReviewPanel
+              hold={hold}
+              locale={locale}
+              policyText={renderPolicyText(hold.policy, locale, hotelI18n)}
+              free={free}
+            />
           }
           searchAgainHref={searchAgainHref}
           searchTarget={target}

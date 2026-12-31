@@ -1,4 +1,5 @@
-import { errorMessage, localize } from "@gahyki/thehotel/client";
+import { errorMessage, localize, SITE_TIME_ZONE } from "../../src/i18n/hotel";
+import { formatZonedTime } from "../../src/lib/hotel-time";
 import { amenities, contentBySlug } from "../../src/seed/content.ts";
 import { SCARCITY_THRESHOLD } from "../../src/server/settings.ts";
 import { watchForErrors } from "../support/errors";
@@ -42,9 +43,9 @@ for (const locale of LOCALES) {
       .map((amenity) => localize(amenity.name, locale));
     await expect(page.locator("#amenities li")).toHaveText(expected);
 
-    // Check-in and check-out in JST, and every price tax-inclusive.
-    await expect(page.locator("[data-check-in]")).toContainText("15:00 JST");
-    await expect(page.locator("[data-check-out]")).toContainText("11:00 JST");
+    // Check-in and check-out at the building, with its zone, and every price tax-inclusive.
+    await expect(page.locator("[data-check-in]")).toContainText(formatZonedTime("15:00", SITE_TIME_ZONE, locale));
+    await expect(page.locator("[data-check-out]")).toContainText(formatZonedTime("11:00", SITE_TIME_ZONE, locale));
     expect(await page.locator("body").innerText()).not.toContain("\uFFFD");
     await page.waitForLoadState("networkidle");
     expect(errors).toEqual([]);

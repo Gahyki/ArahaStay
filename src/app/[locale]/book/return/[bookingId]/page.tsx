@@ -76,7 +76,7 @@ export default async function WalletReturnPage({
           locale={locale}
           holdId={null}
           bookingId={bookingId}
-          totalYen={null}
+          total={null}
           expiresAt={null}
           serverNow={hotel.clock.now().getTime()}
           mockPayment={null}

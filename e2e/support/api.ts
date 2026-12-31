@@ -77,7 +77,7 @@ async function offersAt(request: APIRequestContext, slug: string, stay: Stay, ad
   return (await data<{ offers: Offer[] }>(await request.get(`/api/hotel/properties/${slug}?${query}`))).offers;
 }
 
-type Held = { holdId: string; totalYen: number };
+type Held = { holdId: string; total: number };
 
 /** A hold on the first of `offers` (each one's refundable plan) that still has a room; null when none has. */
 async function holdFirst(
@@ -95,8 +95,8 @@ async function holdFirst(
     });
     // Another test on the same night took this room type's last unit first: try the next.
     if (response.status() === 409 && (await response.json()).error?.code === "INVENTORY_UNAVAILABLE") continue;
-    const held = await data<{ id: string; quote: { totalYen: number } }>(response);
-    return { holdId: held.id, totalYen: held.quote.totalYen };
+    const held = await data<{ id: string; quote: { total: number } }>(response);
+    return { holdId: held.id, total: held.quote.total };
   }
   return null;
 }

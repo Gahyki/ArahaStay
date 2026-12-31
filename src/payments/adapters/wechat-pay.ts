@@ -1,7 +1,7 @@
 import type { DeclineCode } from "@gahyki/thehotel/payments";
 import { digits, signature } from "../derive";
-import { decisionIn, type MockProvider, planAuthorize, planRetrieve } from "../provider";
-import { failed, succeeded, timedOut } from "../results";
+import { chargeOf, decisionIn, type MockProvider, planAuthorize, planRetrieve } from "../provider";
+import { failed, NO_CURRENCY, succeeded, timedOut } from "../results";
 import { type WalletShapes, walletAnswer } from "./wallet";
 
 // Shaped like WeChat Pay's Native payment: unifiedorder answers a code_url the guest scans, the merchant's
@@ -20,24 +20,24 @@ const shapes: WalletShapes = {
   method: "wechat_pay",
   actionType: "qr",
   session: outTradeNo,
-  opened: (session, amountYen, link) => ({
+  opened: (session, charge, link) => ({
     return_code: "SUCCESS",
     result_code: "SUCCESS",
     trade_type: "NATIVE",
     out_trade_no: session,
     prepay_id: `wx${digits(26, "wechat:prepay", session)}`,
     code_url: link,
-    total_fee: amountYen,
-    fee_type: "JPY",
+    total_fee: charge.amount,
+    fee_type: charge.currency,
   }),
-  paid: (session, amountYen, now) => ({
+  paid: (session, charge, now) => ({
     return_code: "SUCCESS",
     result_code: "SUCCESS",
     trade_state: "SUCCESS",
     out_trade_no: session,
     transaction_id: transactionId(session),
-    total_fee: amountYen,
-    fee_type: "JPY",
+    total_fee: charge.amount,
+    fee_type: charge.currency,
     time_end: now.toISOString(),
   }),
   closed: (session) => ({
@@ -59,20 +59,20 @@ const shapes: WalletShapes = {
 export const wechatPay: MockProvider = {
   method: "wechat_pay",
   owns: (reference) => /^ASWXP\d{20}(R\d{6})?$/.test(reference),
-  returnQuery: (session, amountYen, decision) => ({
+  returnQuery: (session, charge, decision) => ({
     out_trade_no: session,
     ...(decision === "approve"
       ? { transaction_id: transactionId(session), trade_state: "SUCCESS" }
       : { trade_state: "CLOSED" }),
-    sign: signature("wechat_pay", session, String(amountYen), decision),
+    sign: signature("wechat_pay", session, String(charge.amount), charge.currency, decision),
   }),
 
   async authorize(request, ctx) {
     const plan = await planAuthorize(ctx, request.idempotencyKey);
-    // TODO: integrate real WeChat Pay call (Native unifiedorder with out_trade_no and total_fee in JPY; show code_url as QR)
+    // TODO: integrate real WeChat Pay call (Native unifiedorder with out_trade_no and total_fee and fee_type; show code_url as QR)
     if (plan === "timeout" || plan === "charged_then_timeout") return timedOut("authorize", await ctx.timeout());
     await ctx.latency();
-    const input = { key: request.idempotencyKey, amountYen: request.amountYen, decision: null };
+    const input = { key: request.idempotencyKey, charge: chargeOf(request), decision: null };
     return (
       walletAnswer(shapes, plan, input, ctx) ??
       failed("authorize", shapes.fatalError.code, "No booking for this key.", false, {})
@@ -87,7 +87,7 @@ export const wechatPay: MockProvider = {
       method: "wechat_pay",
       status: "captured",
       providerReference: request.providerReference,
-      amountYen: request.amountYen,
+      ...chargeOf(request),
       processedAt: ctx.now(),
       providerResponse: { return_code: "SUCCESS", trade_state: "SUCCESS", out_trade_no: request.providerReference },
     });
@@ -101,7 +101,8 @@ export const wechatPay: MockProvider = {
       method: "wechat_pay",
       status: "cancelled",
       providerReference: request.providerReference,
-      amountYen: 0,
+      amount: 0,
+      currency: NO_CURRENCY,
       processedAt: ctx.now(),
       providerResponse: { return_code: "SUCCESS", result_code: "SUCCESS", out_trade_no: request.providerReference },
     });
@@ -117,7 +118,7 @@ export const wechatPay: MockProvider = {
       method: "wechat_pay",
       status: "refunded",
       providerReference: outRefundNo,
-      amountYen: request.amountYen,
+      ...chargeOf(request),
       processedAt: ctx.now(),
       providerResponse: {
         return_code: "SUCCESS",
@@ -126,7 +127,7 @@ export const wechatPay: MockProvider = {
         transaction_id: transactionId(session),
         out_refund_no: outRefundNo,
         refund_id: `50${digits(30, "wechat:refund-id", request.idempotencyKey)}`,
-        refund_fee: request.amountYen,
+        refund_fee: request.amount,
       },
     });
   },
@@ -138,7 +139,8 @@ export const wechatPay: MockProvider = {
     const plan = await planRetrieve(ctx, request.idempotencyKey, request.providerReference);
     if (plan === "unseen") return null;
     const session = outTradeNo(request.idempotencyKey);
-    const decision = decisionIn(wechatPay, request.providerReturn, session, request.amountYen);
-    return walletAnswer(shapes, plan, { key: request.idempotencyKey, amountYen: request.amountYen, decision }, ctx);
+    const charge = chargeOf(request);
+    const decision = decisionIn(wechatPay, request.providerReturn, session, charge);
+    return walletAnswer(shapes, plan, { key: request.idempotencyKey, charge, decision }, ctx);
   },
 };

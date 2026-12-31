@@ -1,7 +1,9 @@
-import { formatHotelDate, formatHotelTime, type IsoDate, type Locale } from "@gahyki/thehotel/client";
+import { formatDate, type IsoDate } from "@gahyki/thehotel/client";
 import type { BookingMessageLine, MessageKind, OutboundMessageView } from "@gahyki/thehotel/outbox";
-import { createTranslator } from "next-intl";
-import { formatYen } from "@/lib/price";
+import { createTranslator, hasLocale } from "next-intl";
+import { type Locale, routing } from "@/i18n/routing";
+import { formatZonedTime } from "@/lib/hotel-time";
+import { formatPrice } from "@/lib/price";
 import en from "../../messages/en/email.json";
 import ja from "../../messages/ja/email.json";
 import ko from "../../messages/ko/email.json";
@@ -35,10 +37,12 @@ export interface EmailView {
 
 export function emailView(message: OutboundMessageView): EmailView {
   const { payload, kind } = message;
-  const locale = payload.locale;
+  // TheHotel books guests only in the site's locales; anything else would read in the default.
+  const locale = hasLocale(routing.locales, payload.locale) ? payload.locale : routing.defaultLocale;
   const t = createTranslator({ locale, messages: { email: messages[locale] }, namespace: "email" });
-  const yen = (amount: number) => formatYen(amount, locale);
-  const date = (value: IsoDate) => formatHotelDate(value, locale);
+  const money = (amount: number) => formatPrice(amount, payload.currency, locale);
+  const time = (value: string) => formatZonedTime(value, payload.timezone, locale);
+  const date = (value: IsoDate) => formatDate(value, locale);
   const lead = kind === "booking_confirmation" ? "confirmation" : "cancellation";
 
   const line = (item: BookingMessageLine): Row => {
@@ -49,14 +53,17 @@ export function emailView(message: OutboundMessageView): EmailView {
           item.quantity > 1
             ? t("price.roomNightRooms", { rooms: item.quantity, date: night })
             : t("price.roomNight", { date: night }),
-        value: yen(item.amountYen),
+        value: money(item.amount),
       };
     }
-    if (item.kind === "consumption_tax") return { label: t("price.tax"), value: yen(item.amountYen) };
+    if (item.kind === "tax") {
+      const name = item.name ?? t("price.tax");
+      return { label: payload.taxIncluded ? t("price.taxIncluded", { name }) : name, value: money(item.amount) };
+    }
     const name = item.name ?? item.code;
     return {
       label: item.quantity > 1 ? t("price.feeQuantity", { name, quantity: item.quantity }) : name,
-      value: yen(item.amountYen),
+      value: money(item.amount),
     };
   };
 
@@ -80,26 +87,26 @@ export function emailView(message: OutboundMessageView): EmailView {
       { label: t("guests"), value: guests.join(locale === "en" || locale === "ko" ? ", " : "、") },
       {
         label: t("checkIn"),
-        value: t("checkInAt", { date: date(payload.checkIn), time: formatHotelTime(payload.checkInTime, locale) }),
+        value: t("checkInAt", { date: date(payload.checkIn), time: time(payload.checkInTime) }),
       },
       {
         label: t("checkOut"),
-        value: t("checkOutAt", { date: date(payload.checkOut), time: formatHotelTime(payload.checkOutTime, locale) }),
+        value: t("checkOutAt", { date: date(payload.checkOut), time: time(payload.checkOutTime) }),
       },
       { label: t("length"), value: t("nights", { count: payload.nights }) },
     ],
     price: {
       heading: t("price.heading"),
       lines: payload.lines.map(line),
-      total: { label: t("price.total"), value: yen(payload.totalYen) },
+      total: { label: t("price.total"), value: money(payload.total) },
     },
     money:
       kind === "booking_cancellation"
         ? {
             heading: t("cancellation.money"),
             rows: [
-              { label: t("cancellation.fee"), value: yen(payload.cancellationFeeYen ?? 0) },
-              { label: t("cancellation.refund"), value: yen(payload.refundYen ?? 0) },
+              { label: t("cancellation.fee"), value: money(payload.cancellationFee ?? 0) },
+              { label: t("cancellation.refund"), value: money(payload.refundAmount ?? 0) },
             ],
             note: t("cancellation.refundNote"),
           }

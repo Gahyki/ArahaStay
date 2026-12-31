@@ -4,7 +4,7 @@ import type { LocalizedText } from "@gahyki/thehotel";
 export const t = (en: string, ja: string, zhCN: string, zhTW: string, ko: string): LocalizedText => ({
   en,
   ja,
-  zhCN,
-  zhTW,
+  "zh-CN": zhCN,
+  "zh-TW": zhTW,
   ko,
 });

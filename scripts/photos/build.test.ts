@@ -79,7 +79,7 @@ describe("photos:import", () => {
     expect(new Set(files).size).toBe(files.length);
     expect(() =>
       parseSitePhotos({
-        version: 1,
+        version: 2,
         photos: Object.fromEntries(
           Object.entries(ownPlan.photos).map(([id, { alt }]) => [
             id,

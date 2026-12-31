@@ -91,7 +91,7 @@ export async function cancelBookingAction(form: FormData) {
     form,
     async (admin, bookingId) => {
       const now = await previewCancellation(hotel, bookingId);
-      if (String(now.feeYen) !== text(form, "feeYen") || String(now.refundYen) !== text(form, "refundYen")) {
+      if (String(now.fee) !== text(form, "fee") || String(now.refund) !== text(form, "refund")) {
         redirect(`/${target(form).locale}/admin/bookings/${bookingId}/cancel?changed=1`);
       }
       const { booking } = await cancelBooking(

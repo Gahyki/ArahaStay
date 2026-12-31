@@ -10,6 +10,7 @@ import {
   insertPropertyContent,
   insertPropertyFixture,
 } from "@gahyki/thehotel/testing";
+import { hotelI18n } from "../i18n/hotel.ts";
 import type { SeedData } from "./build.ts";
 
 /** Writes the seed into an empty database; refuses one that already has properties. */
@@ -37,11 +38,12 @@ export async function writeSeed(db: HotelDb, seed: SeedData): Promise<{ nights: 
       rules: refundable ? fixture.policy.rules : [],
       checkIn: stay.checkIn,
       checkInTime: fixture.property.checkInTime,
+      timezone: fixture.property.timezone,
     });
     await insertBookingFixture(db, {
       ...booking,
       quote,
-      policy: { snapshot, text: renderPolicyText(snapshot, booking.guest.locale) },
+      policy: { snapshot, text: renderPolicyText(snapshot, booking.guest.locale, hotelI18n) },
     });
   }
 

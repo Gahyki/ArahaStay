@@ -2,28 +2,7 @@ import { describe, expect, it } from "vitest";
 import { roomType, text, tier } from "@/components/rooms/test-data";
 import { photos } from "@/lib/photos";
 import { galleryPhotos } from "./photo";
-import { japaneseAddress, tierLadder } from "./property-view";
-
-describe("address", () => {
-  const address = {
-    postalCode: "904-0116",
-    prefecture: "沖縄県",
-    municipality: "中頭郡北谷町",
-    streetAddress: "北前0-3-12",
-    building: null,
-    romanized: "0-3-12 Kitamae, Chatan, Nakagami District, Okinawa 904-0116",
-  };
-
-  it("is written in Japanese order: postal code, then prefecture, municipality, street", () => {
-    expect(japaneseAddress(address)).toEqual({ postalCode: "〒904-0116", place: "沖縄県中頭郡北谷町北前0-3-12" });
-  });
-
-  it("ends with the building when there is one", () => {
-    expect(japaneseAddress({ ...address, building: "アラハハイツ201" }).place).toBe(
-      "沖縄県中頭郡北谷町北前0-3-12 アラハハイツ201",
-    );
-  });
-});
+import { tierLadder } from "./property-view";
 
 describe("tier ladder", () => {
   it("keeps TheHotel's order, the top tier first, and labels only it as the top tier", () => {

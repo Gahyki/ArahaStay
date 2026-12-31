@@ -48,12 +48,15 @@ describe("sendBookingRequest", () => {
 
   it("reads TheHotel's error envelope", async () => {
     const { fetcher } = fake(() =>
-      Response.json({ error: { code: "PRICE_CHANGED", message: "…", details: { totalYen: 1 } } }, { status: 409 }),
+      Response.json(
+        { error: { code: "PRICE_CHANGED", message: "…", details: { quotedTotal: 2, total: 1, currency: "JPY" } } },
+        { status: 409 },
+      ),
     );
     expect(await sendBookingRequest(request, "en", fetcher)).toEqual({
       kind: "error",
       code: "PRICE_CHANGED",
-      details: { totalYen: 1 },
+      details: { quotedTotal: 2, total: 1, currency: "JPY" },
     });
   });
 

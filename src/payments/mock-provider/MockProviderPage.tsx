@@ -20,7 +20,7 @@ function DecisionForm({
   decision,
   className = "",
 }: Props & { decision: Decision; className?: string }) {
-  const query = providers[session.method].returnQuery(session.session, session.amountYen, decision);
+  const query = providers[session.method].returnQuery(session.session, session, decision);
   return (
     <form method="get" action={returnPath(locale, session.bookingId)} className={className}>
       {Object.entries(query).map(([name, value]) => (

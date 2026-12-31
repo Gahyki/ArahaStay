@@ -1,4 +1,4 @@
-import { formatHotelDate } from "@gahyki/thehotel/client";
+import { formatDate } from "@gahyki/thehotel/client";
 import type { APIRequestContext } from "@playwright/test";
 import { holdRoom } from "../support/api";
 import { watchForErrors } from "../support/errors";
@@ -93,7 +93,7 @@ test("lowering every room type is refused before any is written when one night h
   await page.getByLabel("Apply to every room type at this property").check();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.locator("main").getByRole("alert")).toHaveText(
-    `Nothing was saved. ${last?.name.en} has more rooms held or booked on ${formatHotelDate(stay.checkIn, "en")} than that number.`,
+    `Nothing was saved. ${last?.name.en} has more rooms held or booked on ${formatDate(stay.checkIn, "en")} than that number.`,
   );
   expect(await totals()).toEqual(before);
 });

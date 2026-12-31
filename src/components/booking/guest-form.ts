@@ -86,7 +86,7 @@ export function nameOrder(locale: Locale): readonly [NamePart, NamePart] {
 
 /** A name part needs a Latin-script form, as on a passport, when it has letters of another script. */
 export function needsLatin(name: string): boolean {
-  return name.trim() !== "" && detectNameScript(name) !== "latin";
+  return name.trim() !== "" && detectNameScript(name) !== "Latn";
 }
 
 export function latinNeeded(fields: Pick<GuestFields, NamePart>): Record<NamePart, boolean> & { any: boolean } {
@@ -136,7 +136,7 @@ export function checkGuestFields(fields: GuestFields): FieldErrors {
     const folded = (value || name).normalize("NFKC");
     if (latin[part] && value === "") errors[latinField] = "NAME_ROMANIZATION_REQUIRED";
     else if (MARKUP.test(folded)) errors[value === "" ? part : latinField] = "NAME_INVALID";
-    else if (value !== "" && detectNameScript(folded) !== "latin") errors[latinField] = "NAME_ROMANIZATION_REQUIRED";
+    else if (value !== "" && detectNameScript(folded) !== "Latn") errors[latinField] = "NAME_ROMANIZATION_REQUIRED";
   }
   // Full-width forms folded first, as TheHotel does (a Japanese IME may be on).
   if (!EMAIL_SHAPE.test(normalizeEmail(fields.email))) errors.email = "EMAIL_INVALID";

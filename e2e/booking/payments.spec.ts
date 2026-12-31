@@ -48,7 +48,7 @@ for (const locale of LOCALES) {
       expect(booking?.status).toBe("confirmed");
       expect(booking?.payment.declines).toBe(1);
       expect(booking?.payment.method).toBe("kakao_pay");
-      expect(booking?.payment.paidYen).toBe(booking?.quote.totalYen);
+      expect(booking?.payment.paidAmount).toBe(booking?.quote.total);
       expect(errors).toEqual([]);
     });
 
@@ -82,9 +82,9 @@ for (const locale of LOCALES) {
       await expect
         .poll(async () => {
           const [now] = await bookingsOfHold(holdId);
-          return now && [succeeded(now, "capture"), now.payment.paidYen];
+          return now && [succeeded(now, "capture"), now.payment.paidAmount];
         })
-        .toEqual([1, booking?.quote.totalYen]);
+        .toEqual([1, booking?.quote.total]);
       expect(errors).toEqual([]);
     });
 
@@ -123,7 +123,7 @@ for (const locale of LOCALES) {
       expect(bookings).toHaveLength(1);
       expect(bookings[0]?.status).toBe("confirmed");
       expect(bookings[0] && succeeded(bookings[0], "authorize")).toBe(1);
-      expect(bookings[0]?.payment.paidYen).toBe(bookings[0]?.quote.totalYen);
+      expect(bookings[0]?.payment.paidAmount).toBe(bookings[0]?.quote.total);
       expect(errors).toEqual([]);
     });
 

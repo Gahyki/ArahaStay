@@ -1,6 +1,7 @@
 import type { HotelSettings, Occupancy, Stay } from "@gahyki/thehotel";
 import { type FieldIssue, isHotelError } from "@gahyki/thehotel/client";
 import { assertBookableStay, parseStay } from "@gahyki/thehotel/dates";
+import { SITE_TIME_ZONE } from "@/i18n/hotel";
 import { isId } from "./ids";
 
 // The stay in a URL, shared by search, the property page and booking:
@@ -20,7 +21,7 @@ export interface StayQuery {
 export const DEFAULT_STAY_QUERY: StayQuery = { stay: null, guests: 2, rooms: 1, tier: null };
 
 export interface StayQueryContext {
-  /** The server's clock, never the browser's: "today" is in Asia/Tokyo. */
+  /** The server's clock, never the browser's: "today" is the buildings' (SITE_TIME_ZONE). */
   now: Date;
   settings: Pick<HotelSettings, "maxStayNights" | "bookingHorizonDays" | "maxRoomsPerHold">;
 }
@@ -54,7 +55,7 @@ export function readStayQuery(source: ParamSource, context: StayQueryContext): R
   if (checkIn !== null || checkOut !== null) {
     try {
       const stay = parseStay({ checkIn, checkOut });
-      assertBookableStay(stay, context);
+      assertBookableStay(stay, { now: context.now, timeZone: SITE_TIME_ZONE, settings: context.settings });
       query.stay = stay;
     } catch (error) {
       if (!isHotelError(error)) throw error;

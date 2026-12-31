@@ -1,9 +1,9 @@
-import type { PaymentMethod } from "@gahyki/thehotel/payments";
+import type { MockMethod } from "../methods";
 import type { MockLocale } from "./links";
 
 export interface MockStrings {
-  title: Record<PaymentMethod, string>;
-  prompt: Record<PaymentMethod, string>;
+  title: Record<MockMethod, string>;
+  prompt: Record<MockMethod, string>;
   testMode: string;
   merchant: string;
   amount: string;

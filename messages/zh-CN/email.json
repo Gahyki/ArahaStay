@@ -35,6 +35,7 @@
     "roomNightRooms": "房费 × {rooms}间（{date}）",
     "feeQuantity": "{name} × {quantity}",
     "tax": "消费税",
+    "taxIncluded": "含{name}",
     "total": "总计（含税）"
   },
   "policy": {

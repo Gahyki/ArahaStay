@@ -42,7 +42,10 @@ export async function loadStayPage(deps: HotelDeps, slug: string, search: string
   }
 }
 
-/** Why a room type is not on sale: no room free, or fewer free than asked for (a one-unit suite as two rooms). */
+/**
+ * Why a room type is not on sale: no room free, or fewer free than asked for (a one-unit suite as two rooms). Its
+ * rooms are the most it has on any night of the stay: a night staff lowered (a unit out of service) is fewer free.
+ */
 async function unitsOf(deps: HotelDeps, detail: PropertyDetail, stay: Stay): Promise<ReadonlyMap<string, RoomUnits>> {
   const offered = new Set((detail.offers ?? []).map((offer) => offer.roomTypeId));
   const roomTypeIds = detail.roomTypes.map((room) => room.id).filter((id) => !offered.has(id));
@@ -51,7 +54,7 @@ async function unitsOf(deps: HotelDeps, detail: PropertyDetail, stay: Stay): Pro
   return new Map(
     availability.map((entry) => [
       entry.roomTypeId,
-      { available: entry.availableRooms, total: Math.min(...entry.nights.map((night) => night.total)) },
+      { available: entry.availableRooms, total: Math.max(...entry.nights.map((night) => night.total)) },
     ]),
   );
 }

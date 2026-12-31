@@ -30,10 +30,10 @@ export function redactAnswer(json: unknown, holdIds: readonly string[]): unknown
 }
 
 /**
- * Where a pending booking's payment stands, as POST /bookings/:id/payment would answer it (TheHotel's answer for
- * the booking's state), read from its attempts without calling the provider. `paymentDeadline` is the booking's
- * (findPaymentDeadline): payBefore is the hold's expiry, or paymentAttemptStaleSeconds before the deadline when that
- * is sooner (an open action keeps the hold's expiry).
+ * Where a pending booking's payment stands, as POST /bookings/:id/payment would answer it (a copy of TheHotel's
+ * answerFor, which it does not export), read from its attempts without calling the provider. `paymentDeadline` is the
+ * booking's (findPaymentDeadline): payBefore is the hold's expiry, or paymentAttemptStaleSeconds before the deadline
+ * when that is sooner (an open action keeps the hold's expiry).
  */
 export function pendingAnswer(
   view: BookingView,

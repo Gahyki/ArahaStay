@@ -1,5 +1,7 @@
-import { type Clock, createHotelDeps, type IsoDate } from "@gahyki/thehotel";
-import { addDays, localToInstant } from "@gahyki/thehotel/dates";
+import { type Clock, createHotelDeps, type IsoDate, type Stay } from "@gahyki/thehotel";
+import { setInventory } from "@gahyki/thehotel/admin";
+import { addDays, localToInstant, nightsBetween } from "@gahyki/thehotel/dates";
+import { createTestAdmin } from "@gahyki/thehotel/testing";
 import { describeDb } from "@gahyki/thehotel/testing/vitest";
 import { beforeAll, expect, it } from "vitest";
 import { noRoomReason, roomCards } from "@/components/rooms/room-view";
@@ -43,7 +45,7 @@ describeDb("the property page's data", (database) => {
     expect(data?.detail.offers?.length).toBeGreaterThan(0);
   });
 
-  it("counts the rooms of each room type it did not offer: free on every night and on its fewest night", async () => {
+  it("counts the rooms of each room type it did not offer: free on all nights, and the most on any night", async () => {
     const byCode = async (search: string) => {
       const data = await load(morning, SLUGS.arahaStay, search);
       const codes = new Map(data?.detail.roomTypes.map((room) => [room.id, room.code]));
@@ -58,6 +60,34 @@ describeDb("the property page's data", (database) => {
     expect((await byCode(`${oneLeft}&guests=6&rooms=2`))["large-family-suite"]).toEqual({ available: 1, total: 2 });
     expect(await byCode(`${openStay}&guests=2`)).toEqual({});
     expect(await byCode("guests=2")).toEqual({});
+  });
+
+  it("reads a night staff lowered as one room fewer free, not as a room type too small for the party", async () => {
+    // Three nights; staff took one Large Family Suite out of service on the first and the last.
+    const stay = { checkIn: seed.plan.open[1]?.checkIn, checkOut: seed.plan.open[3]?.checkOut } as Stay;
+    expect(nightsBetween(stay.checkIn, stay.checkOut)).toBe(3);
+    const dates = `checkIn=${stay.checkIn}&checkOut=${stay.checkOut}`;
+    const large = (await load(morning, SLUGS.arahaStay, dates))?.detail.roomTypes.find(
+      (room) => room.code === "large-family-suite",
+    );
+    if (!large) throw new Error("no Large Family Suite");
+    const deps = createHotelDeps({ db: database().db, clock: morning, settings: SITE_SETTINGS });
+    const admin = await createTestAdmin();
+    for (const from of [stay.checkIn, addDays(stay.checkOut, -1)])
+      await setInventory(deps, admin, { roomTypeId: large.id, from, to: addDays(from, 1), total: 1 });
+
+    const data = await load(morning, SLUGS.arahaStay, `${dates}&guests=16&rooms=2`);
+    if (!data) throw new Error("the building should load");
+    expect(data.units.get(large.id)).toEqual({ available: 1, total: 2 });
+    const context = { locale: "en" as const, t: staysT("en"), now: data.now, occupancy: occupancyOf(data.query) };
+    const cards = roomCards(data.detail, { ...context, units: data.units });
+    expect(cards.find((card) => card.id === large.id)?.availability).toMatchObject({
+      kind: "fewer",
+      text: staysT("en")("rooms.onlyFree", { count: 1 }),
+      fitsWhenFree: true,
+    });
+    // Both its rooms sleep the 16 on other dates: try other dates, not "not enough beds".
+    expect(noRoomReason(cards)).toBe("sold_out");
   });
 
   it("tells a party the night is booked, not that no room sleeps it, when one of the rooms that would is taken", async () => {

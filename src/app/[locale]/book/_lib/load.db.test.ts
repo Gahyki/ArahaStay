@@ -194,23 +194,25 @@ describeDb("the booking pages' reads", (database) => {
   );
 
   it.each([
-    ["declined", 10],
-    ["action_required", 11],
+    ["declined", "declined", 10],
+    ["action_required", "action_required", 11],
+    ["timeout", "pending", 12],
+    ["retryable_error", "pending", 13],
   ] as const)(
     "reads payBefore after a late retry that keeps the hold past the deadline's margin (%s)",
-    async (outcome, night) => {
+    async (fake, outcome, night) => {
       const clock = createTestClock(localToInstant(TODAY, "09:00", SITE_TIME_ZONE));
       const late = createHotelDeps({ db: database().db, clock, settings: SITE_SETTINGS });
       const { stay, ratePlanId } = await flexiblePlan(seed.plan.open[night]);
       const hold = await createHold(late, { ratePlanId, stay, occupancy: couple, clientKey: null });
       const payments = createFakePaymentPort({ clock });
-      payments.queue("authorize", "declined", outcome);
+      payments.queue("authorize", "declined", fake);
       const card = (token: string) => ({ method: "card" as const, token });
       const placed = await placeBooking(
         { ...late, payments },
         {
           holdId: hold.id,
-          guest: guestOf(`late-${outcome}@example.com`),
+          guest: guestOf(`late-${fake}@example.com`),
           payment: card("tok_mock_1"),
           acceptTerms: true,
         },
@@ -226,8 +228,10 @@ describeDb("the booking pages' reads", (database) => {
       if (!deadline) throw new Error("booking has no payment deadline");
       const lastSend = deadline.getTime() - late.settings.paymentAttemptStaleSeconds * 1000;
       expect(result.holdExpiresAt.getTime()).toBeGreaterThan(lastSend);
-      // A decline's retry must reach the provider by then; an open action lasts as long as the hold.
-      expect(result.payBefore.getTime()).toBe(outcome === "declined" ? lastSend : result.holdExpiresAt.getTime());
+      // A retry (or a resend) must reach the provider by then; an open action lasts as long as the hold.
+      expect(result.payBefore.getTime()).toBe(
+        outcome === "action_required" ? result.holdExpiresAt.getTime() : lastSend,
+      );
       const view = await findBooking(late, result.booking.id);
       if (!view) throw new Error("booking not found");
       const { guest: _guest, reference: _reference, ...booking } = toPublicBookingView(result.booking);

@@ -9,3 +9,7 @@ export const vercelBaseURL = process.env.E2E_VERCEL_BASE_URL ?? `http://127.0.0.
 export const multiPort = process.env.E2E_MULTI_PORT ?? "3103";
 export const multiBaseURL = process.env.E2E_MULTI_BASE_URL ?? `http://127.0.0.1:${multiPort}`;
 export const multiDatabaseURL = process.env.E2E_MULTI_DATABASE_URL || null;
+// Its database out of reach (nothing listens on port 1), for the site's error page.
+export const noDbPort = process.env.E2E_NO_DB_PORT ?? "3104";
+export const noDbBaseURL = process.env.E2E_NO_DB_BASE_URL ?? `http://127.0.0.1:${noDbPort}`;
+export const unreachableDatabaseURL = "postgres://arahastay@127.0.0.1:1/arahastay";

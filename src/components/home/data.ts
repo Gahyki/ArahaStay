@@ -1,6 +1,6 @@
-import { isHotelError } from "@gahyki/thehotel";
 import { getPropertyDetail, listReviews } from "@gahyki/thehotel/search";
 import { cache } from "react";
+import { errorCodeOf } from "@/server/error-log";
 import { hotel } from "@/server/hotel";
 import { listing } from "@/server/site-mode";
 
@@ -41,9 +41,7 @@ async function orNull<T>(name: string, load: () => Promise<T>): Promise<T | null
   try {
     return await load();
   } catch (error) {
-    // The code or error name only, as in src/server/jobs.ts.
-    const code = isHotelError(error) ? error.code : error instanceof Error ? error.name : "unknown";
-    console.error(`home ${name} failed: ${code}`);
+    console.error(`home ${name} failed: ${errorCodeOf(error)}`);
     return null;
   }
 }

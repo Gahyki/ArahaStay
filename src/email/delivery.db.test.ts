@@ -1,11 +1,11 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createHotelDeps, type HotelDeps, type Stay } from "@gahyki/thehotel";
+import { createHotelDb, createHotelDeps, type HotelDeps, type Stay } from "@gahyki/thehotel";
 import { cancelBooking, placeBooking } from "@gahyki/thehotel/booking";
 import { addDays, todayInZone } from "@gahyki/thehotel/dates";
 import { createHold } from "@gahyki/thehotel/inventory";
-import { deliverPendingMessages } from "@gahyki/thehotel/outbox";
+import { deliverPendingMessages, type OutboundMessageView } from "@gahyki/thehotel/outbox";
 import { getPropertyDetail } from "@gahyki/thehotel/search";
 import { createTestAdmin, createTestClock } from "@gahyki/thehotel/testing";
 import { describeDb } from "@gahyki/thehotel/testing/vitest";
@@ -17,6 +17,7 @@ import { buildSeed } from "@/seed/build";
 import { SLUGS } from "@/seed/plan";
 import { writeSeed } from "@/seed/write";
 import { SITE_SETTINGS } from "@/server/settings";
+import { emailExtras } from "./extras";
 import { bookingEmailRenderer } from "./render";
 import { fileTransport } from "./transport";
 
@@ -36,25 +37,32 @@ const ADDRESS =
   "〒904-0117 沖縄県中頭郡北谷町北前1丁目12-1\n1-12-1 Kitamae, Chatan, Nakagami District, Okinawa 904-0117";
 
 describeDb("booking emails from TheHotel's outbox", (database) => {
+  const clock = createTestClock("2027-03-01T01:00:00.000Z");
+  const today = todayInZone(clock.now(), SITE_TIME_ZONE);
+  const seed = buildSeed(today);
+  const occupancy = { adults: 2, children: 1, rooms: 1 };
+  const payments = createMockPayments({ request: null, env: {}, sleep: async () => {} });
   let deps: HotelDeps;
+  let delivery: Parameters<typeof deliverPendingMessages>[0];
+  const book = async (stay: Stay, guest: Parameters<typeof placeBooking>[1]["guest"]) => {
+    const detail = await getPropertyDetail(deps, { slug: SLUGS.arahaStay }, { stay, occupancy });
+    const ratePlanId = detail.offers?.[0]?.ratePlans.find((plan) => plan.refundable)?.ratePlanId ?? "";
+    const hold = await createHold(deps, { ratePlanId, stay, occupancy, clientKey: null });
+    const placed = await placeBooking(
+      { ...deps, payments },
+      { holdId: hold.id, guest, payment: { method: "card", token: "tok_mock" }, acceptTerms: true },
+    );
+    expect(placed.outcome).toBe("confirmed");
+    return placed.booking;
+  };
+
   beforeAll(async () => {
-    const clock = createTestClock("2027-03-01T01:00:00.000Z");
-    const today = todayInZone(clock.now(), SITE_TIME_ZONE);
-    const seed = buildSeed(today);
     await writeSeed(database().db, seed);
     deps = createHotelDeps({ db: database().db, clock, settings: SITE_SETTINGS });
-    const occupancy = { adults: 2, children: 1, rooms: 1 };
-    const payments = createMockPayments({ request: null, env: {}, sleep: async () => {} });
-    const book = async (stay: Stay, guest: Parameters<typeof placeBooking>[1]["guest"]) => {
-      const detail = await getPropertyDetail(deps, { slug: SLUGS.arahaStay }, { stay, occupancy });
-      const ratePlanId = detail.offers?.[0]?.ratePlans.find((plan) => plan.refundable)?.ratePlanId ?? "";
-      const hold = await createHold(deps, { ratePlanId, stay, occupancy, clientKey: null });
-      const placed = await placeBooking(
-        { ...deps, payments },
-        { holdId: hold.id, guest, payment: { method: "card", token: "tok_mock" }, acceptTerms: true },
-      );
-      expect(placed.outcome).toBe("confirmed");
-      return placed.booking;
+    delivery = {
+      ...deps,
+      render: bookingEmailRenderer(deps),
+      transport: fileTransport(mailDir, "Araha Stay <bookings@example.com>"),
     };
     const booking = await book(seed.plan.open[0] as Stay, {
       givenName: "지우",
@@ -65,11 +73,6 @@ describeDb("booking emails from TheHotel's outbox", (database) => {
       phone: "+821023456789",
       locale: "ko",
     });
-    const delivery = {
-      ...deps,
-      render: bookingEmailRenderer(deps),
-      transport: fileTransport(mailDir, "Araha Stay <bookings@example.com>"),
-    };
     expect(await deliverPendingMessages(delivery)).toMatchObject({ sent: 1, failed: 0 });
     await cancelBooking({ ...deps, payments }, { bookingId: booking.id, admin: await createTestAdmin() });
     expect(await deliverPendingMessages(delivery)).toMatchObject({ sent: 1, failed: 0 });
@@ -116,5 +119,46 @@ describeDb("booking emails from TheHotel's outbox", (database) => {
     expect(email?.text).toMatch(
       /\nCancellation policy\nFree cancellation had already ended when you booked: it ended on \w{3}, \w{3} \d+, 2027, 00:00 JST\.\n/,
     );
+  });
+
+  it("retries when the database fails at send time; sends without extras once the building is unlisted", async () => {
+    const booking = await book(seed.plan.open[1] as Stay, {
+      givenName: "Mia",
+      familyName: "Wong",
+      email: "mia.wong@example.com",
+      phone: "+85291234567",
+      locale: "zh-TW",
+    });
+    const sentToMia = () => mailbox().filter((email) => email.to === "mia.wong@example.com");
+    // Nothing listens on port 1: the renderer's reads fail as with a database out of reach.
+    const unreachable = createHotelDb({ url: "postgres://arahastay@127.0.0.1:1/arahastay" });
+    const claimed: OutboundMessageView[] = [];
+    try {
+      const failing = bookingEmailRenderer({ ...deps, db: unreachable });
+      const render = (message: OutboundMessageView) => {
+        claimed.push(message);
+        return failing(message);
+      };
+      expect(await deliverPendingMessages({ ...delivery, render })).toMatchObject({ sent: 0, retried: 1 });
+    } finally {
+      await unreachable.close();
+    }
+    expect(sentToMia()).toEqual([]);
+    const [message] = claimed;
+    if (!message) throw new Error("no message claimed");
+    expect(await emailExtras(deps, { ...message, bookingId: "00000000-0000-4000-8000-000000000000" })).toBeNull();
+
+    // The building is no longer listed when the retry comes: TheHotel's own one-line address, nothing else read.
+    const property = database().db.orm.public.Property.where({ id: booking.propertyId });
+    await property.updateAndCount({ active: false });
+    try {
+      clock.advance({ minutes: 5 });
+      expect(await deliverPendingMessages(delivery)).toMatchObject({ sent: 1, failed: 0 });
+    } finally {
+      await property.updateAndCount({ active: true });
+    }
+    const [email] = sentToMia();
+    expect(email?.text).toContain("\n地址：〒904-0117 沖縄県中頭郡北谷町北前1丁目12-1\n");
+    expect(email?.text).not.toContain("Kitamae");
   });
 });

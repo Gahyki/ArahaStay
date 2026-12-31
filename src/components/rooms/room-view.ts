@@ -16,7 +16,7 @@ export type RoomAvailability =
   /** Fewer rooms of the kind free than asked for; `action` offers that many when they sleep the party. */
   | { kind: "fewer"; text: string; action: { label: string; href: string } | null; fitsWhenFree: boolean };
 
-/** A room type's rooms for the stay (TheHotel's getAvailability): free on every night, and on its fewest night. */
+/** A room type's rooms for the stay (TheHotel's getAvailability): free on every night, and the most on any night. */
 export interface RoomUnits {
   available: number;
   total: number;

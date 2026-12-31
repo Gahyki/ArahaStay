@@ -14,7 +14,7 @@ import { paymentsFor } from "@/payments";
 import { apiLocale } from "@/server/api-locale";
 import { bookingRouteOf } from "@/server/api-paths";
 import { redactAnswer } from "@/server/booking-answers";
-import { logApiError } from "@/server/error-log";
+import { errorCodeOf, logApiError } from "@/server/error-log";
 import { allowsGuest } from "@/server/guest-access";
 import { HOLD_COOKIE, holdCookieOptions, readHoldIds, withHoldId } from "@/server/hold-cookie";
 import { releaseReplacedHolds } from "@/server/hold-replace";
@@ -104,7 +104,7 @@ async function handle(request: Request): Promise<Response> {
       const own = await ownSameHold(body, holdIds);
       if (own) return own;
     } catch (error) {
-      console.error(`booking API POST holds check failed: ${error instanceof Error ? error.name : "unknown"}`);
+      console.error(`booking API POST holds check failed: ${errorCodeOf(error)}`);
       return errorResponse(error, locale, hotelI18n);
     }
   }
@@ -116,7 +116,7 @@ async function handle(request: Request): Promise<Response> {
       const clientKey = clientKeyFor(request.headers, hotel.settings);
       if (await releaseReplacedHolds(hotel, holdIds, body, clientKey)) response = await current.handle(again);
     } catch (error) {
-      console.error(`booking API POST holds check failed: ${error instanceof Error ? error.name : "unknown"}`);
+      console.error(`booking API POST holds check failed: ${errorCodeOf(error)}`);
     }
   }
   // A wallet's return may come from another browser (guestAccess lets only it in there): see redactAnswer.

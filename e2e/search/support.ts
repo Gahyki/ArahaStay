@@ -32,6 +32,11 @@ export function apiReviews(request: APIRequestContext, slug: string): Promise<Re
   return data(request, `/api/hotel/properties/${slug}/reviews?order=top&limit=6`);
 }
 
+/** Every review of a building, newest first (TheHotel's most per call, as the home page's "Read all reviews"). */
+export function apiAllReviews(request: APIRequestContext, slug: string): Promise<ReviewView[]> {
+  return data(request, `/api/hotel/properties/${slug}/reviews?order=newest&limit=100`);
+}
+
 /** Pages the open calendar until the month of `date` is shown. */
 export async function showMonth(calendar: Locator, locale: Locale, month: string): Promise<void> {
   const next = calendar.getByRole("button", { name: text(locale, "search", "picker.next"), exact: true });

@@ -25,12 +25,6 @@
     "intro": "由高到低排列，點選即可查看該房型。",
     "top": "最高等級"
   },
-  "location": {
-    "title": "位置與周邊"
-  },
-  "reviews": {
-    "title": "住客評價"
-  },
   "rooms": {
     "title": "選擇房型",
     "datesPrompt": "選擇日期即可查看房價並訂房。",

@@ -29,6 +29,25 @@ export function topReviews() {
   });
 }
 
+// TheHotel's most per call: "Read all reviews" lists them all until a building has more.
+const ALL_REVIEWS = 100;
+
+/** Every listed property's reviews, newest first, each with its property's name. */
+export function allReviews() {
+  return orNull("listReviews", async () => {
+    const { properties } = await listing();
+    const lists = await Promise.all(
+      properties.map(async (property) =>
+        (await listReviews(hotel, property.id, { order: "newest", limit: ALL_REVIEWS })).map((review) => ({
+          ...review,
+          propertyName: property.name,
+        })),
+      ),
+    );
+    return lists.flat().sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
+  });
+}
+
 /** Every listed property's detail without a stay (location, nearby places, rooms), once per request. */
 export const propertyDetails = cache(() =>
   orNull("getPropertyDetail", async () => {

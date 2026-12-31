@@ -51,7 +51,10 @@ test.describe(own ? "with the property's own photos" : "with the placeholders on
     }
   });
 
-  test("the real building's gallery, room cards and neighborhood", async ({ page, request }) => {
+  test("the real building's gallery and room cards; its neighborhood only on the home page", async ({
+    page,
+    request,
+  }) => {
     await page.goto(`/en/stays/${BUILDING}`);
     const { detail, images } = await galleryOf(page, request, BUILDING);
     const rooms = ownSlots?.rooms ?? {};
@@ -65,9 +68,15 @@ test.describe(own ? "with the property's own photos" : "with the placeholders on
     for (const room of detail.roomTypes) {
       expect(await shown(page.locator(`[data-room="${room.id}"] img`)), room.code).toBe(roomPhoto(room));
     }
+    await expect(page.locator("[data-place-photos]")).toHaveCount(0);
+
+    // One at a time, without the hero's photo, which the page already shows.
+    await page.goto("/en");
+    await expect(page.locator("[data-places]")).toBeAttached();
+    const neighborhood = (ownSlots?.places ?? []).filter((place) => place.photo.src !== own?.hero?.photo.src);
     const places = page.locator("[data-place-photos] figure");
-    await expect(places).toHaveCount(ownSlots?.places.length ?? 0);
-    for (const [index, place] of (ownSlots?.places ?? []).entries()) {
+    await expect(places).toHaveCount(neighborhood.length);
+    for (const [index, place] of neighborhood.entries()) {
       await expect(places.nth(index).locator("figcaption")).toHaveText(place.caption.en ?? "");
       await expect(places.nth(index).locator("img")).toHaveAttribute("alt", place.photo.alt.en ?? "");
     }

@@ -45,7 +45,7 @@ export function ReviewQuote({ review, context, short = false }: Props) {
       >
         <p>{short ? excerpt(shown.text) : shown.text}</p>
       </blockquote>
-      <figcaption className={`text-xs tracking-wide text-ink-600 ${short ? "" : "mt-auto"}`}>
+      <figcaption className="text-xs tracking-wide text-ink-600">
         <span className="text-ink-900">{review.authorDisplayName}</span>
         {country && <span> · {country}</span>}
         {context && <span> · {context}</span>}

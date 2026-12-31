@@ -25,12 +25,6 @@
     "intro": "From the top down. Choose one to see its rooms.",
     "top": "Top tier"
   },
-  "location": {
-    "title": "Location"
-  },
-  "reviews": {
-    "title": "Guest reviews"
-  },
   "rooms": {
     "title": "Choose your room",
     "datesPrompt": "Add your dates to see prices and book.",

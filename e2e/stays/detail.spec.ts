@@ -8,7 +8,7 @@ import { lineStarts } from "../support/layout";
 import { text } from "../support/messages";
 import { BUILDING, LOCALES, openStay, plan, roomCard, tierName, topTierName } from "../support/plan";
 import { expect, test } from "../support/test";
-import { stayUrl } from "./support";
+import { NOT_ON_ROOM_PAGE, stayUrl } from "./support";
 
 // Read-only: these tests never hold a room, on a night of their own.
 const openNight = (testInfo: Parameters<typeof openStay>[2]) => openStay("stays", 0, testInfo);
@@ -58,6 +58,27 @@ for (const locale of LOCALES) {
     expect(errors).toEqual([]);
   });
 }
+
+// Where every search lands with one building. The neighborhood and the reviews are on the home page only.
+test("choosing a room: the steps, Search again, the rooms and the bar, with no location and no reviews", async ({
+  page,
+  isMobile,
+}, testInfo) => {
+  for (const locale of LOCALES) {
+    await page.goto(stayUrl(locale, BUILDING, openNight(testInfo)));
+    const main = page.locator("main");
+    const steps = main.getByRole("navigation", { name: text(locale, "booking", "steps.label") });
+    await expect(steps.locator('[aria-current="step"]')).toContainText(text(locale, "booking", "steps.room"));
+    await expect(main.getByRole("form", { name: text(locale, "search", "form.label") })).toBeVisible();
+    await expect(main.locator("article[data-room]")).toHaveCount(3);
+    const bar = page.locator('[data-bottom-bar="page"]');
+    await expect(bar).toBeAttached();
+    if (isMobile) await expect(bar).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator(NOT_ON_ROOM_PAGE), locale).toHaveCount(0);
+    await expect(main.getByRole("heading", { name: text(locale, "home", "location.title") })).toHaveCount(0);
+  }
+});
 
 test("a seeded night with one Large Family Suite left shows 'Only 1 left' there, and only where it is true", async ({
   page,

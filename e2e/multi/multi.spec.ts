@@ -2,7 +2,8 @@ import type { RoomOffer } from "@gahyki/thehotel/search";
 import { localize } from "../../src/i18n/hotel";
 import { photos } from "../../src/lib/photos";
 import { galleryOf, ownSlots, shown, shownAll, storedGallery } from "../photos/support";
-import { apiDetail, apiProperties, apiSearch, query } from "../search/support";
+import { apiAllReviews, apiDetail, apiProperties, apiSearch, query } from "../search/support";
+import { NOT_ON_ROOM_PAGE } from "../stays/support";
 import { holdRoom, placeBooking } from "../support/api";
 import { watchForErrors } from "../support/errors";
 import { HOME_ORDER, homeSections } from "../support/home";
@@ -60,6 +61,27 @@ test("home: one card per building, the rating across both, a place list per buil
   expect(await after.innerText()).not.toBe(before);
   await tabs.nth(1).press("ArrowLeft");
   await expect(tabs.nth(0)).toBeFocused();
+});
+
+test("a building's page shows neither its neighborhood nor reviews; the home page has every review, by building", async ({
+  page,
+  request,
+}) => {
+  const { properties } = await apiProperties(request);
+  for (const property of properties) {
+    await page.goto(`/en/stays/${property.slug}`);
+    await expect(page.locator("article[data-room]")).not.toHaveCount(0);
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator(NOT_ON_ROOM_PAGE), property.slug).toHaveCount(0);
+  }
+  const all = (await Promise.all(properties.map((property) => apiAllReviews(request, property.slug)))).flat();
+  await page.goto("/en");
+  const more = page.locator("[data-all-reviews]");
+  await more.getByText(text("en", "home", "socialProof.allReviews"), { exact: true }).click();
+  await expect(more.locator("[data-review-id]")).toHaveCount(all.length);
+  for (const property of properties) {
+    await expect(more.locator("figcaption").filter({ hasText: localize(property.name, "en") })).not.toHaveCount(0);
+  }
 });
 
 test("/search stays the search: a result per building with its lowest tax-inclusive total", async ({

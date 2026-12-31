@@ -1,26 +1,28 @@
 import type { LocalizedText } from "@gahyki/thehotel";
 import type { Locale } from "@gahyki/thehotel/client";
+import { ChevronDown } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { pickQuotes } from "@/components/reviews/quotes";
 import { RatingBadge } from "@/components/reviews/RatingBadge";
+import { ReviewList } from "@/components/reviews/ReviewList";
 import { ReviewQuote } from "@/components/reviews/ReviewQuote";
 import { Container } from "@/components/ui/Container";
 import { Slides } from "@/components/ui/Slides";
 import { localize } from "@/i18n/hotel";
-import { Link } from "@/i18n/navigation";
 import { siteModeOf } from "@/lib/site-mode";
-import { homeProperties, topReviews } from "./data";
+import { allReviews, homeProperties, topReviews } from "./data";
 
 const QUOTES = 3;
 const SPACE = "pt-28 md:pt-40";
 const COLUMN = "mx-auto flex max-w-3xl flex-col items-center gap-10 md:gap-12";
 
-// After the rooms (or the buildings): the rating (of every building together, when there are more) and three guest
-// quotes, one at a time, all from stored reviews; with one building, a link to all of its reviews.
+// After the rooms (or the buildings): the rating (of every building together, when there are more), three guest
+// quotes, one at a time, and every review a tap away, all from stored reviews. The only place the site shows them:
+// a building's page is for choosing a room.
 export async function SocialProof() {
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations("home.socialProof");
-  const [listing, reviews] = await Promise.all([homeProperties(), topReviews()]);
+  const [listing, reviews, all] = await Promise.all([homeProperties(), topReviews(), allReviews()]);
   if (!listing) return null;
   const { rating, properties } = listing;
   const single = siteModeOf(properties).kind === "single" ? properties[0] : undefined;
@@ -58,13 +60,25 @@ export async function SocialProof() {
               />
             </div>
           )}
-          {single && (
-            <Link
-              href={`/stays/${encodeURIComponent(single.slug)}#reviews`}
-              className="inline-flex min-h-11 items-center text-sm text-lagoon-800 underline decoration-lagoon-300 underline-offset-4 hover:decoration-current"
-            >
-              {t("allReviews")}
-            </Link>
+          {all && all.length > 0 && (
+            <details data-all-reviews className="group w-full">
+              <summary className="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 text-sm text-lagoon-800 [&::-webkit-details-marker]:hidden">
+                <span className="underline decoration-lagoon-300 underline-offset-4 group-hover:decoration-current">
+                  {t("allReviews")}
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-3.5 transition-transform duration-300 group-open:rotate-180"
+                  strokeWidth={1.5}
+                />
+              </summary>
+              <div className="mt-10 text-left">
+                <ReviewList
+                  reviews={all.map((review) => ({ ...review, context: context(review.propertyName) }))}
+                  labelledBy="reviews-title"
+                />
+              </div>
+            </details>
           )}
         </div>
       </Container>

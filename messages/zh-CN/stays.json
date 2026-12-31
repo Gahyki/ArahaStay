@@ -25,12 +25,6 @@
     "intro": "由高到低排列，点击即可查看对应房间。",
     "top": "最高等级"
   },
-  "location": {
-    "title": "位置与周边"
-  },
-  "reviews": {
-    "title": "住客评价"
-  },
   "rooms": {
     "title": "选择房间",
     "datesPrompt": "选择日期即可查看价格并预订。",

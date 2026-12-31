@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { localize } from "../../src/i18n/hotel";
-import { apiDetail, apiProperties, apiReviews } from "../search/support";
+import { apiAllReviews, apiDetail, apiProperties, apiReviews } from "../search/support";
 import { watchForErrors } from "../support/errors";
 import { HOME_ORDER, homeSections } from "../support/home";
 import { text } from "../support/messages";
@@ -116,10 +116,18 @@ for (const locale of LOCALES) {
       await expect(slides.getByText(text(locale, "search", "reviews.sampleBadge"), { exact: true })).toHaveCount(3);
       await expect(slides.locator("..").getByText("01 / 03")).toBeVisible();
 
-      await expect(proof.getByRole("link", { name: text(locale, "home", "socialProof.allReviews") })).toHaveAttribute(
-        "href",
-        `/${locale}/stays/${building?.slug}#reviews`,
-      );
+      // Every review, newest first and in full, a tap away: the building's page shows none.
+      const all = await apiAllReviews(request, building?.slug ?? "");
+      const more = proof.locator("[data-all-reviews]");
+      const list = more.getByRole("list", { name: text(locale, "home", "socialProof.title") });
+      await expect(list).toBeHidden();
+      await more.getByText(text(locale, "home", "socialProof.allReviews"), { exact: true }).click();
+      await expect(list).toBeVisible();
+      await expect(list.locator("[data-review-id]")).toHaveCount(all.length);
+      expect(
+        await list.locator("[data-review-id]").evaluateAll((shown) => shown.map((one) => one.dataset.reviewId)),
+      ).toEqual(all.map((review) => review.id));
+      await expect(more).toContainText(text(locale, "search", "reviews.sampleNote"));
 
       // Whole at every width, one at a time.
       for (const width of isMobile ? [] : [640, 768, 1024, 1280]) {

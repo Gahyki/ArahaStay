@@ -1,19 +1,14 @@
-import { listReviews, type RatingSummary } from "@gahyki/thehotel/search";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { cache, Suspense } from "react";
+import { cache } from "react";
 import { StepIndicator } from "@/components/booking/StepIndicator";
-import { LocationMap } from "@/components/location/LocationMap";
-import { PlacePhotos } from "@/components/location/PlacePhotos";
 import { AmenityList } from "@/components/property/AmenityList";
 import { Gallery } from "@/components/property/Gallery";
 import { PropertyFacts } from "@/components/property/PropertyFacts";
 import { galleryPhotos } from "@/components/property/photo";
 import { tierLadder } from "@/components/property/property-view";
 import { TierLadder } from "@/components/property/TierLadder";
-import { RatingBadge } from "@/components/reviews/RatingBadge";
-import { ReviewList } from "@/components/reviews/ReviewList";
 import { BookingSelection } from "@/components/rooms/BookingSelection";
 import { holdStayOf } from "@/components/rooms/hold-request";
 import { RoomsSection } from "@/components/rooms/RoomsSection";
@@ -31,7 +26,7 @@ import { errorMessage, localize } from "@/i18n/hotel";
 import type { Locale } from "@/i18n/routing";
 import { japaneseAddress } from "@/lib/address";
 import { zonedTimeParts } from "@/lib/hotel-time";
-import { placePhotos, withOwnPhotos } from "@/lib/site-photos";
+import { withOwnPhotos } from "@/lib/site-photos";
 import { occupancyOf, stayHref } from "@/lib/stay-query";
 import { hotel } from "@/server/hotel";
 import { loadStayPage } from "./load";
@@ -99,9 +94,6 @@ export default async function StayPage({ params, searchParams }: Props) {
             {name}
           </h1>
           <p className="lede max-w-xl text-[0.9375rem] text-ink-600">{localize(detail.tagline, locale)}</p>
-          <div className="max-w-sm">
-            <RatingBadge rating={detail.rating} />
-          </div>
         </header>
 
         <Gallery photos={galleryPhotos(detail, locale)} label={t("gallery.label", { name })} />
@@ -191,29 +183,6 @@ export default async function StayPage({ params, searchParams }: Props) {
             />
           }
         />
-
-        <section aria-labelledby="location-title" className="space-y-4">
-          <h2
-            id="location-title"
-            className="font-display text-[1.75rem] leading-tight text-ink-900 cjk:text-[1.375rem] md:text-[2rem] md:cjk:text-[1.625rem]"
-          >
-            {t("location.title")}
-          </h2>
-          <PlacePhotos photos={placePhotos(detail.slug, locale)} />
-          <LocationMap name={name} location={detail.location} places={detail.nearby} />
-        </section>
-
-        <section id="reviews" aria-labelledby="reviews-title" className="scroll-mt-20 space-y-4">
-          <h2
-            id="reviews-title"
-            className="font-display text-[1.75rem] leading-tight text-ink-900 cjk:text-[1.375rem] md:text-[2rem] md:cjk:text-[1.625rem]"
-          >
-            {t("reviews.title")}
-          </h2>
-          <Suspense fallback={<div aria-hidden="true" className="h-48 animate-pulse rounded-2xl bg-sand-100" />}>
-            <PropertyReviews propertyId={detail.id} rating={detail.rating} />
-          </Suspense>
-        </section>
       </Container>
 
       <MobileBottomBar>
@@ -221,12 +190,4 @@ export default async function StayPage({ params, searchParams }: Props) {
       </MobileBottomBar>
     </BookingSelection>
   );
-}
-
-const REVIEWS = 6;
-
-// Streams in after the rooms: the page's prices never wait for reviews.
-async function PropertyReviews({ propertyId, rating }: { propertyId: string; rating: RatingSummary | null }) {
-  const reviews = await listReviews(hotel, propertyId, { order: "top", limit: REVIEWS });
-  return <ReviewList reviews={reviews} rating={rating} labelledBy="reviews-title" />;
 }

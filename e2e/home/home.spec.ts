@@ -268,7 +268,10 @@ test("a keyboard reaches the guest quotes after the rooms and moves through them
   await page.goto("/en");
   const slides = page.getByRole("list", { name: text("en", "home", "socialProof.quotesLabel") });
   await expect(slides).toHaveAttribute("tabindex", "0");
-  await page.locator("[data-room-teaser] a").last().focus();
+  const lastRoom = page.locator("[data-room-teaser] a").last();
+  // After load, the rooms can still be in React's hidden streamed segment, where nothing takes focus.
+  await expect(lastRoom).toBeVisible();
+  await lastRoom.focus();
   await page.keyboard.press("Tab");
   await expect(slides).toBeFocused();
   await page.keyboard.press("ArrowRight");

@@ -9,6 +9,7 @@ import {
   ERROR_SCREENS,
   FAILED_REASONS,
   isTerminal,
+  openingCountdownEnd,
   recheckRequest,
   type Screen,
   screenFor,
@@ -308,6 +309,23 @@ describe("Check again", () => {
     expect(checkAgainRequest({ kind: "network" }, handover, "b-1", handover)).toBe(handover);
     expect(recheckRequest("b-1", handover)).toBe(handover);
     expect(recheckRequest("b-1")).toEqual(recheck);
+  });
+});
+
+describe("where the hold countdown ends as the page opens", () => {
+  it("at a booking's payBefore when the server read one, which may come before the hold's expiry", () => {
+    const end = (answer: ApiAnswer) => openingCountdownEnd(expires, answer);
+    expect(end(result({ outcome: "pending", reason: "timeout", ...open }))).toBe(Date.parse(payBy));
+    // TheHotel ends a declined booking's hold at its payBefore.
+    const declined = { outcome: "declined", declineCode: "card_declined", attemptsLeft: 2 };
+    expect(end(result({ ...declined, holdExpiresAt: payBy, payBefore: payBy }))).toBe(Date.parse(payBy));
+  });
+
+  it("at the hold's expiry without one: no booking yet, or a payment still in flight", () => {
+    expect(openingCountdownEnd(expires)).toBe(Date.parse(expires));
+    expect(openingCountdownEnd(expires, error("PAYMENT_IN_PROGRESS", { bookingId: "b-1" }))).toBe(Date.parse(expires));
+    expect(openingCountdownEnd(expires, result({ outcome: "confirmed" }))).toBe(Date.parse(expires));
+    expect(openingCountdownEnd(null)).toBeNull();
   });
 });
 

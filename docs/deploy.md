@@ -83,7 +83,11 @@ DATABASE_URL="$(npx neonctl@9.26.0 connection-string preview --ssl verify-full)"
 
 `npm run seed` writes the demo: the real building with its units and seasonal prices, SAMPLE reviews and fixture bookings with `example.com` guests, and refuses a database that is not empty. Seed `main` the same way only for a demo; for a real launch, load the real inventory and verified reviews instead.
 
-A branch seeded before the TheHotel pin that gave each property its own currency and tax keeps that seed's prices when it is migrated: the migration names the tax "Tax" in every language, marks the prices as excluding it and keeps the old pre-tax rates, so its pages say "Tax" in Japanese, Chinese and Korean and a stay can still cost a yen more than its nights at the site's prices. Seed such a demo branch again (empty it as below, then `npm run seed`). A branch with real data instead needs the building's `taxName` (消費税, Consumption tax, ...: `CONSUMPTION_TAX` in `src/seed/rates.ts`), `pricesIncludeTax` true and its rates entered as the site's tax-inclusive prices; bookings already made keep their totals.
+TheHotel's schema starts from one migration (`20261231T1458_init`), so these steps migrate empty branches. A branch migrated under a TheHotel pin from before that is not moved forward: `npm run db:migrate` stops on it (`MIGRATION.SIGNATURE_NOT_IN_GRAPH`), or finds it up to date, with an older seed's data, when it went through every old step. Drop its tables and Prisma's records (never on a branch with real bookings; the roles stay), run the loop above again, then seed it:
+
+```sh
+psql "$(npx neonctl@9.26.0 connection-string preview --ssl verify-full)" -c "DO \$\$ BEGIN EXECUTE (SELECT 'DROP TABLE ' || string_agg(format('public.%I', tablename), ', ') || ' CASCADE' FROM pg_tables WHERE schemaname = 'public'); END \$\$; DROP SCHEMA prisma CASCADE;"
+```
 
 If the seed stops partway (a dropped connection), the branch keeps part of the demo and the seed refuses it from then on. Empty every table of that branch (never one with real bookings; the schema and the grants stay), then seed it again:
 

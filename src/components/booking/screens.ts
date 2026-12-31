@@ -215,9 +215,20 @@ export function checkAgainRequest(
 }
 
 /**
+ * Where the countdown ends as the page opens: the payBefore of the booking the server read (`initialAnswer`), which may
+ * come before the hold's expiry, else the hold's `expiresAt`.
+ */
+export function openingCountdownEnd(expiresAt: string | null, answer?: ApiAnswer): number | null {
+  const payBefore = answer?.kind === "result" && "payBefore" in answer.result ? answer.result.payBefore : null;
+  const end = payBefore ?? expiresAt;
+  return end ? Date.parse(end) : null;
+}
+
+/**
  * When the hold countdown reaches zero. The countdown is the page's own estimate: once a payment was sent, TheHotel
  * may have extended the hold and may still confirm a late success, so the page asks it (`recheck`) or keeps the
- * screen whose Check again asks it (`keep`) rather than declare the hold over (`expire`).
+ * screen whose Check again asks it (`keep`) rather than declare the hold over (`expire`). A decline leaves nothing in
+ * flight: TheHotel ends that hold at payBefore, where the countdown ends, and its rooms are on sale from then.
  */
 export function atHoldEnd(screen: Screen | null, sent: boolean): "expire" | "keep" | "recheck" {
   if (!sent || screen === null) return "expire";

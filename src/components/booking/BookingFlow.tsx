@@ -34,7 +34,15 @@ import { PaymentMethodPicker } from "./PaymentMethodPicker";
 import { isWallet, methodOrder, paymentToken } from "./payment-methods";
 import type { PhoneCountry } from "./phone-countries";
 import { ScreenNotice, TerminalNotice } from "./ScreenNotice";
-import { atHoldEnd, checkAgainRequest, isTerminal, recheckRequest, type Screen, screenFor } from "./screens";
+import {
+  atHoldEnd,
+  checkAgainRequest,
+  isTerminal,
+  openingCountdownEnd,
+  recheckRequest,
+  type Screen,
+  screenFor,
+} from "./screens";
 
 const RECHECK_MS = 3000;
 const QR_POLL_MS = 3000;
@@ -46,7 +54,7 @@ type Props = {
   /** Known when a booking already exists (wallet return, retry): payments go to POST /bookings/:id/payment. */
   bookingId: string | null;
   total: Amount | null;
-  /** The hold's expiresAt (ISO), where the countdown ends until an answer gives its payBefore. */
+  /** The hold's expiresAt (ISO), where the countdown ends until an answer (`initialAnswer` too) gives its payBefore. */
   expiresAt: string | null;
   serverNow: number;
   /** ?mockPayment=, sent once as x-mock-payment with the next payment. */
@@ -86,7 +94,7 @@ export function BookingFlow(props: Props) {
   const [bookingId, setBookingId] = useState(props.bookingId);
   const [holdId, setHoldId] = useState(props.holdId);
   const [total, setTotal] = useState(props.total);
-  const [expiresAt, setExpiresAt] = useState(props.expiresAt ? Date.parse(props.expiresAt) : null);
+  const [expiresAt, setExpiresAt] = useState(() => openingCountdownEnd(props.expiresAt, props.initialAnswer));
   const [searchHref, setSearchHref] = useState(props.searchAgainHref);
   const [rechecks, setRechecks] = useState(0);
   const [offset, setOffset] = useState<number | null>(null);

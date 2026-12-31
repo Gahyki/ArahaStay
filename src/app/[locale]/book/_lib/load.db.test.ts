@@ -199,7 +199,7 @@ describeDb("the booking pages' reads", (database) => {
     ["timeout", "pending", 12],
     ["retryable_error", "pending", 13],
   ] as const)(
-    "reads payBefore after a late retry that keeps the hold past the deadline's margin (%s)",
+    "reads payBefore after a late retry whose call held the rooms past the deadline's margin (%s)",
     async (fake, outcome, night) => {
       const clock = createTestClock(localToInstant(TODAY, "09:00", SITE_TIME_ZONE));
       const late = createHotelDeps({ db: database().db, clock, settings: SITE_SETTINGS });
@@ -227,7 +227,9 @@ describeDb("the booking pages' reads", (database) => {
       const deadline = await findPaymentDeadline(late, result.booking.id);
       if (!deadline) throw new Error("booking has no payment deadline");
       const lastSend = deadline.getTime() - late.settings.paymentAttemptStaleSeconds * 1000;
-      expect(result.holdExpiresAt.getTime()).toBeGreaterThan(lastSend);
+      // A call that may still be in flight keeps the rooms past it; a decline leaves none, so its hold ends there.
+      if (outcome === "declined") expect(result.holdExpiresAt.getTime()).toBe(lastSend);
+      else expect(result.holdExpiresAt.getTime()).toBeGreaterThan(lastSend);
       // A retry (or a resend) must reach the provider by then; an open action lasts as long as the hold.
       expect(result.payBefore.getTime()).toBe(
         outcome === "action_required" ? result.holdExpiresAt.getTime() : lastSend,
@@ -239,6 +241,22 @@ describeDb("the booking pages' reads", (database) => {
         kind: "result",
         result: JSON.parse(JSON.stringify({ ...result, booking })),
       });
+      if (outcome !== "declined") return;
+
+      // At payBefore, where the countdown ends, the page says the hold has ended and the one-unit room is on sale again.
+      const onSale = async () => {
+        const detail = await getPropertyDetail(late, { slug: SLUGS.arahaStay }, { stay, occupancy: couple });
+        return Boolean(detail.offers?.some((room) => room.ratePlans.some((plan) => plan.ratePlanId === ratePlanId)));
+      };
+      clock.set(new Date(lastSend - 1000));
+      expect(holdPageState(await findHold(late, hold.id), view, clock.now(), true)).toEqual({
+        kind: "open",
+        bookingId: view.id,
+      });
+      expect(await onSale()).toBe(false);
+      clock.set(new Date(lastSend));
+      expect(holdPageState(await findHold(late, hold.id), view, clock.now(), true)).toEqual({ kind: "expired" });
+      expect(await onSale()).toBe(true);
     },
   );
 

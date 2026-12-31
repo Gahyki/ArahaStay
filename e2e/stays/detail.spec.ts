@@ -8,7 +8,7 @@ import { expectWrapsBetweenParts, lineStarts } from "../support/layout";
 import { text } from "../support/messages";
 import { BUILDING, LOCALES, openStay, plan, roomCard, tierName, topTierName } from "../support/plan";
 import { expect, test } from "../support/test";
-import { NOT_ON_ROOM_PAGE, stayUrl } from "./support";
+import { LOCATION_AND_REVIEWS, stayUrl } from "./support";
 
 // Read-only: these tests never hold a room, on a night of their own.
 const openNight = (testInfo: Parameters<typeof openStay>[2]) => openStay("stays", 0, testInfo);
@@ -75,7 +75,7 @@ test("choosing a room: the steps, Search again, the rooms and the bar, with no l
     await expect(bar).toBeAttached();
     if (isMobile) await expect(bar).toBeVisible();
     await page.waitForLoadState("networkidle");
-    await expect(page.locator(NOT_ON_ROOM_PAGE), locale).toHaveCount(0);
+    await expect(page.locator(LOCATION_AND_REVIEWS), locale).toHaveCount(0);
     await expect(main.getByRole("heading", { name: text(locale, "home", "location.title") })).toHaveCount(0);
   }
 });

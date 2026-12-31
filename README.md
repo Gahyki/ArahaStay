@@ -71,10 +71,10 @@ Playwright starts five production servers (ports 3100 to 3104, or `E2E_PORT`, `E
 
 The site decides its shape from the buildings TheHotel lists, on the server, for each request (`src/lib/site-mode.ts`; no flag, nothing to configure):
 
-| TheHotel lists | Home page                                                                                                     | `/search`                                                               | Search again              |
-| -------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------- |
-| one building   | "Check availability" opens its rooms; its rooms as cards; its own rating ("from guests who stayed at …")      | a 307 to its rooms, with the stay; no results list and no region filter | its rooms, with the stay  |
-| two or more    | "Check availability" opens the search; a card per building; one rating across them; a place list per building | results per building, the region filter, unavailable buildings apart    | the search, with the stay |
+| TheHotel lists | Home page                                                                                                     | `/search`                                                                                   | Search again              |
+| -------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------- |
+| one building   | "Check availability" opens its rooms; its rooms as cards; its own rating ("from guests who stayed at …")      | a 307 to its rooms, with the stay; no results list and no region filter                     | its rooms, with the stay  |
+| two or more    | "Check availability" opens the search; a card per building; one rating across them; a place list per building | results per building, rooms and prices only, the region filter, unavailable buildings apart | the search, with the stay |
 
 The room class field (the spec's minimum tier) is on the building's page and offers its own tiers by name; with more buildings `/search` offers the first building's, and TheHotel matches the others by class. Adding a building later:
 
@@ -113,7 +113,7 @@ The owner chose the "Quiet" design: a minimal main view with every function kept
 
 - **Above the fold**: the owner's logo, one photo of the sea, then on the warm white under it the promise, a single booking bar (dates, guests, rooms and "Check availability", which opens the building's rooms) and the three steps. On short phones the photo gives way, so "Check availability" sits above the bottom bar, with dates chosen or not, down to 320 × 568.
 - **Then, in order**: the rooms, the rating and three guest quotes from stored reviews (one at a time, labelled "sample" while they are) with every review behind "Read all reviews", then the neighborhood. No "Why book direct" section.
-- **Choosing a room**: the building's page (where every search goes with one building) has only what choosing needs: its photos, what the stay has, the facts, the tier ladder, the steps, Search again, the room cards and the phone bar. No reviews and no neighborhood there; they are on the home page. The same holds for every building's page with more buildings.
+- **Choosing a room**: the building's page (where every search goes with one building) has only what choosing needs: its photos, what the stay has, the facts, the tier ladder, the steps, Search again, the room cards and the phone bar. No reviews and no neighborhood there; they are on the home page. The same holds with more buildings, for every building's page and for `/search`, whose results show each building's photo, name, rooms and prices, with no place, tagline or rating.
 - **Real prices first**: every price is the tax-inclusive yen total for the whole stay, shown on room cards (and search results with more buildings), the review and the confirmation. "Only 1 left" appears only where TheHotel's inventory says so.
 - **Rooms**: the building's own tier ladder, its top suite first, large photos of each unit, amenities with icons and names, each rate plan's free-cancellation deadline in Japan time.
 - **Three steps**: dates (home), room (the building's page), details and payment, with a step indicator on each. On phones a bottom bar keeps the dates, the total and Book (then Pay) under the thumb, next to the language switcher.

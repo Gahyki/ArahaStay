@@ -92,13 +92,14 @@ describe("result card", () => {
     expect(tierSummaries([offer(suite, [90_000], 1), offer(suite, [91_000], 2)], "en")[0]?.roomsLeft).toBe(3);
   });
 
-  it("names the property and its place in the page's language", () => {
-    expect(resultCard(hit([offer(twin, [50_000])]), "ko")).toMatchObject({
-      name: "Beachside (ko)",
-      tagline: "Near the beach (ko)",
-      place: { area: "Chatan (ko)", region: "Okinawa Island (ko)" },
-      rating: { average: 9.6, count: 6, includesSamples: true },
-    });
+  // Choosing a room shows no location and no reviews: no place, tagline or rating, though the hit has them.
+  it("names the property in the page's language and carries only its photo, rooms and prices", () => {
+    const card = resultCard(hit([offer(twin, [50_000])]), "ko");
+    expect(card.name).toBe("Beachside (ko)");
+    expect(Object.keys(card).sort()).toEqual(["currency", "name", "photo", "slug", "tiers", "total"]);
+  });
+
+  it("names a place in the page's language", () => {
     expect(placeOf({ code: "a", name: text("A") }, { code: "r", name: text("R") }, "zh-TW")).toEqual({
       area: "A (zh-TW)",
       region: "R (zh-TW)",
@@ -112,9 +113,7 @@ describe("result card", () => {
       { slug: "american-village", name: text("Village"), area, region },
     ] as unknown as PropertySummary[];
     const shown = [resultCard(hit([offer(twin, [50_000])]), "en")];
-    expect(unavailableCards(listed, shown, "en")).toEqual([
-      { slug: "american-village", name: "Village", place: { area: "Chatan", region: "Okinawa Island" } },
-    ]);
+    expect(unavailableCards(listed, shown, "en")).toEqual([{ slug: "american-village", name: "Village" }]);
   });
 
   // A property also drops out when no room is of the tier asked for or fits the party, with rooms still free.

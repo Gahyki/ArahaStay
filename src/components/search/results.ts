@@ -1,12 +1,5 @@
 import type { Locale } from "@gahyki/thehotel/client";
-import type {
-  PhotoView,
-  PlaceView,
-  PropertySearchHit,
-  PropertySummary,
-  RatingSummary,
-  RoomOffer,
-} from "@gahyki/thehotel/search";
+import type { PhotoView, PlaceView, PropertySearchHit, PropertySummary, RoomOffer } from "@gahyki/thehotel/search";
 import { localize } from "@/i18n/hotel";
 
 export interface TierSummary {
@@ -20,13 +13,11 @@ export interface TierSummary {
   roomsLeft: number | null;
 }
 
+// Rooms and prices only: choosing shows no location (place, tagline) and no reviews (rating).
 export interface ResultCard {
   slug: string;
   name: string;
-  tagline: string;
-  place: Place;
   photo: PhotoView | null;
-  rating: RatingSummary | null;
   /** The lowest tax-inclusive total for the whole stay. */
   total: number;
   /** The building's: every amount of the card is in its minor unit. */
@@ -40,7 +31,6 @@ export type Place = { area: string; region: string };
 export interface UnavailableCard {
   slug: string;
   name: string;
-  place: Place;
 }
 
 /** The area and region in the page's language; `stays.header.place` orders them for that language. */
@@ -79,10 +69,7 @@ export function resultCard(hit: PropertySearchHit, locale: Locale): ResultCard {
   return {
     slug: hit.slug,
     name: localize(hit.name, locale),
-    tagline: localize(hit.tagline, locale),
-    place: placeOf(hit.area, hit.region, locale),
     photo: hit.photo,
-    rating: hit.rating,
     total: hit.fromTotal,
     currency: hit.currency,
     tiers: tierSummaries(hit.offers, locale),
@@ -98,9 +85,5 @@ export function unavailableCards(
   const available = new Set(shown.map((card) => card.slug));
   return listed
     .filter((property) => !available.has(property.slug))
-    .map((property) => ({
-      slug: property.slug,
-      name: localize(property.name, locale),
-      place: placeOf(property.area, property.region, locale),
-    }));
+    .map((property) => ({ slug: property.slug, name: localize(property.name, locale) }));
 }

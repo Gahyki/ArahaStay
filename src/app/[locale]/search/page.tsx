@@ -206,6 +206,7 @@ function StayGrid({ properties, query, cta }: { properties: PropertySummary[]; q
             href={searchHref(`/stays/${property.slug}`, query)}
             cta={cta}
             first={index === 0}
+            brief
           />
         </li>
       ))}

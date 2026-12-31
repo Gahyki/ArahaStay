@@ -5,8 +5,11 @@ export function stayUrl(locale: Locale, slug: string, stay: Stay | null): string
   return `/${locale}/stays/${slug}${stay ? `?checkIn=${stay.checkIn}&checkOut=${stay.checkOut}` : ""}`;
 }
 
-/** What a building's page never shows: the neighborhood (place list, map, photos) and the reviews and ratings. */
-export const NOT_ON_ROOM_PAGE = [
+/**
+ * What choosing a room never shows, on a building's page or (with more buildings) in /search: the neighborhood (place
+ * list, map, photos) and the reviews and ratings.
+ */
+export const LOCATION_AND_REVIEWS = [
   "#location-title",
   "#reviews",
   "#reviews-title",

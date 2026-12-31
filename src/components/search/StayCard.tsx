@@ -10,17 +10,20 @@ import { placeOf } from "./results";
 
 export const STAY_CARD_SIZES = "(min-width: 1024px) 352px, (min-width: 640px) 50vw, 100vw";
 
-/** A property before dates are chosen: photo, name, place, rating and a link to its page. */
+/** A building before dates are chosen: photo, name, place, tagline, rating and a link to its page. */
 export function StayCard({
   property,
   href,
   cta,
   first = false,
+  brief = false,
 }: {
   property: PropertySummary;
   href: string;
   cta: string;
   first?: boolean;
+  /** Only the photo, name and link, on /search: choosing shows no location and no reviews. */
+  brief?: boolean;
 }) {
   const locale = useLocale() as Locale;
   const t = useTranslations("stays");
@@ -37,11 +40,13 @@ export function StayCard({
               {localize(property.name, locale)}
             </Link>
           </h3>
-          <p className="text-sm text-ink-600">{t("header.place", placeOf(property.area, property.region, locale))}</p>
+          {!brief && (
+            <p className="text-sm text-ink-600">{t("header.place", placeOf(property.area, property.region, locale))}</p>
+          )}
         </div>
-        <p className="text-ink-600">{localize(property.tagline, locale)}</p>
+        {!brief && <p className="text-ink-600">{localize(property.tagline, locale)}</p>}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
-          <RatingBadge rating={property.rating} />
+          {!brief && <RatingBadge rating={property.rating} />}
           <span className="inline-flex items-center gap-2 text-sm text-lagoon-800 group-hover:underline group-hover:underline-offset-4">
             {cta}
             <ArrowRight aria-hidden="true" className="size-3.5" strokeWidth={1.5} />

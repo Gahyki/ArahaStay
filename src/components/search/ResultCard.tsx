@@ -2,7 +2,6 @@ import type { Locale } from "@gahyki/thehotel/client";
 import type { PhotoView } from "@gahyki/thehotel/search";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { RatingBadge } from "@/components/reviews/RatingBadge";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Price } from "@/components/ui/Price";
@@ -49,7 +48,6 @@ type Props = { card: Card; href: string; nights: number; guests: number; first?:
 
 export function ResultCard({ card, href, nights, guests, first = false }: Props) {
   const t = useTranslations("search.results");
-  const stays = useTranslations("stays");
   return (
     <article
       aria-labelledby={`result-${card.slug}`}
@@ -63,19 +61,12 @@ export function ResultCard({ card, href, nights, guests, first = false }: Props)
         first={first}
       />
       <div className="flex flex-col gap-4 p-5 md:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3
-              id={`result-${card.slug}`}
-              className="font-display text-[1.5rem] leading-tight text-ink-900 cjk:text-[1.25rem]"
-            >
-              {card.name}
-            </h3>
-            <p className="text-sm text-ink-600">{stays("header.place", card.place)}</p>
-          </div>
-          <RatingBadge rating={card.rating} />
-        </div>
-        <p className="text-ink-600">{card.tagline}</p>
+        <h3
+          id={`result-${card.slug}`}
+          className="font-display text-[1.5rem] leading-tight text-ink-900 cjk:text-[1.25rem]"
+        >
+          {card.name}
+        </h3>
         <ul aria-label={t("tiersLabel")} className="flex flex-col gap-2" data-tiers>
           {card.tiers.map((tier) => (
             <li key={tier.code} className="flex flex-wrap items-center gap-x-3 gap-y-1" data-tier={tier.code}>
@@ -109,16 +100,12 @@ export function ResultCard({ card, href, nights, guests, first = false }: Props)
 
 export function UnavailableResult({ card, href }: { card: UnavailableCard; href: string }) {
   const t = useTranslations("search.results");
-  const stays = useTranslations("stays");
   return (
     <li
       data-unavailable={card.slug}
       className="flex flex-col gap-2 rounded-2xl border border-sand-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
     >
-      <div>
-        <p className="font-semibold text-ink-900">{card.name}</p>
-        <p className="text-sm text-ink-600">{stays("header.place", card.place)}</p>
-      </div>
+      <p className="font-semibold text-ink-900">{card.name}</p>
       <ButtonLink href={href} variant="secondary" className="shrink-0">
         {t("seeStay")}
       </ButtonLink>

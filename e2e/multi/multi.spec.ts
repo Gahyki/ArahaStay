@@ -1,15 +1,16 @@
-import type { RoomOffer } from "@gahyki/thehotel/search";
+import type { PropertySummary, RoomOffer } from "@gahyki/thehotel/search";
+import type { Locator } from "@playwright/test";
 import { localize } from "../../src/i18n/hotel";
 import { photos } from "../../src/lib/photos";
 import { galleryOf, ownSlots, shown, shownAll, storedGallery } from "../photos/support";
 import { apiAllReviews, apiDetail, apiProperties, apiSearch, query } from "../search/support";
-import { NOT_ON_ROOM_PAGE } from "../stays/support";
+import { LOCATION_AND_REVIEWS } from "../stays/support";
 import { holdRoom, placeBooking } from "../support/api";
 import { watchForErrors } from "../support/errors";
 import { HOME_ORDER, homeSections } from "../support/home";
 import { expectDisplayHeadings } from "../support/layout";
 import { text } from "../support/messages";
-import { BUILDING, plan, tierIdOf, tierName, yen } from "../support/plan";
+import { BUILDING, LOCALES, type Locale, plan, tierIdOf, tierName, yen } from "../support/plan";
 import { expect, test } from "../support/test";
 import { serveTiles } from "../support/tiles";
 import { SECOND, SECOND_RATINGS } from "./building";
@@ -73,7 +74,7 @@ test("a building's page shows neither its neighborhood nor reviews; the home pag
     await page.goto(`/en/stays/${property.slug}`);
     await expect(page.locator("article[data-room]")).not.toHaveCount(0);
     await page.waitForLoadState("networkidle");
-    await expect(page.locator(NOT_ON_ROOM_PAGE), property.slug).toHaveCount(0);
+    await expect(page.locator(LOCATION_AND_REVIEWS), property.slug).toHaveCount(0);
   }
   // Every building's reviews together, newest first (ties keep the buildings' order).
   const all = (await Promise.all(properties.map((property) => apiAllReviews(request, property.slug))))
@@ -110,6 +111,47 @@ test("/search stays the search: a result per building with its lowest tax-inclus
     // Each building's own tiers, its top tier first.
     const top = hit.offers.find((offer) => offer.tier.rank === 0);
     if (top) await expect(card.locator("[data-tier]").first()).toHaveAttribute("data-tier", top.tier.code);
+  }
+});
+
+// As on a building's page: choosing a room shows no location and no reviews. A card's name may hold its area
+// ("Miyakojima Test Building"), so only the rest of the card is read.
+async function expectNoPlaceNorTagline(card: Locator, property: PropertySummary, locale: Locale) {
+  const rest = (await card.innerText()).replace(localize(property.name, locale), "");
+  for (const shown of [property.tagline, property.area.name, property.region.name]) {
+    expect(rest, `${property.slug} in ${locale}`).not.toContain(localize(shown, locale));
+  }
+}
+
+test("search results show rooms and prices only: no location, no reviews", async ({ page, request }) => {
+  if (!stay) throw new Error("no open stay");
+  const { properties } = await apiProperties(request);
+  const araha = properties.find((property) => property.slug === BUILDING);
+  if (!araha) throw new Error("no Araha Stay");
+  for (const locale of LOCALES) {
+    await page.goto(`/${locale}/search?${query(stay, "&guests=2&rooms=1")}`);
+    for (const property of properties) {
+      const card = page.locator(`[data-result="${property.slug}"]`);
+      await expect(card.getByRole("heading", { level: 3 })).toHaveText(localize(property.name, locale));
+      await expect(card.locator("[data-tier]")).not.toHaveCount(0);
+      await expect(card.locator("[data-total] [data-price-amount]")).toBeVisible();
+      await expectNoPlaceNorTagline(card, property, locale);
+    }
+    await expect(page.locator(LOCATION_AND_REVIEWS), locale).toHaveCount(0);
+
+    // Without dates: each building's card. With nothing free there: the building listed apart.
+    await page.goto(`/${locale}/search`);
+    for (const property of properties) {
+      const card = page.locator(`[data-stay="${property.slug}"]`);
+      await expect(card.getByRole("heading", { level: 3 })).toHaveText(localize(property.name, locale));
+      await expectNoPlaceNorTagline(card, property, locale);
+    }
+    await expect(page.locator(LOCATION_AND_REVIEWS), locale).toHaveCount(0);
+    await page.goto(`/${locale}/search?${query(plan.soldOut.building, "&guests=2&rooms=1")}`);
+    const apart = page.locator(`[data-unavailable="${BUILDING}"]`);
+    await expect(apart).toContainText(localize(araha.name, locale));
+    await expectNoPlaceNorTagline(apart, araha, locale);
+    await expect(page.locator(LOCATION_AND_REVIEWS), locale).toHaveCount(0);
   }
 });
 

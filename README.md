@@ -92,7 +92,7 @@ Where the site differs from the original spec, by the owner's decisions:
 
 ## Photos
 
-The property's own photos stay out of git, since the repo is public. They live in `public/photos/site/`, which `.gitignore` ignores and `npm run check:leaks` fails on if a file from it is tracked, about to be added or in any commit. A clone without the folder (a fresh clone, CI's main job) shows the openly licensed placeholders, exactly as before.
+The property's own photos and its logo stay out of git, since the repo is public. They live in `public/photos/site/`, which `.gitignore` ignores and `npm run check:leaks` fails on if a file from it is tracked, about to be added or in any commit. A clone without the folder (a fresh clone, CI's main job) shows the openly licensed placeholders and the site's own mark, exactly as before.
 
 ```sh
 npm run photos:import -- <folder with the original photos>   # rewrites public/photos/site/ and nothing else
@@ -100,21 +100,27 @@ npm run build                                                 # or restart npm r
 ```
 
 - `scripts/photos/plan.ts` names the original for each slot, with its alt text in all five languages; edit it to use other photos. Its property slugs and room type codes must be the seed's (`scripts/photos/build.test.ts`), or the slots would quietly keep their placeholders. The import resizes (at most 2048 px wide, never enlarged), re-encodes as JPEG without metadata, names each file by its content (a changed photo gets a new URL) and writes `manifest.json` with sizes, blur placeholders, alt text and captions.
-- Slots: the home hero, and for the seed's building (`araha-stay`) its gallery (the whole building; the first photo is its cover on the home page and in search once there are more buildings), each room card by room type code (also the home page's room cards) (a photo of that listing's own unit) and three neighborhood photos above its map. A slot the manifest leaves out keeps its placeholder. The credits page then says the property's own photos are its own or used with permission, and lists the placeholders. TheHotel's JSON API still returns the stored placeholders.
+- Slots: the home hero, and for the seed's building (`araha-stay`) its gallery (the whole building; the first photo is its cover on the home page and in search once there are more buildings), each room card by room type code (also the home page's room cards) (a photo of that listing's own unit) and the neighborhood photos above the home page's map (without the hero's). A slot the manifest leaves out keeps its placeholder. The credits page then says the property's own photos are its own or used with permission, and lists the placeholders. TheHotel's JSON API still returns the stored placeholders.
+- The logo: `plan.ts`'s `logo` names the owner's file (`logo.png`, araha-stay.jp's own, 1885 × 587 with transparency), its alt text in all five languages and `wordmark.top`, the row of the original the header's wordmark starts at (below the small Japanese line, which would be a blur at the header's height). Put the file in the same folder as the photos and import: the import writes two PNGs, the whole logo (footer) and the wordmark (header), at most 1200 px wide, without metadata, and their entry in `manifest.json`. A new logo with another layout needs its own `top`; a file without that line takes `top: 0`. Without a logo in the manifest, the header and footer show the site's own mark.
 - `next.config.ts` points the `site-photos-manifest` import at the manifest when the folder is there (else `src/lib/site-photos/none.json`), so the pages get it at build time and `next/image` serves the files from `public/`. Unit tests always see none.
-- CI's `own-photos` job imports a flat-colored stand-in for every photo the plan names (`node scripts/photos/fixture.ts <folder>`), builds, checks that no file in `.next/static` names `/photos/site/`, and runs `e2e/photos` and `e2e/multi` on that build, so the slots, the hero's scrim and the covers in search results are tested without the real photos.
+- CI's `own-photos` job imports a flat-colored stand-in for every photo the plan names, and a navy one for the logo (`node scripts/photos/fixture.ts <folder>`), builds, checks that no file in `.next/static` names `/photos/site/`, and runs `e2e/photos` and `e2e/multi` on that build, so the slots, the hero (with no words over it), the logo and the covers in search results are tested without the real ones.
 - Local preview: import (or copy the folder in) in the clone the preview builds from, then build.
 - Vercel: `vercel deploy` from that clone uploads the folder, since the CLI skips only its own defaults and `.vercelignore`'s entries, never `.gitignore`'s ([docs/deploy.md](docs/deploy.md#the-propertys-own-photos)). Keep the folder out of `.vercelignore`. A deployment built from Git has only the placeholders.
 
 ## How it converts
 
-- **Above the fold**: a full-bleed photo, the three steps, the date picker and "Check availability", which opens the building's rooms, then the rating and three guest quotes from stored reviews, labelled "sample" while they are.
+The owner chose the "Quiet" design: a minimal main view with every function kept, a tropical holiday that feels luxurious ([docs/ui.md](docs/ui.md)).
+
+- **Above the fold**: the owner's logo, one photo of the sea, then on the warm white under it the promise, a single booking bar (dates, guests, rooms and "Check availability", which opens the building's rooms) and the three steps. On the shortest phones the photo gives way, so "Check availability" always sits above the bottom bar.
+- **Then, in order**: the rooms, the rating and three guest quotes from stored reviews (one at a time, labelled "sample" while they are) with every review behind "Read all reviews", then the neighborhood. No "Why book direct" section.
+- **Choosing a room**: the building's page (where every search goes with one building) has only what choosing needs: its photos, what the stay has, the facts, the tier ladder, the steps, Search again, the room cards and the phone bar. No reviews and no neighborhood there; they are on the home page. The same holds for every building's page with more buildings.
 - **Real prices first**: every price is the tax-inclusive yen total for the whole stay, shown on room cards (and search results with more buildings), the review and the confirmation. "Only 1 left" appears only where TheHotel's inventory says so.
 - **Rooms**: the building's own tier ladder, its top suite first, large photos of each unit, amenities with icons and names, each rate plan's free-cancellation deadline in Japan time.
 - **Three steps**: dates (home), room (the building's page), details and payment, with a step indicator on each. On phones a bottom bar keeps the dates, the total and Book (then Pay) under the thumb, next to the language switcher.
-- **Trust**: direct-booking perks, names in any script with their Latin form, phone numbers for +81, +82, +86, +886 and the rest, and the cancellation policy in the guest's language at review, confirmation and in the email.
-- **Location**: a plain list of nearby places with minutes on foot or by car, which always renders, and a map that loads only when it comes into view.
-- **Speed**: no web fonts or third-party scripts, AVIF/WebP images sized per device, the hero image fetched first. Lighthouse (mobile) scores about 1.00 on the home and property pages.
+- **Trust**: the owner's own logo, names in any script with their Latin form, phone numbers for +81, +82, +86, +886 and the rest, and the cancellation policy in the guest's language at review, confirmation and in the email.
+- **Location**: a plain list of nearby places with minutes on foot or by car, which always renders, and a map in its own colors that loads only when it comes into view.
+- **Quiet by design**: a warm white page, one deep lagoon accent, wide spaces, one photo at a time; Latin headings in Cormorant Garamond, Japanese, Chinese and Korean ones in each language's own system serif. The other quotes and photos, every review, and on wide screens each room's photo open when the guest asks for them.
+- **Speed**: one 23 KB Latin display font and no other web fonts, no third-party scripts, AVIF/WebP images sized per device, the hero image fetched first and the logo after it. Lighthouse (mobile) scores about 1.00 on the home and property pages.
 
 ## Docs
 

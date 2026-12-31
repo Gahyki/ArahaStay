@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Locale } from "@/i18n/routing";
-import { formatZonedTime } from "@/lib/hotel-time";
+import { formatZonedDateTime, formatZonedTime } from "@/lib/hotel-time";
 import { escapeHtml } from "@/lib/html";
 import { formatPrice } from "@/lib/price";
 import { renderHtml } from "./html";
@@ -28,6 +28,8 @@ const TAX: Record<Locale, string> = {
   ko: "소비세",
 };
 const yen = (amount: number, locale: Locale) => formatPrice(amount, "JPY", locale);
+// 00:00 in Tokyo on 14 February 2028, the 14th day before check-in.
+const DEADLINE = new Date("2028-02-13T15:00:00.000Z");
 
 // Prices with the consumption tax in them, as the building enters them: the total is the lines' sum.
 function message(
@@ -128,10 +130,10 @@ describe.each(LOCALES)("booking emails in %s", (locale) => {
     expect(email.text).toContain(messages.confirmation.heading);
     expect(email.text).toContain(POLICY);
     expect(email.html).toContain(escapeHtml(POLICY));
-    const total = `${messages.price.total}: ${yen(42_000, locale)}`;
+    const total = `${messages.price.total}${messages.colon}${yen(42_000, locale)}`;
     expect(email.text).toContain(total);
     expect(email.html).toContain(escapeHtml(yen(42_000, locale)));
-    const tax = `${messages.price.taxIncluded.replace("{name}", TAX[locale])}: ${yen(3_818, locale)}`;
+    const tax = `${messages.price.taxIncluded.replace("{name}", TAX[locale])}${messages.colon}${yen(3_818, locale)}`;
     expect(email.text).toContain(tax);
     expect(email.html).toContain(escapeHtml(messages.price.total));
     expect(email.text).toContain(formatDate("2028-02-29" as never, locale));
@@ -141,14 +143,16 @@ describe.each(LOCALES)("booking emails in %s", (locale) => {
         .replace("{time}", formatZonedTime(time, "Asia/Tokyo", locale));
     const checkIn = stay(messages.checkInAt, "2028-02-28", "15:00");
     const checkOut = stay(messages.checkOutAt, "2028-03-01", "11:00");
-    expect(email.text).toContain(`\n${messages.checkIn}: ${checkIn}\n`);
-    expect(email.text).toContain(`\n${messages.checkOut}: ${checkOut}\n`);
+    expect(email.text).toContain(`\n${messages.checkIn}${messages.colon}${checkIn}\n`);
+    expect(email.text).toContain(`\n${messages.checkOut}${messages.colon}${checkOut}\n`);
     expect(email.html).toMatch(htmlRow(messages.checkIn, checkIn));
     expect(email.html).toMatch(htmlRow(messages.checkOut, checkOut));
     expect(checkIn).toContain(
       { en: "JST", ja: "日本時間", "zh-CN": "日本时间", "zh-TW": "日本時間", ko: "일본 시간" }[locale],
     );
-    expect(email.text).toContain(messages.jst);
+    // TheHotel's payload alone: its one-line address, and no word on when free cancellation ended.
+    expect(email.text).toContain(`\n${messages.address}${messages.colon}〒904-0000 沖縄県中頭郡北谷町0-0\n`);
+    expect(email.text).not.toContain(messages.policy.freeEnded.split("{deadline}")[0]);
     for (const output of [email.text, email.html]) {
       expect(output).not.toContain(escapeHtml(messages.cancellation.money));
       expect(output).not.toContain(escapeHtml(messages.cancellation.refundNote));
@@ -165,12 +169,29 @@ describe.each(LOCALES)("booking emails in %s", (locale) => {
     const email = await render(message(locale, "booking_cancellation"));
     expect(email.subject).toBe(messages.cancellation.subject.replace("{reference}", "AB12CD34"));
     expect(email.text).toContain(messages.cancellation.heading);
-    expect(email.text).toContain(`\n${messages.cancellation.fee}: ${yen(12_600, locale)}\n`);
-    expect(email.text).toContain(`\n${messages.cancellation.refund}: ${yen(29_400, locale)}\n`);
+    expect(email.text).toContain(`\n${messages.cancellation.fee}${messages.colon}${yen(12_600, locale)}\n`);
+    expect(email.text).toContain(`\n${messages.cancellation.refund}${messages.colon}${yen(29_400, locale)}\n`);
     expect(email.html).toMatch(htmlRow(messages.cancellation.fee, yen(12_600, locale)));
     expect(email.html).toMatch(htmlRow(messages.cancellation.refund, yen(29_400, locale)));
     expect(email.text).toContain(POLICY);
     expect(email.meta.kind).toBe("booking_cancellation");
+  });
+
+  it("with the booking read: the address in both forms, and when free cancellation ended before the booking", async () => {
+    const extras = {
+      address: ["〒904-0000 沖縄県中頭郡北谷町0-0", "0-0 Chatan, Okinawa"],
+      freeEndedBeforeBooking: DEADLINE,
+    };
+    const email = renderBookingEmail(message(locale), extras);
+    expect(email.text).toContain(
+      `\n${messages.address}${messages.colon}〒904-0000 沖縄県中頭郡北谷町0-0\n0-0 Chatan, Okinawa\n`,
+    );
+    expect(email.html).toMatch(htmlRow(messages.address, "〒904-0000 沖縄県中頭郡北谷町0-0\n0-0 Chatan, Okinawa"));
+    const state = messages.policy.freeEnded.replace("{deadline}", formatZonedDateTime(DEADLINE, "Asia/Tokyo", locale));
+    expect(email.text).toContain(`\n${messages.policy.heading}\n${state}\n${messages.policy.note}\n${POLICY}\n`);
+    expect(email.html).toContain(escapeHtml(state));
+    // A cancellation says what it cost instead.
+    expect(renderBookingEmail(message(locale, "booking_cancellation"), extras).text).not.toContain(state);
   });
 
   it("escapes the guest's name and every other text in the HTML", async () => {
@@ -219,7 +240,7 @@ describe("price lines", () => {
   });
 
   it("uses each locale's yen form, never a bare ¥ in Chinese or Korean", async () => {
-    expect((await render(message("ja"))).text).toContain("合計（税込）: ￥42,000");
+    expect((await render(message("ja"))).text).toContain("合計（税込）：￥42,000");
     expect((await render(message("zh-CN"))).text).toContain("JP¥42,000");
     expect((await render(message("ko"))).text).toContain("JP¥42,000");
     expect((await render(message("ja"))).text).toContain("大人2名、子ども1名");

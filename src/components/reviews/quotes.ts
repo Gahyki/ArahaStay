@@ -31,7 +31,7 @@ const WIDE = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef
 const widthOf = (text: string) => [...text].reduce((sum, char) => sum + (WIDE.test(char) ? 2 : 1), 0);
 
 /** The first whole sentences of `text` that fit about `budget` Latin letters (at least one): no cut mid-word. */
-export function excerpt(text: string, budget = 150): string {
+export function excerpt(text: string, budget = 160): string {
   let out = "";
   for (const sentence of text.match(SENTENCE) ?? [text]) {
     if (out && widthOf(out + sentence) > budget) break;

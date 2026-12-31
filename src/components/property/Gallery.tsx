@@ -29,6 +29,8 @@ export function Gallery({ photos, label }: { photos: SitePhoto[]; label: string 
   return (
     <section aria-label={label}>
       <ul
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: the phone strip scrolls, and browsers that do not focus scrollers themselves leave keyboards out
+        tabIndex={0}
         className={`-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:h-[28rem] md:overflow-visible md:px-0 ${layout.grid}`}
       >
         {photos.map((photo, index) => (

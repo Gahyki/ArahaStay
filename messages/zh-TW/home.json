@@ -11,7 +11,8 @@
   "socialProof": {
     "across": "{count}棟公寓大樓的綜合評分",
     "single": "入住{name}的旅客評分",
-    "quotesLabel": "住客怎麼說"
+    "quotesLabel": "住客怎麼說",
+    "allReviews": "查看全部住客評價"
   },
   "perks": {
     "title": "為什麼要在官網訂房",
@@ -38,7 +39,7 @@
     "intro": "每棟大樓都是整間公寓，附廚房、洗衣機和烘乾機，一家大小都住得寬敞。",
     "see": "查看房型與價格",
     "roomsTitle": "我們的房型",
-    "roomsIntro": "每間都是整間公寓，附完整廚房、洗衣機和烘乾機，一家大小都住得寬敞。",
+    "roomsIntro": "{name}的每間客房都是整間公寓，附完整廚房、洗衣機和烘乾機，一家大小都住得寬敞。",
     "roomsSee": "查看價格並預訂"
   },
   "location": {

@@ -37,7 +37,7 @@ function Rows({ rows, strongLast = false }: { rows: Row[]; strongLast?: boolean 
               >
                 {row.label}
               </td>
-              <td style={{ ...cell, textAlign: "right" }}>{row.value}</td>
+              <td style={{ ...cell, textAlign: "right", whiteSpace: "pre-line" }}>{row.value}</td>
             </tr>
           );
         })}
@@ -96,6 +96,9 @@ export function BookingEmail({ view }: { view: EmailView }) {
                         <Heading>{view.price.heading}</Heading>
                         <Rows rows={[...view.price.lines, view.price.total]} strongLast />
                         <Heading>{view.policy.heading}</Heading>
+                        {view.policy.state && (
+                          <p style={{ margin: "0 0 8px", fontWeight: "700" }}>{view.policy.state}</p>
+                        )}
                         <p style={{ margin: "0 0 4px", color: color.muted, fontSize: "13px" }}>{view.policy.note}</p>
                         <p style={{ margin: "0", whiteSpace: "pre-line" }}>{view.policy.text}</p>
                         {view.closing.map((text) => (
@@ -117,7 +120,7 @@ export function BookingEmail({ view }: { view: EmailView }) {
 }
 
 export function bookingEmailText(view: EmailView): string {
-  const rows = (items: Row[]) => items.map((row) => `${row.label}: ${row.value}`);
+  const rows = (items: Row[]) => items.map((row) => `${row.label}${view.colon}${row.value}`);
   return [
     view.heading,
     "",
@@ -132,6 +135,7 @@ export function bookingEmailText(view: EmailView): string {
     ...rows([...view.price.lines, view.price.total]),
     "",
     view.policy.heading,
+    ...(view.policy.state ? [view.policy.state] : []),
     view.policy.note,
     view.policy.text,
     "",

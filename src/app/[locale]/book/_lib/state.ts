@@ -3,7 +3,10 @@ import type { BookingView } from "@gahyki/thehotel/booking";
 import type { HoldView } from "@gahyki/thehotel/inventory";
 import { type Amount, totalOf } from "@/lib/price";
 
-type Booking = Pick<BookingView, "id" | "holdId" | "status" | "cancellation">;
+type Booking = Pick<BookingView, "id" | "holdId" | "status" | "cancellation" | "confirmedAt">;
+
+/** Never confirmed and then cancelled: the booking failed. One cancelled after it was confirmed was made. */
+const failed = (booking: Booking) => booking.status === "cancelled" && booking.confirmedAt === null;
 
 export type HoldPageState =
   /** Step 3: the form, or only the payment step when a pending booking already has the guest's details. */
@@ -31,7 +34,8 @@ export function holdPageState(hold: Hold | null, booking: Booking | null, now: D
   if (!owned) return hold.status === "converted" ? { kind: "used" } : { kind: "expired" };
   const own = booking && booking.holdId === hold.id ? booking : null;
   if (own) {
-    if (own.status === "cancelled") return { kind: "failed", reason: own.cancellation?.code ?? "hold_released" };
+    if (failed(own)) return { kind: "failed", reason: own.cancellation?.code ?? "hold_released" };
+    // The confirmation page says when it was cancelled since.
     if (own.status !== "pending") return { kind: "confirmed", bookingId: own.id };
   }
   if (hold.status === "converted") return { kind: "used" };
@@ -54,7 +58,7 @@ export type ReturnPageState =
 export function returnPageState(booking: Booking | null, holdIds: readonly string[]): ReturnPageState {
   if (!booking || !holdIds.includes(booking.holdId)) return { kind: "check_email" };
   if (booking.status === "pending") return { kind: "pay", holdId: booking.holdId, bookingId: booking.id };
-  if (booking.status === "cancelled") return { kind: "failed", reason: booking.cancellation?.code ?? "hold_released" };
+  if (failed(booking)) return { kind: "failed", reason: booking.cancellation?.code ?? "hold_released" };
   return { kind: "confirmed", bookingId: booking.id };
 }
 

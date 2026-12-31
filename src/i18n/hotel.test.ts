@@ -20,7 +20,7 @@ describe("the site's TheHotel languages", () => {
     expect(errorMessage("STAY_IN_PAST", "en")).toBe(
       "Check-in cannot be in the past. You can book from today (Japan time).",
     );
-    expect(errorMessage("STAY_IN_PAST", "ja")).toContain("本日(日本時間)以降");
+    expect(errorMessage("STAY_IN_PAST", "ja")).toContain("本日（日本時間）以降");
     expect(errorMessage("STAY_IN_PAST", "zh-CN")).toContain("今天（日本时间）");
     expect(errorMessage("STAY_IN_PAST", "zh-TW")).toContain("今天（日本時間）");
     expect(errorMessage("STAY_IN_PAST", "ko")).toContain("오늘(일본 시간)부터");
@@ -34,7 +34,9 @@ describe("the site's TheHotel languages", () => {
       expect(copy.between).toMatch(/\{from\} \{zone\}.*\{until\} \{zone\}/);
       expect(copy.after).toContain("{from} {zone}");
       expect(copy.footer).toContain("{checkIn} {zone}");
-      expect(copy.footer).toContain("Asia/Tokyo");
+      // Japan's zone by name for guests, never its IANA id.
+      expect(copy.footer).toContain("JST");
+      expect(copy.footer).not.toContain("Asia/Tokyo");
       // The sentences without a time are TheHotel's own.
       expect(copy.always).toBe(SHIPPED_CATALOGS[CATALOG[locale]]?.policy.always);
       expect(copy.nonRefundable).toBe(SHIPPED_CATALOGS[CATALOG[locale]]?.policy.nonRefundable);

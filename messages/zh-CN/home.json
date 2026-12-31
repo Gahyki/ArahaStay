@@ -11,7 +11,8 @@
   "socialProof": {
     "across": "{count}栋公寓楼的综合评分",
     "single": "入住{name}的客人的评分",
-    "quotesLabel": "住客评价"
+    "quotesLabel": "住客评价",
+    "allReviews": "查看全部住客评价"
   },
   "perks": {
     "title": "为什么选择官网直订",
@@ -38,7 +39,7 @@
     "intro": "每栋楼都是整套公寓，配有厨房、洗衣机和烘干机，一大家子也住得宽敞。",
     "see": "查看房型和价格",
     "roomsTitle": "我们的房型",
-    "roomsIntro": "每间都是整套公寓，配有全套厨房、洗衣机和烘干机，一大家人也住得宽敞。",
+    "roomsIntro": "{name}的每间客房都是整套公寓，配有全套厨房、洗衣机和烘干机，一大家人也住得宽敞。",
     "roomsSee": "查看价格并预订"
   },
   "location": {

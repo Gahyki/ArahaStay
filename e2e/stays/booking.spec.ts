@@ -3,8 +3,9 @@ import { devices, type Locator, type Page } from "@playwright/test";
 import { SITE_TIME_ZONE } from "../../src/i18n/hotel";
 import { isId } from "../../src/lib/ids.ts";
 import { watchForErrors } from "../support/errors";
+import { expectLeftOf, NARROW_PHONE } from "../support/layout";
 import { text } from "../support/messages";
-import { BUILDING, openStay, plan, roomCard, topTierName, yen } from "../support/plan";
+import { BUILDING, LOCALES, openStay, plan, roomCard, topTierName, yen } from "../support/plan";
 import { expect, test } from "../support/test";
 import { stayUrl } from "./support";
 
@@ -127,6 +128,22 @@ test("Back from step 3, then Book again: the guest goes on with their own hold, 
     expect(errors).toEqual([]);
   } finally {
     for (const id of holdIds) await page.request.delete(`/api/hotel/holds/${id}`);
+  }
+});
+
+test("on the narrowest phone the bar's total ends before Book, in every language", async ({
+  page,
+  isMobile,
+}, testInfo) => {
+  test.skip(!isMobile, "phones only");
+  await page.setViewportSize({ ...NARROW_PHONE });
+  for (const locale of LOCALES) {
+    // The top tier is chosen first: the dearest total.
+    await page.goto(stayUrl(locale, BUILDING, openStay("stays", 1, testInfo)));
+    const bar = page.locator('[data-bottom-bar="page"]');
+    await expectLeftOf(bar.getByTestId("bar-total").locator("[data-price-amount]"), bar.getByRole("button").last());
+    // Nothing on the page (the stay line's unbreakable dates, say) pushes it wider than the phone.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(NARROW_PHONE.width);
   }
 });
 

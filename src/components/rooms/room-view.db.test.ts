@@ -1,11 +1,11 @@
 import { createHotelDeps, type HotelDeps, type IsoDate, type Stay } from "@gahyki/thehotel";
+import { formatDate } from "@gahyki/thehotel/client";
 import { addDays, localToInstant } from "@gahyki/thehotel/dates";
 import { getPropertyDetail } from "@gahyki/thehotel/search";
 import { createTestClock } from "@gahyki/thehotel/testing";
 import { describeDb } from "@gahyki/thehotel/testing/vitest";
 import { beforeAll, expect, it } from "vitest";
 import { SITE_TIME_ZONE } from "@/i18n/hotel";
-import { formatZonedDateTime } from "@/lib/hotel-time";
 import { buildSeed } from "@/seed/build.ts";
 import { SLUGS } from "@/seed/plan.ts";
 import { SITE_PRICES, seasonOf } from "@/seed/rates.ts";
@@ -75,9 +75,9 @@ describeDb("room cards over the demo seed", (database) => {
     expect(standard?.refundable).toBe(true);
     const deadline = localToInstant(addDays(stay.checkIn, -14), "00:00", SITE_TIME_ZONE);
     expect(deadline.toISOString()).toBe(`${addDays(stay.checkIn, -15)}T15:00:00.000Z`);
-    expect(standard?.cancellation).toMatch(/^Free cancellation until \w{3}, \w{3} \d+, \d{4}, 00:00 JST$/);
+    // The short line names the last free day, the 15th before check-in.
     expect(standard?.cancellation).toBe(
-      `Free cancellation until ${formatZonedDateTime(deadline, SITE_TIME_ZONE, "en")}`,
+      `Free cancellation until the end of ${formatDate(addDays(stay.checkIn, -15), "en")} (JST)`,
     );
 
     // Every price is TheHotel's total, the consumption tax in it: one night at the building's own price.

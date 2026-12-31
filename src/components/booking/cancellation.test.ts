@@ -15,24 +15,25 @@ const policy = (rules: { hoursBeforeCheckIn: number; chargeBasisPoints: number }
     policyCode: "flexible",
     rules,
   });
-// Araha Beach: free until 48 h before check-in, 50% until 24 h, then 100%.
-const arahaBeach = policy([
+// A stepped policy (not the building's own, which is 100% from 00:00 on the 14th day): free until 48 h before
+// check-in, 50% until 24 h, then 100%.
+const stepped = policy([
   { hoursBeforeCheckIn: 48, chargeBasisPoints: 0 },
   { hoursBeforeCheckIn: 24, chargeBasisPoints: 5000 },
 ]);
-const free = (at: Date) => evaluateCancellation(arahaBeach, { at, total: 30_000, paid: 30_000 }).freeCancellation;
+const free = (at: Date) => evaluateCancellation(stepped, { at, total: 30_000, paid: 30_000 }).freeCancellation;
 
 describe("free cancellation on the review", () => {
   it("has ended for a same-day booking, as TheHotel charges it", () => {
     const now = localToInstant(checkIn, "09:00", SITE_TIME_ZONE);
-    const deadline = freeCancellationDeadline(arahaBeach);
+    const deadline = freeCancellationDeadline(stepped);
     expect(deadline?.toISOString()).toBe("2026-12-28T06:00:00.000Z");
     expect(freeCancellation(deadline, now)).toEqual({ kind: "ended", deadline });
     expect(free(now)).toBe(false);
   });
 
   it("is open until the deadline itself, and ends the moment after", () => {
-    const deadline = freeCancellationDeadline(arahaBeach) as Date;
+    const deadline = freeCancellationDeadline(stepped) as Date;
     const after = new Date(deadline.getTime() + 1);
     expect(freeCancellation(deadline, deadline)).toEqual({ kind: "until", deadline });
     expect(free(deadline)).toBe(true);

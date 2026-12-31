@@ -17,7 +17,10 @@ export function Price({ amount, currency, unit, size = "md" }: Props) {
     .join(" · ");
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-2">
-      <span className={`font-bold tabular-nums text-ink-900 ${size === "lg" ? "text-2xl" : "text-lg"}`}>
+      <span
+        data-price-amount=""
+        className={`font-bold tabular-nums text-ink-900 ${size === "lg" ? "text-2xl" : "text-lg"}`}
+      >
         {formatPrice(amount, currency, locale)}
       </span>
       <span className="text-sm text-ink-600">{note}</span>

@@ -11,7 +11,8 @@
   "socialProof": {
     "across": "Across our {count, plural, one {# building} other {# buildings}}",
     "single": "From guests who stayed at {name}",
-    "quotesLabel": "What guests say"
+    "quotesLabel": "What guests say",
+    "allReviews": "Read all reviews"
   },
   "perks": {
     "title": "Why book direct",
@@ -38,7 +39,7 @@
     "intro": "Each building has whole apartments with a kitchen, a washer and a dryer, and room for everyone.",
     "see": "See rooms and prices",
     "roomsTitle": "Our rooms",
-    "roomsIntro": "Each one is a whole apartment with a full kitchen, a washer and a dryer, with room for the whole group.",
+    "roomsIntro": "At {name}, each room is a whole apartment with a full kitchen, a washer and a dryer, with room for the whole group.",
     "roomsSee": "See prices and book"
   },
   "location": {

@@ -1,5 +1,6 @@
 {
   "brand": "Araha Stay",
+  "colon": ": ",
   "confirmation": {
     "subject": "Booking confirmed – {reference} | Araha Stay",
     "heading": "Your stay is confirmed",
@@ -40,9 +41,9 @@
   },
   "policy": {
     "heading": "Cancellation policy",
-    "note": "The policy as you accepted it when you booked:"
+    "note": "The policy as you accepted it when you booked:",
+    "freeEnded": "Free cancellation had already ended when you booked: it ended on {deadline}."
   },
-  "jst": "All dates and times are Japan time (JST).",
   "help": "Questions or a special request? Reply to this email. We answer in English, Chinese, Japanese and Korean.",
   "signoff": "The Araha Stay team"
 }

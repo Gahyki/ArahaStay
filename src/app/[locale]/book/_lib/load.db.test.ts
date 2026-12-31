@@ -73,11 +73,11 @@ describeDb("the booking pages' reads", (database) => {
     expect(deadline?.getTime()).toBe(localToInstant(stay.checkIn, "15:00", SITE_TIME_ZONE).getTime() - 351 * 3_600_000);
     const ja = renderPolicyText(hold.policy, "ja", hotelI18n);
     expect(ja).toContain(
-      `${formatZonedDateTime(deadline as Date, SITE_TIME_ZONE, "ja")}までは無料でキャンセルできます。`,
+      `${formatZonedDateTime(deadline as Date, SITE_TIME_ZONE, "ja")}より前であれば、無料でキャンセルできます。`,
     );
-    expect(ja).toMatch(/\(.\) 00:00 日本時間までは無料/);
-    expect(ja).toContain("時刻はすべて日本時間(JST、Asia/Tokyo)です。");
-    expect(renderPolicyText(hold.policy, "en", hotelI18n)).toContain("(JST, Asia/Tokyo)");
+    expect(ja).toMatch(/\(.\) 00:00 日本時間より前であれば、無料/);
+    expect(ja).toContain("時刻はすべて日本時間（JST）です。");
+    expect(renderPolicyText(hold.policy, "en", hotelI18n)).toContain("All times are Japan Standard Time (JST).");
   });
 
   it("shows the expired panel once the hold runs out or is given back", async () => {

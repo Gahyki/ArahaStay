@@ -40,6 +40,23 @@ describeDb("the property page's data", (database) => {
     expect(data?.detail.offers?.length).toBeGreaterThan(0);
   });
 
+  it("counts the rooms of each room type it did not offer: free on every night and on its fewest night", async () => {
+    const byCode = async (search: string) => {
+      const data = await load(morning, SLUGS.arahaStay, search);
+      const codes = new Map(data?.detail.roomTypes.map((room) => [room.id, room.code]));
+      return Object.fromEntries([...(data?.units ?? [])].map(([id, units]) => [codes.get(id), units]));
+    };
+    // The Large Family Suite has two units, so only it is offered as two rooms.
+    expect(await byCode(`${openStay}&guests=6&rooms=2`)).toEqual({
+      "royal-family-suite": { available: 1, total: 1 },
+      "family-suite": { available: 1, total: 1 },
+    });
+    const oneLeft = `checkIn=${seed.plan.oneLeft.checkIn}&checkOut=${seed.plan.oneLeft.checkOut}`;
+    expect((await byCode(`${oneLeft}&guests=6&rooms=2`))["large-family-suite"]).toEqual({ available: 1, total: 2 });
+    expect(await byCode(`${openStay}&guests=2`)).toEqual({});
+    expect(await byCode("guests=2")).toEqual({});
+  });
+
   it("ignores a bad tier, which this page does not use, and keeps every other problem with the link", async () => {
     expect((await load(morning, SLUGS.arahaStay, `${openStay}&tier=bogus`))?.issues).toEqual([]);
     expect((await load(morning, SLUGS.arahaStay, `${openStay}&guests=0`))?.issues).toEqual(["OCCUPANCY_INVALID"]);

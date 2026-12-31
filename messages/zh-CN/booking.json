@@ -67,8 +67,8 @@
     "heading": "价格与取消政策",
     "checkIn": "入住",
     "checkOut": "退房",
-    "from": "{time}起",
-    "until": "{time}前",
+    "from": "{time}起（{zone}）",
+    "until": "{time}前（{zone}）",
     "breakdown": "价格明细",
     "roomLine": "房费 {nights, plural, other {#晚}} × {rate}",
     "roomsLine": "房费 {rooms, plural, other {#间}}，{nights, plural, other {#晚}} × {rate}",
@@ -79,6 +79,7 @@
     "total": "总价",
     "policy": "取消政策",
     "freeUntil": "{deadline}前可免费取消",
+    "freeThrough": "{date}（{zone}）当天及之前可免费取消",
     "freeEnded": "免费取消期限已于{deadline}结束。",
     "noFree": "此价格不提供免费取消。"
   },

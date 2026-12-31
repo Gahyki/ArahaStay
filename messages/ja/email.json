@@ -1,5 +1,6 @@
 {
   "brand": "Araha Stay",
+  "colon": "：",
   "confirmation": {
     "subject": "【Araha Stay】ご予約確定のお知らせ（予約番号：{reference}）",
     "heading": "ご予約が確定しました",
@@ -14,7 +15,7 @@
     "refund": "返金額",
     "refundNote": "返金はお支払いに使われたカードまたはウォレットに戻ります。明細に反映されるまで数日かかる場合があります。"
   },
-  "greeting": "{name} 様",
+  "greeting": "{name}様",
   "reference": "予約番号",
   "property": "宿泊施設",
   "address": "住所",
@@ -40,9 +41,9 @@
   },
   "policy": {
     "heading": "キャンセルポリシー",
-    "note": "ご予約時にご同意いただいた内容です。"
+    "note": "ご予約時にご同意いただいた内容です。",
+    "freeEnded": "ご予約の時点で、無料キャンセルの期限（{deadline}）は過ぎていました。"
   },
-  "jst": "日時はすべて日本時間（JST）です。",
   "help": "ご質問やご要望がございましたら、このメールにご返信ください。英語・中国語・日本語・韓国語で対応いたします。",
   "signoff": "Araha Stay スタッフ一同"
 }

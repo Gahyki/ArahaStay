@@ -67,8 +67,8 @@
     "heading": "요금 및 취소 규정",
     "checkIn": "체크인",
     "checkOut": "체크아웃",
-    "from": "{time}부터",
-    "until": "{time}까지",
+    "from": "{time}부터({zone})",
+    "until": "{time}까지({zone})",
     "breakdown": "요금 내역",
     "roomLine": "객실 요금 {nights, plural, other {#박}} × {rate}",
     "roomsLine": "객실 {rooms, plural, other {#개}}·{nights, plural, other {#박}} × {rate}",
@@ -79,6 +79,7 @@
     "total": "총액",
     "policy": "취소 규정",
     "freeUntil": "{deadline}까지 무료 취소 가능",
+    "freeThrough": "{date}까지 무료 취소 가능({zone})",
     "freeEnded": "무료 취소 기간은 {deadline}에 종료되었습니다.",
     "noFree": "이 요금은 무료 취소가 되지 않습니다."
   },

@@ -32,7 +32,10 @@ export function LocaleSwitcher({ placement }: Props) {
         className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-ink-400 bg-white px-3 text-base font-medium text-ink-900 hover:bg-sand-100"
       >
         <Globe aria-hidden="true" className="size-5 text-lagoon-700" strokeWidth={1.75} />
-        <span lang={locale}>{localeNames[locale]}</span>
+        {/* Below 400 px the bar's total needs the room: the globe alone, named by the button's label. */}
+        <span lang={locale} className={placement === "bottom" ? "max-[25rem]:sr-only" : undefined}>
+          {localeNames[locale]}
+        </span>
       </button>
       <div
         id={id}

@@ -34,11 +34,8 @@ export const amenities: AmenityFixture[] = (
     ],
     ["wifi", "wifi", t("Free Wi-Fi", "無料Wi-Fi", "免费 Wi-Fi", "免費 Wi-Fi", "무료 Wi-Fi")],
     ["tv", "tv", t("TV", "テレビ", "电视", "電視", "TV")],
-    [
-      "toiletries",
-      "toiletries",
-      t("Towels and toiletries", "タオル・アメニティ", "毛巾和洗浴用品", "毛巾和盥洗用品", "수건과 세면용품"),
-    ],
+    // The site lists toiletries, not towels.
+    ["toiletries", "toiletries", t("Toiletries", "アメニティ", "洗浴用品", "盥洗用品", "세면용품")],
     ["free_parking", "parking", t("Free parking", "無料駐車場", "免费停车", "免費停車", "무료 주차")],
     ["elevator", "elevator", t("Lift", "エレベーター", "电梯", "電梯", "엘리베이터")],
     ["rooftop_terrace", "rooftopTerrace", t("Rooftop terrace", "屋上テラス", "屋顶露台", "屋頂露台", "옥상 테라스")],

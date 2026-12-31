@@ -16,13 +16,13 @@
     "address": "住所",
     "addressNote": "タクシーやカーナビでは、日本語の住所をお使いください。",
     "checkIn": "チェックイン",
-    "checkInFrom": "{time}から",
+    "checkInFrom": "{time}から（{zone}）",
     "checkOut": "チェックアウト",
-    "checkOutBy": "{time}まで"
+    "checkOutBy": "{time}まで（{zone}）"
   },
   "tiers": {
     "title": "客室ランク",
-    "intro": "上位のお部屋から順に並べています。タップするとお部屋の詳細へ移動します。",
+    "intro": "上位のお部屋から順に並べています。選ぶとお部屋の詳細へ移動します。",
     "top": "最上級"
   },
   "location": {
@@ -34,13 +34,15 @@
   "rooms": {
     "title": "お部屋を選ぶ",
     "datesPrompt": "日程を入力すると、料金の確認とご予約ができます。",
-    "stay": "{checkIn}〜{checkOut}・{nights}泊・{guests}名・{rooms}室",
+    "stay": "<date>{checkIn}</date>〜<date>{checkOut}</date>・{nights}泊・{guests}名・{rooms}室",
     "noDates": "日程を入力すると料金が表示されます",
     "chooseDates": "日程を選ぶ",
     "soldOutAll": "この日程は全室満室です",
     "soldOutAllHint": "日程を1日ずらすだけで空室が見つかることもあります。別の日程をお試しください。",
     "tooSmallAll": "ご人数に合うお部屋がありません",
     "tooSmallAllHint": "お部屋の数を増やして分かれてご宿泊いただくか、ご人数を変更してください。",
+    "fewerAll": "1回のご予約には客室数が多すぎます",
+    "fewerAllHint": "1回のご予約は同じタイプのお部屋に限られ、この日程にご希望の数が空いているタイプはありません。下のボタンでお部屋の数を減らし、残りは別にご予約ください。",
     "tierFilter": "{tier}以上の客室を表示しています。",
     "showAll": "すべての客室を表示",
     "topTier": "{tier}・最上級",
@@ -56,12 +58,16 @@
     "onlyLeft": "残り{count}室",
     "soldOut": "この日程は満室です",
     "tooSmall": "{guests}名様では定員を超えています",
+    "onlyUnits": "このタイプのお部屋は{count}室のみです",
+    "onlyFree": "この日程で空いているのは{count}室のみです",
+    "fewerRooms": "{count}室で料金を見る",
     "amenities": "客室の設備",
     "moreAmenities": "ほか{count}件"
   },
   "ratePlan": {
     "nonRefundable": "キャンセルしても返金されません",
     "freeUntil": "{deadline}まで無料でキャンセルできます",
+    "freeThrough": "{date}まで無料でキャンセルできます（{zone}）",
     "freeEnded": "無料キャンセル期間は終了しました。現在のキャンセル料は合計金額の{percent}%です",
     "freeEndedFull": "無料キャンセル期間は終了しました。現在キャンセルすると全額がかかります",
     "chargeNow": "現在キャンセルすると、合計金額の{percent}%のキャンセル料がかかります",
@@ -70,6 +76,7 @@
     "holding": "確保中…",
     "label": "{room}・{plan}",
     "stayLength": "{nights}泊・{rooms}室",
+    "fees": "合計に諸費用{amount}を含みます",
     "perNightRooms": "1泊あたり・{rooms}室分",
     "policy": "キャンセルポリシー"
   },
@@ -99,8 +106,10 @@
     "dates": "{checkIn}〜{checkOut}",
     "soldOut": "満室",
     "tooSmall": "定員超過",
+    "fewer": "空室数が不足",
     "changeDates": "日程を変更",
     "changeGuests": "人数を変更",
+    "changeRooms": "客室数を変更",
     "book": "予約する",
     "holding": "確保中…",
     "selection": "{room}・{plan}"

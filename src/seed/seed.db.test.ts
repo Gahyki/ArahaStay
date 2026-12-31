@@ -135,9 +135,9 @@ describeDb("the seed", (database) => {
     const deadline = freeCancellationDeadline(plan14?.policy ?? (null as never));
     expect(deadline).toEqual(localToInstant(addDays(stay.checkIn, -14), "00:00", SITE_TIME_ZONE));
     const text = renderPolicyText(plan14?.policy ?? (null as never), "en", hotelI18n);
-    expect(text).toContain(`Free cancellation until ${formatZonedDateTime(deadline as Date, SITE_TIME_ZONE, "en")}.`);
-    expect(text).toMatch(/^Free cancellation until \w{3}, \w{3} \d+, \d{4}, 00:00 JST\.$/m);
-    expect(text).toMatch(/All times are Japan Standard Time \(JST, Asia\/Tokyo\)\. Check-in is .*, 15:00 JST\.$/);
+    expect(text).toContain(`Free cancellation before ${formatZonedDateTime(deadline as Date, SITE_TIME_ZONE, "en")}.`);
+    expect(text).toMatch(/^Free cancellation before \w{3}, \w{3} \d+, \d{4}, 00:00 JST\.$/m);
+    expect(text).toMatch(/All times are Japan Standard Time \(JST\)\. Check-in is .*, 15:00 JST\.$/);
     expect(text).not.toMatch(/hours before check-in/);
     expect(text).toMatch(/costs 100% of the total price/);
     expect(roomOf("family-suite").ratePlan.refundable).toBe(true);

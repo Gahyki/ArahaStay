@@ -6,16 +6,19 @@ import type { StaysTranslator } from "./translator";
 
 type Chosen = StayQuery & { stay: NonNullable<StayQuery["stay"]> };
 
-/** "Thu, Dec 31, 2026 – Sat, Jan 2, 2027 · 2 nights · 2 guests · 1 room", dates by TheHotel's formatDate. */
-export function stayText(query: Chosen, locale: Locale, t: StaysTranslator): string {
+/**
+ * The values of rooms.stay, "Thu, Dec 31, 2026 – Sat, Jan 2, 2027 · 2 nights · 2 guests · 1 room", dates by TheHotel's
+ * formatDate; its <date> tags mark each date, which the page keeps on one line.
+ */
+export function stayValues(query: Chosen, locale: Locale) {
   const { checkIn, checkOut } = query.stay;
-  return t("rooms.stay", {
+  return {
     checkIn: formatDate(checkIn, locale),
     checkOut: formatDate(checkOut, locale),
     nights: nightsBetween(checkIn, checkOut),
     guests: query.guests,
     rooms: query.rooms,
-  });
+  };
 }
 
 /** Month and day only, for the phone's bottom bar: "Dec 31 – Jan 2". Calendar dates at the building. */

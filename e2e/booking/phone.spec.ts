@@ -1,5 +1,6 @@
 import { holdAnyRoom } from "../support/api";
 import { watchForErrors } from "../support/errors";
+import { expectLeftOf, NARROW_PHONE } from "../support/layout";
 import { text } from "../support/messages";
 import { LOCALES } from "../support/plan";
 import { expect, test } from "../support/test";
@@ -33,6 +34,12 @@ for (const locale of LOCALES) {
     await expect(payButton).toHaveText(text(locale, "booking", "payment.pay"));
     // The in-page Pay button is for larger screens.
     await expect(page.locator('[data-testid="pay-step"] button[type="submit"]')).toBeHidden();
+    // On the narrowest phone the total still ends before Pay, the language switcher down to its globe.
+    const phone = page.viewportSize();
+    if (!phone) throw new Error("no viewport");
+    await page.setViewportSize({ ...NARROW_PHONE });
+    await expectLeftOf(bar.getByTestId("bar-total").locator("[data-price-amount]"), payButton);
+    await page.setViewportSize(phone);
 
     // Pay with nothing filled in, from the top of the page as a guest arrives: the first field and its error come
     // into view above the bar, not behind it.

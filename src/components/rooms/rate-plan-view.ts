@@ -4,7 +4,7 @@ import { renderPolicyText } from "@gahyki/thehotel/i18n";
 import { computeTax, type PriceQuote } from "@gahyki/thehotel/pricing";
 import type { RatePlanOffer } from "@gahyki/thehotel/search";
 import { hotelI18n, localize } from "@/i18n/hotel";
-import { formatZonedDateTime } from "@/lib/hotel-time";
+import { freeUntilValues } from "@/lib/hotel-time";
 import type { StaysTranslator } from "./translator";
 
 export interface RatePlanSummary {
@@ -18,6 +18,8 @@ export interface RatePlanSummary {
   perNight: number | null;
   nights: number;
   rooms: number;
+  /** The fees inside the total (a cleaning fee, say), which the nightly price leaves out; 0 without any. */
+  fees: number;
   /** Free cancellation until a deadline in the building's zone, what cancelling costs now, or non-refundable. */
   cancellation: string;
   /** True while cancelling is still free. */
@@ -37,7 +39,9 @@ export function ratePlanSummary(
   let cancellation: string;
   if (!plan.refundable) cancellation = t("ratePlan.nonRefundable");
   else if (freeNow) {
-    cancellation = t("ratePlan.freeUntil", { deadline: formatZonedDateTime(deadline, policy.timezone, locale) });
+    const until = freeUntilValues(deadline, policy.timezone, locale);
+    cancellation =
+      until.key === "freeThrough" ? t("ratePlan.freeThrough", until.values) : t("ratePlan.freeUntil", until.values);
   } else {
     const { chargeBasisPoints } = evaluateCancellation(policy, { at: now, total: quote.total, paid: 0 });
     const full = chargeBasisPoints >= 10_000;
@@ -55,6 +59,7 @@ export function ratePlanSummary(
     perNight: nightlyPrice(quote),
     nights: quote.nights,
     rooms: quote.rooms,
+    fees: quote.feeTotal,
     cancellation,
     freeNow,
     policyText: renderPolicyText(policy, locale, hotelI18n),

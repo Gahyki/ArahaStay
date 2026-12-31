@@ -1,12 +1,14 @@
-import { BedDouble, CalendarX, CircleCheck, Crown, Info, Users } from "lucide-react";
+import { BedDouble, CalendarX, CircleCheck, Crown, DoorOpen, Info, Users } from "lucide-react";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { AmenityGlyph } from "@/components/property/AmenityList";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Price } from "@/components/ui/Price";
+import { Link } from "@/i18n/navigation";
+import { formatPrice } from "@/lib/price";
 import { RatePlanOption } from "./RatePlanOption";
 import type { RatePlanSummary } from "./rate-plan-view";
 import type { RoomCardView } from "./room-view";
@@ -106,6 +108,18 @@ export function RoomCard({ room }: { room: RoomCardView }) {
               {t("soldOut")}
             </Unavailable>
           )}
+          {availability.kind === "fewer" && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Unavailable icon={<DoorOpen aria-hidden="true" className="size-5 shrink-0" strokeWidth={1.75} />}>
+                {availability.text}
+              </Unavailable>
+              {availability.action && (
+                <Link href={availability.action.href} className={buttonClass("secondary")} data-fewer-rooms="">
+                  {availability.action.label}
+                </Link>
+              )}
+            </div>
+          )}
           {availability.kind === "too_small" && (
             <Unavailable icon={<Users aria-hidden="true" className="size-5 shrink-0" strokeWidth={1.75} />}>
               {availability.text}
@@ -127,6 +141,7 @@ export function RoomCard({ room }: { room: RoomCardView }) {
 
 function RatePlan({ plan, room }: { plan: RatePlanSummary; room: string }) {
   const t = useTranslations("stays.ratePlan");
+  const locale = useLocale();
   return (
     <RatePlanOption
       id={plan.id}
@@ -168,6 +183,11 @@ function RatePlan({ plan, room }: { plan: RatePlanSummary; room: string }) {
           <span className="block text-sm text-ink-600">
             {t("stayLength", { nights: plan.nights, rooms: plan.rooms })}
           </span>
+          {plan.fees > 0 && (
+            <span className="block text-sm text-ink-600" data-fees={plan.fees}>
+              {t("fees", { amount: formatPrice(plan.fees, plan.currency, locale) })}
+            </span>
+          )}
         </>
       }
       policy={

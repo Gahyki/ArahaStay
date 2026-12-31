@@ -1,7 +1,7 @@
 import type { APIRequestContext, PlaywrightWorkerArgs } from "@playwright/test";
 import { errorMessage } from "../src/i18n/hotel";
-import { messages } from "./support/messages";
-import { type Locale, plan } from "./support/plan";
+import { messages, text } from "./support/messages";
+import { BUILDING, type Locale, openStay, plan } from "./support/plan";
 import { expect, test } from "./support/test";
 
 // Japanese is the default. A first visit (no NEXT_LOCALE cookie) follows Accept-Language to a language the site has.
@@ -141,4 +141,26 @@ test("a missing file outside every locale gets the not-found page in Japanese, i
   expect(response?.status()).toBe(404);
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+});
+
+test("switching language keeps the stay: the same dates, guests and prices, now in Korean", async ({
+  page,
+  isMobile,
+}, testInfo) => {
+  const stay = openStay("stays", 0, testInfo);
+  const query = `checkIn=${stay.checkIn}&checkOut=${stay.checkOut}&guests=4&rooms=1`;
+  await page.goto(`/en/stays/${BUILDING}?${query}`);
+  const totals = () => page.locator("[data-total]").evaluateAll((all) => all.map((one) => one.dataset.total));
+  const before = await totals();
+  expect(before.length).toBeGreaterThan(0);
+
+  const switcher = isMobile ? page.locator('[data-bottom-bar="page"]') : page.locator("header");
+  await switcher.getByRole("button", { name: /English/ }).click();
+  await page.getByRole("link", { name: "한국어" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+  expect(`${new URL(page.url()).pathname}?${new URL(page.url()).searchParams}`).toBe(`/ko/stays/${BUILDING}?${query}`);
+  await expect(page.locator("[data-stay-summary]")).toContainText(
+    text("ko", "booking", "summary.guests", { count: 4 }),
+  );
+  expect(await totals()).toEqual(before);
 });

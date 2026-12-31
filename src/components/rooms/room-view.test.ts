@@ -190,6 +190,77 @@ describe("availability", () => {
     expect(noRoomReason([])).toBeNull();
   });
 
+  describe("fewer rooms free than asked for", () => {
+    const royal = roomType("royal", { maxGuests: 15 });
+    const large = roomType("suite", { maxGuests: 8 });
+    const cardsFor = (guests: number, rooms: number, units: [string, { available: number; total: number }][]) =>
+      roomCards(
+        { slug: "test-stay", roomTypes: [royal, large], offers: [] },
+        {
+          ...context,
+          occupancy: { adults: guests, children: 0, rooms },
+          units: new Map(units),
+          roomsHref: (count) => `/stays/test-stay?rooms=${count}#rooms`,
+        },
+      );
+
+    it("says a one-unit room is one room, not sold out, and offers it as one room", () => {
+      const cards = cardsFor(6, 2, [
+        [royal.id, { available: 1, total: 1 }],
+        [large.id, { available: 1, total: 2 }],
+      ]);
+      expect(cards.map((card) => card.availability)).toEqual([
+        {
+          kind: "fewer",
+          text: "There's only one room of this kind",
+          action: { label: "Show prices for 1 room", href: "/stays/test-stay?rooms=1#rooms" },
+        },
+        {
+          kind: "fewer",
+          text: "Only one room of this kind free for these dates",
+          action: { label: "Show prices for 1 room", href: "/stays/test-stay?rooms=1#rooms" },
+        },
+      ]);
+      expect(noRoomReason(cards)).toBe("fewer");
+    });
+
+    it("offers two of three asked for", () => {
+      const [, card] = cardsFor(6, 3, [
+        [royal.id, { available: 1, total: 1 }],
+        [large.id, { available: 2, total: 2 }],
+      ]);
+      expect(card?.availability).toEqual({
+        kind: "fewer",
+        text: "There are only 2 rooms of this kind",
+        action: { label: "Show prices for 2 rooms", href: "/stays/test-stay?rooms=2#rooms" },
+      });
+    });
+
+    it("offers nothing when that many do not sleep the party, and never says other dates would help", () => {
+      // 16 guests: the Royal Family Suite sleeps 15, and the other is full.
+      const cards = cardsFor(16, 2, [
+        [royal.id, { available: 1, total: 1 }],
+        [large.id, { available: 0, total: 2 }],
+      ]);
+      expect(cards.map((card) => card.availability)).toEqual([
+        { kind: "fewer", text: "There's only one room of this kind", action: null },
+        { kind: "sold_out" },
+      ]);
+      expect(noRoomReason(cards)).toBe("sold_out");
+      const alone = cardsFor(16, 2, [[royal.id, { available: 1, total: 1 }]]).slice(0, 1);
+      expect(noRoomReason(alone)).toBe("too_small");
+    });
+
+    it("is sold out when none is free, or as many as asked for are and TheHotel still offered none", () => {
+      const cards = cardsFor(6, 2, [
+        [royal.id, { available: 0, total: 1 }],
+        [large.id, { available: 2, total: 2 }],
+      ]);
+      expect(cards.map((card) => card.availability.kind)).toEqual(["sold_out", "sold_out"]);
+      expect(noRoomReason(cards)).toBe("sold_out");
+    });
+  });
+
   it("asks for dates when no stay was given", () => {
     const [card] = roomCards(
       { slug: "test-stay", roomTypes: [roomType("royal")], offers: null },

@@ -38,24 +38,30 @@ describe("cancellation", () => {
     );
   });
 
-  it("writes the building's midnight deadline on the 24-hour clock in every language, as the policy text does", () => {
+  it("names the last free day for the building's midnight deadline, and the policy text the deadline, on the 24-hour clock", () => {
     // The building's own policy: free until 00:00 on the 14th day before the 15:00 check-in.
     const plan = ratePlan(true, 82_500, {
       policy: { ...policy(true), rules: [{ hoursBeforeCheckIn: FREE_UNTIL_HOURS, chargeBasisPoints: 0 }] },
     });
     const at = (locale: Locale) =>
       ratePlanSummary(plan, { locale, t: staysT(locale), now: new Date("2026-12-20T00:00:00Z") });
-    expect(at("en").cancellation).toBe("Free cancellation until Sun, Dec 27, 2026, 00:00 JST");
-    expect(at("zh-TW").cancellation).toContain("2026年12月27日週日 00:00 日本時間");
-    expect(at("ko").cancellation).toContain("2026년 12월 27일 (일) 00:00 일본 시간");
-    expect(at("ja").cancellation).toContain("2026年12月27日(日) 00:00 日本時間");
+    // 00:00 on 27 December: 26 December is the last free day, which "until 27 December" would hide.
+    expect(at("en").cancellation).toBe("Free cancellation until the end of Sat, Dec 26, 2026 (JST)");
+    expect(at("ja").cancellation).toBe("2026年12月26日(土)まで無料でキャンセルできます（日本時間）");
+    expect(at("zh-TW").cancellation).toBe("2026年12月26日週六（日本時間）當天及之前可免費取消");
+    expect(at("ko").cancellation).toBe("2026년 12월 26일 (토)까지 무료로 취소하실 수 있습니다(일본 시간)");
     expect(at("en").policyText.split("\n")).toEqual([
-      "Free cancellation until Sun, Dec 27, 2026, 00:00 JST.",
-      "After Sun, Dec 27, 2026, 00:00 JST, cancelling or not showing up costs 100% of the total price.",
-      "All times are Japan Standard Time (JST, Asia/Tokyo). Check-in is Sun, Jan 10, 2027, 15:00 JST.",
+      "Free cancellation before Sun, Dec 27, 2026, 00:00 JST.",
+      "From Sun, Dec 27, 2026, 00:00 JST, cancelling or not showing up costs 100% of the total price.",
+      "All times are Japan Standard Time (JST). Check-in is Sun, Jan 10, 2027, 15:00 JST.",
     ]);
-    expect(at("zh-TW").policyText).toContain("截至2026年12月27日週日 00:00 日本時間，可免費取消。");
-    expect(at("ko").policyText).toContain("2026년 12월 27일 (일) 00:00 일본 시간까지는 무료로 취소할 수 있습니다.");
+    expect(at("ja").policyText.split("\n")).toEqual([
+      "2026年12月27日(日) 00:00 日本時間より前であれば、無料でキャンセルできます。",
+      "2026年12月27日(日) 00:00 日本時間以降のキャンセル、および無断不泊（ノーショー）の場合は、合計金額の100%を申し受けます。",
+      "時刻はすべて日本時間（JST）です。チェックインは2027年1月10日(日) 15:00 日本時間です。",
+    ]);
+    expect(at("zh-TW").policyText).toContain("2026年12月27日週日 00:00 日本時間之前可免費取消。");
+    expect(at("ko").policyText).toContain("2026년 12월 27일 (일) 00:00 일본 시간 전까지는 무료로 취소할 수 있습니다.");
     for (const locale of ["en", "zh-TW", "ko", "zh-CN", "ja"] as const) {
       expect(`${at(locale).cancellation}\n${at(locale).policyText}`).not.toMatch(/AM|PM|上午|下午|오전|오후| 0:00/);
     }
@@ -145,6 +151,12 @@ describe("prices", () => {
   it("adds a night's own tax where the prices leave it out, never the total over the nights", () => {
     // 34,546 yen with its 10% (3,454, rounded down) is 38,000; the tax once on two nights, 69,092 yen, is 6,909.
     expect(summaryOf(nights([34_546, 34_546], 1, false))).toMatchObject({ total: 76_001, perNight: 38_000 });
+  });
+
+  it("says what the total holds in fees, which the nightly price leaves out", () => {
+    // test-data's quote has a ¥3,000 cleaning fee; the building's own have none.
+    expect(ratePlanSummary(ratePlan(true, 57_000), { ...en, now: new Date(0) }).fees).toBe(3_000);
+    expect(summaryOf(nights([shoulder, shoulder])).fees).toBe(0);
   });
 
   it("gives no nightly price when the nights cost different amounts", () => {

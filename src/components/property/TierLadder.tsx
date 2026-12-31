@@ -17,8 +17,11 @@ export function TierLadder({ tiers }: { tiers: TierStep[] }) {
             >
               {tier.top ? <Crown className="size-4" strokeWidth={2} /> : index + 1}
             </span>
-            <span className="min-w-0 flex-1 font-semibold">{tier.name}</span>
-            {tier.top && <Badge>{t("top")}</Badge>}
+            {/* The badge under the name, so the longest tier name still fits the side column on one line. */}
+            <span className="min-w-0 flex-1">
+              <span className="phrase block font-semibold">{tier.name}</span>
+              {tier.top && <Badge>{t("top")}</Badge>}
+            </span>
           </>
         );
         return (

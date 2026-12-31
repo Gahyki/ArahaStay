@@ -31,8 +31,9 @@ export function ReviewQuote({ review, context, short = false }: Props) {
         </span>
         {review.source === "sample" && <Badge tone="sand">{t("sampleBadge")}</Badge>}
       </div>
-      {/* Short quotes end on a sentence; the clamp is only a backstop for a very long first one. */}
-      <blockquote lang={shown.lang} className={`text-ink-900 ${short ? "line-clamp-5" : ""}`}>
+      {/* Short quotes end on a sentence that fits the narrowest card (three across from 768 px); the clamp only stops
+          a very long first one. */}
+      <blockquote lang={shown.lang} className={`text-ink-900 ${short ? "line-clamp-10" : ""}`}>
         <p>{short ? excerpt(shown.text) : shown.text}</p>
       </blockquote>
       <figcaption className="mt-auto text-sm text-ink-600">

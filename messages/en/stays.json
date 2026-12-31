@@ -16,13 +16,13 @@
     "address": "Address",
     "addressNote": "Show the Japanese address to taxi drivers, or enter it in car navigation.",
     "checkIn": "Check-in",
-    "checkInFrom": "From {time}",
+    "checkInFrom": "From {time} {zone}",
     "checkOut": "Check-out",
-    "checkOutBy": "By {time}"
+    "checkOutBy": "By {time} {zone}"
   },
   "tiers": {
     "title": "Room tiers",
-    "intro": "From the top down. Tap one to see its rooms.",
+    "intro": "From the top down. Choose one to see its rooms.",
     "top": "Top tier"
   },
   "location": {
@@ -34,13 +34,15 @@
   "rooms": {
     "title": "Choose your room",
     "datesPrompt": "Add your dates to see prices and book.",
-    "stay": "{checkIn} – {checkOut} · {nights, plural, one {# night} other {# nights}} · {guests, plural, one {# guest} other {# guests}} · {rooms, plural, one {# room} other {# rooms}}",
+    "stay": "<date>{checkIn}</date> – <date>{checkOut}</date> · {nights, plural, one {# night} other {# nights}} · {guests, plural, one {# guest} other {# guests}} · {rooms, plural, one {# room} other {# rooms}}",
     "noDates": "Add dates to see prices",
     "chooseDates": "Choose dates",
     "soldOutAll": "Fully booked for these dates",
     "soldOutAllHint": "Try other dates: even a day earlier or later can open up rooms.",
     "tooSmallAll": "Not enough beds for your group",
     "tooSmallAllHint": "Add a room to split your group, or change the number of guests.",
+    "fewerAll": "Too many rooms for one booking",
+    "fewerAllHint": "A booking is for rooms of one kind, and none has that many free for these dates. Choose fewer rooms below, and book any others separately.",
     "tierFilter": "Showing {tier} and better.",
     "showAll": "Show every room",
     "topTier": "{tier} · Top tier",
@@ -56,12 +58,16 @@
     "onlyLeft": "Only {count} left",
     "soldOut": "Sold out for these dates",
     "tooSmall": "Not enough beds for {guests} guests",
+    "onlyUnits": "{count, plural, one {There's only one room of this kind} other {There are only # rooms of this kind}}",
+    "onlyFree": "Only {count, plural, one {one room} other {# rooms}} of this kind free for these dates",
+    "fewerRooms": "Show prices for {count, plural, one {1 room} other {# rooms}}",
     "amenities": "In this room",
     "moreAmenities": "+{count} more"
   },
   "ratePlan": {
     "nonRefundable": "No refund if you cancel",
     "freeUntil": "Free cancellation until {deadline}",
+    "freeThrough": "Free cancellation until the end of {date} ({zone})",
     "freeEnded": "Free cancellation has ended: cancelling now costs {percent}% of the total",
     "freeEndedFull": "Free cancellation has ended: cancelling now costs the full price",
     "chargeNow": "Cancelling now costs {percent}% of the total",
@@ -70,6 +76,7 @@
     "holding": "Holding…",
     "label": "{room}, {plan}",
     "stayLength": "{nights, plural, one {# night} other {# nights}}, {rooms, plural, one {# room} other {# rooms}}",
+    "fees": "Total includes {amount} in fees",
     "perNightRooms": "per night, {rooms} rooms",
     "policy": "Cancellation policy"
   },
@@ -99,8 +106,10 @@
     "dates": "{checkIn} – {checkOut}",
     "soldOut": "Sold out",
     "tooSmall": "No room fits",
+    "fewer": "Fewer rooms free",
     "changeDates": "Change dates",
     "changeGuests": "Edit guests",
+    "changeRooms": "Change rooms",
     "book": "Book",
     "holding": "Holding…",
     "selection": "{room}, {plan}"

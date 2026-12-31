@@ -67,8 +67,8 @@
     "heading": "價格與取消政策",
     "checkIn": "入住",
     "checkOut": "退房",
-    "from": "{time}起",
-    "until": "{time}前",
+    "from": "{time}起（{zone}）",
+    "until": "{time}前（{zone}）",
     "breakdown": "價格明細",
     "roomLine": "房價 {nights, plural, other {#晚}} × {rate}",
     "roomsLine": "房價 {rooms, plural, other {#間}}，{nights, plural, other {#晚}} × {rate}",
@@ -79,6 +79,7 @@
     "total": "總金額",
     "policy": "取消政策",
     "freeUntil": "{deadline}前可免費取消",
+    "freeThrough": "{date}（{zone}）當天及之前可免費取消",
     "freeEnded": "免費取消期限已於{deadline}結束。",
     "noFree": "此方案不提供免費取消。"
   },

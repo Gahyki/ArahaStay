@@ -191,7 +191,7 @@ npx vercel@69.11.1 schedules executions list hotel-jobs --since 1h
 
 ```sh
 site=https://<your production domain>
-curl -s "$site/api/hotel/health"                                # {"data":{"ok":true,"properties":3,...,"holdCap":true}}
+curl -s "$site/api/hotel/health"                                # {"data":{"ok":true,"properties":1,...,"holdCap":true}} (properties: the buildings listed)
 curl -s -o /dev/null -w '%{http_code}\n' "$site/ja/admin"       # 404: admin is closed on deployments
 curl -s -o /dev/null -w '%{http_code}\n' -X POST "$site/api/jobs"  # 401 without the cron secret
 curl -s -w '%{http_code}\n' "$site/no-such-file.txt" | grep -o '<html lang="ja">\|404$'  # both: the static not-found page

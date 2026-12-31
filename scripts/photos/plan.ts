@@ -171,7 +171,8 @@ export const plan: PhotoPlan = {
       ),
     },
   },
-  // Phones show a narrow slice: keep the set dining table in it, not the fridge at the photo's center.
+  // Phones show a narrow, full-height slice: the kitchen side, not the fridge at the photo's center. The dining table
+  // sits under the search card there at any position; a portrait photo of the owner's would fit phones better.
   hero: { photo: "living-dining-teal", position: "90% 50%" },
   properties: {
     "araha-stay": {

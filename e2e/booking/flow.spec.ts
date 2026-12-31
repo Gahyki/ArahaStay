@@ -1,26 +1,40 @@
 import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
 import type { IsoDate, Stay } from "@gahyki/thehotel";
 import { freeCancellationDeadline } from "@gahyki/thehotel/cancellation";
 import { formatDate } from "@gahyki/thehotel/client";
-import { addDays } from "@gahyki/thehotel/dates";
+import { addDays, instantToLocal } from "@gahyki/thehotel/dates";
 import type { APIResponse, Page, TestInfo } from "@playwright/test";
 import { SITE_TIME_ZONE } from "../../src/i18n/hotel";
 import { formatZonedDateTime, zoneLabel } from "../../src/lib/hotel-time";
 import { guests, holdAnyRoom, placeBooking } from "../support/api";
 import { bookingsOfHold, cancelBookingsOf, holdOf } from "../support/db";
 import { watchForErrors } from "../support/errors";
+import { waitForEmail } from "../support/mail";
 import { text } from "../support/messages";
 import { LOCALES, type Locale, openStay, plan } from "../support/plan";
 import { expect, test } from "../support/test";
 import { chooseMethod, expectConfirmation, fillGuest, guestName, lane, pay, runIndex } from "./helpers";
 
-/** The review's free-cancellation line: until the deadline while it is ahead, else when it ended. */
+/**
+ * The review's and the confirmation's free-cancellation line: while it is ahead, the last free day (the deadline is
+ * 00:00 in Japan on the 14th day before check-in, so the day before it); else when it ended.
+ */
 async function expectFreeCancellation(page: Page, holdId: string, locale: Locale, state: "until" | "ended") {
   const deadline = freeCancellationDeadline((await holdOf(holdId)).policy);
   if (!deadline) throw new Error("this rate has no free window");
-  const key = state === "until" ? "review.freeUntil" : "review.freeEnded";
-  const when = formatZonedDateTime(deadline, SITE_TIME_ZONE, locale);
-  await expect(page.getByTestId("free-until")).toHaveText(text(locale, "booking", key, { deadline: when }));
+  const line = page.getByTestId("free-until");
+  if (state === "ended") {
+    const when = formatZonedDateTime(deadline, SITE_TIME_ZONE, locale);
+    await expect(line).toHaveText(text(locale, "booking", "review.freeEnded", { deadline: when }));
+    return;
+  }
+  const local = instantToLocal(deadline, SITE_TIME_ZONE);
+  expect(local.time).toBe("00:00");
+  const date = formatDate(addDays(local.date, -1), locale);
+  await expect(line).toHaveText(
+    text(locale, "booking", "review.freeThrough", { date, zone: zoneLabel(SITE_TIME_ZONE, locale) }),
+  );
 }
 
 for (const locale of LOCALES) {
@@ -154,8 +168,16 @@ test("same-day booking: tonight, from 15:00 in Japan, past the free cancellation
     await fillGuest(page, locale);
     await chooseMethod(page, "card");
     await pay(page, testInfo);
-    await expectConfirmation(page, locale);
+    const bookingId = await expectConfirmation(page, locale);
     await expect(page.getByTestId("confirmation")).toContainText(formatDate(plan.today, locale));
+    // The policy as accepted opens with a deadline already past, so the confirmation and the email say so first.
+    await expectFreeCancellation(page, holdId, locale, "ended");
+    const deadline = freeCancellationDeadline((await holdOf(holdId)).policy) ?? new Date(Number.NaN);
+    const freeEnded: string = JSON.parse(readFileSync(`messages/${locale}/email.json`, "utf8")).policy.freeEnded;
+    const email = await waitForEmail({ bookingId, kind: "booking_confirmation" });
+    expect(email.text).toContain(
+      freeEnded.replace("{deadline}", formatZonedDateTime(deadline, SITE_TIME_ZONE, locale)),
+    );
     expect(errors).toEqual([]);
   } finally {
     await cancelBookingsOf(holdId);
@@ -181,6 +203,7 @@ test("the leap stay, 27 February to 1 March across the 29th: three nights", asyn
     await chooseMethod(page, "card");
     await pay(page, testInfo);
     await expectConfirmation(page, locale);
+    await expectFreeCancellation(page, holdId, locale, "until");
     const [booking] = await bookingsOfHold(holdId);
     expect(booking?.nights).toBe(3);
     expect(booking?.quote.lines.filter((line) => line.kind === "room_night").map((line) => line.date)).toEqual([

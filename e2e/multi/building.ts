@@ -1,6 +1,6 @@
 import type { IsoDate } from "@gahyki/thehotel";
 import { addDays, localToInstant } from "@gahyki/thehotel/dates";
-import { buildPropertyFixture, fixtureId, type PropertyFixture } from "@gahyki/thehotel/testing";
+import { type BedMix, buildPropertyFixture, fixtureId, type PropertyFixture } from "@gahyki/thehotel/testing";
 import { SITE_TIME_ZONE } from "../../src/i18n/hotel.ts";
 import { buildSeed, type SeedData } from "../../src/seed/build.ts";
 import { photoFields } from "../../src/seed/content.ts";
@@ -11,10 +11,10 @@ import { t } from "../../src/seed/text.ts";
 // lists both buildings (results, region filter, a rating across them), as it will once a real second one exists. Its
 // address uses block number 0, which no real address has. Plain Node runs this file (e2e/multi/seed.ts).
 
-export const SECOND = { slug: "miyakojima-test", region: "miyako", tierCount: 3 } as const;
+export const SECOND = { slug: "miyakojima-test", region: "miyako" } as const;
 
 /** Its ladder, top first, in other classes than Araha Stay's suites, so the minimum tier matches across by class. */
-export const SECOND_TIERS = [
+const SECOND_TIERS = [
   {
     code: "ocean-suite",
     kind: "suite",
@@ -34,7 +34,16 @@ export const SECOND_TIERS = [
 
 const UNITS = 3;
 
-export const secondBuilding: PropertyFixture = buildPropertyFixture({
+/** Every bed kind spelled out: the fixture builder adds two double beds to any room that names none. */
+const beds = ({ queen = 0, single = 0 }: { queen?: number; single?: number }): BedMix => ({
+  kingBeds: 0,
+  queenBeds: queen,
+  doubleBeds: 0,
+  singleBeds: single,
+  sofaBeds: 0,
+});
+
+const fixture = buildPropertyFixture({
   n: 2,
   slug: SECOND.slug,
   region: {
@@ -46,9 +55,48 @@ export const secondBuilding: PropertyFixture = buildPropertyFixture({
   tiers: [...SECOND_TIERS],
   rules: [{ hoursBeforeCheckIn: 72, chargeBasisPoints: 0 }],
   roomTypes: {
-    "ocean-suite": { name: SECOND_TIERS[0].name, queenBeds: 2, maxGuests: 4, sizeSqm: 60, nightlyRate: 30_000 },
-    "deluxe-double": { name: SECOND_TIERS[1].name, queenBeds: 1, maxGuests: 2, sizeSqm: 36, nightlyRate: 20_000 },
-    "standard-twin": { name: SECOND_TIERS[2].name, singleBeds: 2, maxGuests: 2, sizeSqm: 28, nightlyRate: 14_000 },
+    "ocean-suite": {
+      name: SECOND_TIERS[0].name,
+      description: t(
+        "A made-up suite with two queen beds, for the tests.",
+        "テスト用の架空のスイート。クイーンベッド2台。",
+        "测试用的虚构套房，两张大床。",
+        "測試用的虛構套房，兩張大床。",
+        "테스트용 가상의 스위트, 퀸베드 2개.",
+      ),
+      ...beds({ queen: 2 }),
+      maxGuests: 4,
+      sizeSqm: 60,
+      nightlyRate: 30_000,
+    },
+    "deluxe-double": {
+      name: SECOND_TIERS[1].name,
+      description: t(
+        "A made-up room with a queen bed, for the tests.",
+        "テスト用の架空の客室。クイーンベッド1台。",
+        "测试用的虚构客房，一张大床。",
+        "測試用的虛構客房，一張大床。",
+        "테스트용 가상의 객실, 퀸베드 1개.",
+      ),
+      ...beds({ queen: 1 }),
+      maxGuests: 2,
+      sizeSqm: 36,
+      nightlyRate: 20_000,
+    },
+    "standard-twin": {
+      name: SECOND_TIERS[2].name,
+      description: t(
+        "A made-up room with two single beds, for the tests.",
+        "テスト用の架空の客室。シングルベッド2台。",
+        "测试用的虚构客房，两张单人床。",
+        "測試用的虛構客房，兩張單人床。",
+        "테스트용 가상의 객실, 싱글베드 2개.",
+      ),
+      ...beds({ single: 2 }),
+      maxGuests: 2,
+      sizeSqm: 28,
+      nightlyRate: 14_000,
+    },
   },
   property: {
     name: t("Miyakojima Test Building", "宮古島テスト棟", "宫古岛测试楼", "宮古島測試棟", "미야코지마 테스트동"),
@@ -86,6 +134,28 @@ export const secondBuilding: PropertyFixture = buildPropertyFixture({
     checkOutTime: "10:00",
   },
 });
+
+/** The builder's English-only plans, policy and fee, named in every language; the ¥3,000 cleaning fee stays. */
+const secondBuilding: PropertyFixture = {
+  ...fixture,
+  policy: {
+    ...fixture.policy,
+    name: t(
+      "Free cancellation until 72 hours before check-in",
+      "チェックイン72時間前まで無料キャンセル",
+      "入住前72小时可免费取消",
+      "入住前72小時可免費取消",
+      "체크인 72시간 전까지 무료 취소",
+    ),
+  },
+  ratePlans: fixture.ratePlans.map((plan) => ({
+    ...plan,
+    name: plan.refundable
+      ? t("Flexible", "フレキシブル", "灵活价", "彈性價", "유연한 요금")
+      : t("Non-refundable", "返金不可", "不可退款", "不可退款", "환불 불가"),
+  })),
+  fees: fixture.fees.map((fee) => ({ ...fee, name: t("Cleaning fee", "清掃料", "清洁费", "清潔費", "청소비") })),
+};
 
 const BODY_EN = "A sample review of the test building.";
 

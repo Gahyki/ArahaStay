@@ -21,7 +21,13 @@ export function StayBar({ dates, unavailable }: { dates: string | null; unavaila
       </>
     );
   }
-  const tooSmall = unavailable === "too_small";
+  // What the bar says when nothing is on sale, and what its link offers to change.
+  const [status, change] =
+    unavailable === "too_small"
+      ? (["tooSmall", "changeGuests"] as const)
+      : unavailable === "fewer"
+        ? (["fewer", "changeRooms"] as const)
+        : (["soldOut", "changeDates"] as const);
   return (
     <>
       <div className="min-w-0 flex-1 leading-tight">
@@ -33,9 +39,11 @@ export function StayBar({ dates, unavailable }: { dates: string | null; unavaila
         )}
         <p className={`truncate text-ink-600 ${selected ? "text-xs" : "text-sm"}`}>{dates}</p>
         {selected ? (
-          <Price amount={selected.total} currency={selected.currency} />
+          <div data-testid="bar-total">
+            <Price amount={selected.total} currency={selected.currency} />
+          </div>
         ) : (
-          <p className="font-semibold text-ink-900">{t(tooSmall ? "tooSmall" : "soldOut")}</p>
+          <p className="font-semibold text-ink-900">{t(status)}</p>
         )}
       </div>
       {selected ? (
@@ -50,7 +58,7 @@ export function StayBar({ dates, unavailable }: { dates: string | null; unavaila
         </Button>
       ) : (
         <a href="#dates" className={buttonClass("secondary", "md", "shrink-0")}>
-          {t(tooSmall ? "changeGuests" : "changeDates")}
+          {t(change)}
         </a>
       )}
     </>

@@ -55,7 +55,11 @@ for (const locale of LOCALES) {
       expect(errors).toEqual([]);
     });
 
-    test("social proof comes from the seeded reviews and says they are samples", async ({ page, request }) => {
+    test("social proof comes from the seeded reviews and says they are samples", async ({
+      page,
+      request,
+      isMobile,
+    }) => {
       const { properties, rating } = await apiProperties(request);
       expect(rating?.includesSamples).toBe(true);
       const reviews = (await Promise.all(properties.map((property) => apiReviews(request, property.slug)))).flat();
@@ -89,6 +93,20 @@ for (const locale of LOCALES) {
         await expect(quote).toHaveAttribute("lang", locale);
       }
       await expect(proof.getByText(text(locale, "search", "reviews.sampleBadge"), { exact: true })).toHaveCount(3);
+      await expect(proof.getByRole("link", { name: text(locale, "home", "socialProof.allReviews") })).toHaveAttribute(
+        "href",
+        `/${locale}/stays/${building?.slug}#reviews`,
+      );
+      // Whole at every width, three to a row from 768 px (the narrowest cards) as well as swiped on smaller screens.
+      for (const width of isMobile ? [] : [640, 768, 1024, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const quote of await quotes.all()) {
+          expect(await quote.evaluate((shown) => shown.scrollHeight <= shown.clientHeight), `${width} px`).toBe(true);
+        }
+      }
+      for (const quote of await quotes.all()) {
+        expect(await quote.evaluate((shown) => shown.scrollHeight <= shown.clientHeight)).toBe(true);
+      }
     });
 
     test("the place list stays visible when map tiles are blocked", async ({ page, request }) => {

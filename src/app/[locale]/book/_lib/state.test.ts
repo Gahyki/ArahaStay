@@ -21,6 +21,13 @@ const booking = (status: "pending" | "confirmed" | "cancelled" | "checked_in", o
   holdId: other ? "11111111-1111-4111-8111-111111111111" : holdId,
   status,
   cancellation: status === "cancelled" ? ({ code: "attempts_exhausted" } as never) : null,
+  confirmedAt: status === "pending" || status === "cancelled" ? null : now,
+});
+// Confirmed, then cancelled by staff.
+const staffCancelled = () => ({
+  ...booking("cancelled"),
+  cancellation: { code: "staff_cancelled" } as never,
+  confirmedAt: now,
 });
 
 describe("the booking page", () => {
@@ -49,6 +56,12 @@ describe("the booking page", () => {
     expect(state(hold("released"), booking("cancelled"))).toEqual({
       kind: "failed",
       reason: "attempts_exhausted",
+    });
+    // It was made, so the confirmation page says it was cancelled since; staff can cancel a pending one too.
+    expect(state(hold("converted"), staffCancelled())).toEqual({ kind: "confirmed", bookingId });
+    expect(state(hold("released"), { ...staffCancelled(), confirmedAt: null })).toEqual({
+      kind: "failed",
+      reason: "staff_cancelled",
     });
   });
 
@@ -88,6 +101,7 @@ describe("the wallet return page opened again", () => {
     expect(returnPageState(booking("confirmed"), [holdId])).toEqual({ kind: "confirmed", bookingId });
     expect(returnPageState(booking("pending"), [holdId])).toEqual({ kind: "pay", holdId, bookingId });
     expect(returnPageState(booking("cancelled"), [holdId])).toEqual({ kind: "failed", reason: "attempts_exhausted" });
+    expect(returnPageState(staffCancelled(), [holdId])).toEqual({ kind: "confirmed", bookingId });
   });
 });
 

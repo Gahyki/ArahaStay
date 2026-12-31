@@ -1,4 +1,5 @@
 import { toPublicBookingView } from "@gahyki/thehotel/booking";
+import { freeCancellationDeadline } from "@gahyki/thehotel/cancellation";
 import { formatDate } from "@gahyki/thehotel/client";
 import { CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
@@ -7,6 +8,8 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
+import { CancellationState } from "@/components/booking/CancellationState";
+import { freeCancellation } from "@/components/booking/cancellation";
 import { displayName } from "@/components/booking/guest-form";
 import { searchHrefFor } from "@/components/booking/links";
 import { Notice } from "@/components/booking/Notice";
@@ -18,7 +21,7 @@ import { Price } from "@/components/ui/Price";
 import { sendsEmail } from "@/email/transport";
 import { localize } from "@/i18n/hotel";
 import { routing } from "@/i18n/routing";
-import { formatZonedTime } from "@/lib/hotel-time";
+import { zonedTimeParts } from "@/lib/hotel-time";
 import { totalOf } from "@/lib/price";
 import { searchTarget } from "@/lib/site-mode";
 import { HOLD_COOKIE, readHoldIds } from "@/server/hold-cookie";
@@ -87,6 +90,9 @@ export default async function ConfirmationPage({ params }: PageProps<"/[locale]/
   }
 
   const hold = await findHold(hotel, view.holdId);
+  const { snapshot } = view.policy;
+  // Where cancelling stands today, above the policy as accepted: a stay booked inside its window starts "ended".
+  const free = freeCancellation(freeCancellationDeadline(snapshot), hotel.clock.now());
   const name = displayName({ givenName: view.guest.givenName ?? "", familyName: view.guest.familyName ?? "" }, locale);
   const guests = view.occupancy.adults + view.occupancy.children;
 
@@ -126,9 +132,7 @@ export default async function ConfirmationPage({ params }: PageProps<"/[locale]/
             <dt className="text-sm text-ink-600">{t("review.checkIn")}</dt>
             <dd className="mt-1 font-semibold text-ink-900">{formatDate(view.stay.checkIn, locale)}</dd>
             <dd className="text-sm text-ink-600">
-              {t("review.from", {
-                time: formatZonedTime(view.policy.snapshot.checkInTime, view.policy.snapshot.timezone, locale),
-              })}
+              {t("review.from", zonedTimeParts(snapshot.checkInTime, snapshot.timezone, locale))}
             </dd>
           </div>
           <div>
@@ -136,9 +140,7 @@ export default async function ConfirmationPage({ params }: PageProps<"/[locale]/
             <dd className="mt-1 font-semibold text-ink-900">{formatDate(view.stay.checkOut, locale)}</dd>
             {hold && (
               <dd className="text-sm text-ink-600">
-                {t("review.until", {
-                  time: formatZonedTime(hold.property.checkOutTime, hold.property.timezone, locale),
-                })}
+                {t("review.until", zonedTimeParts(hold.property.checkOutTime, hold.property.timezone, locale))}
               </dd>
             )}
           </div>
@@ -160,9 +162,10 @@ export default async function ConfirmationPage({ params }: PageProps<"/[locale]/
 
       <Card className="p-5 sm:p-6">
         <h2 className="text-xl font-bold">{t("confirmation.policy")}</h2>
-        <p className="mt-1 text-sm text-ink-600">{t("confirmation.policyNote")}</p>
+        <CancellationState free={free} zone={snapshot.timezone} locale={locale} />
+        <p className="mt-3 text-sm text-ink-600">{t("confirmation.policyNote")}</p>
         <p
-          className="mt-3 whitespace-pre-line text-ink-900"
+          className="mt-1 whitespace-pre-line text-ink-900"
           lang={view.policy.locale}
           data-testid="confirmation-policy"
         >

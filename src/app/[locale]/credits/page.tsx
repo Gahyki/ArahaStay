@@ -40,24 +40,35 @@ export default function CreditsPage() {
                 {credit.title && <p className="font-semibold text-ink-900">{credit.title}</p>}
                 <p>{t("by", { name: credit.creator })}</p>
                 <p>
-                  {t("source")}:{" "}
-                  <a
-                    href={credit.source}
-                    className="break-all text-lagoon-800 underline underline-offset-2"
-                    rel="noopener"
-                  >
-                    {new URL(credit.source).hostname}
-                  </a>
+                  {t.rich("source", {
+                    site: new URL(credit.source).hostname,
+                    link: (site) => (
+                      <a
+                        href={credit.source}
+                        className="break-all text-lagoon-800 underline underline-offset-2"
+                        rel="noopener"
+                      >
+                        {site}
+                      </a>
+                    ),
+                  })}
                 </p>
                 <p>
-                  {t("license")}:{" "}
-                  {credit.licenseUrl ? (
-                    <a href={credit.licenseUrl} className="text-lagoon-800 underline underline-offset-2" rel="noopener">
-                      {credit.license}
-                    </a>
-                  ) : (
-                    t("publicDomain")
-                  )}
+                  {t.rich("license", {
+                    name: credit.licenseUrl ? credit.license : t("publicDomain"),
+                    link: (name) =>
+                      credit.licenseUrl ? (
+                        <a
+                          href={credit.licenseUrl}
+                          className="text-lagoon-800 underline underline-offset-2"
+                          rel="noopener"
+                        >
+                          {name}
+                        </a>
+                      ) : (
+                        name
+                      ),
+                  })}
                 </p>
               </div>
             </li>

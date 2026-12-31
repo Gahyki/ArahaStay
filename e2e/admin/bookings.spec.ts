@@ -7,6 +7,7 @@ import { holdRoom, placeBooking } from "../support/api";
 import { bookingOf, cancelBookingsOf, setPaidAmount } from "../support/db";
 import { watchForErrors } from "../support/errors";
 import { waitForEmail } from "../support/mail";
+import { text } from "../support/messages";
 import { openStay, topTierName, yen } from "../support/plan";
 import { adminBaseURL } from "../support/servers";
 import { expect, test } from "../support/test";
@@ -173,6 +174,17 @@ test("cancels a booking with the fee and refund preview; the guest gets the emai
   expect(email.locale).toBe("ko");
   expect(email.subject).toBe(`[Araha Stay] 예약이 취소되었습니다 (예약 번호: ${reference})`);
   expect(email.text).toContain(`환불 금액: ${yen(total, "ko")}`);
+
+  // The guest's browser (its hold cookie is in `request`) opening the booking again: it was made, then cancelled,
+  // so the confirmation page says so, never "couldn't be completed".
+  for (const path of [`/ko/book/${holdId}`, `/ko/book/return/${id}`]) {
+    const reopened = await request.get(path, { maxRedirects: 0 });
+    expect(reopened.status(), path).toBe(307);
+    expect(new URL(reopened.headers().location ?? "", adminBaseURL).pathname).toBe(`/ko/book/confirmation/${id}`);
+  }
+  const confirmation = await (await request.get(`/ko/book/confirmation/${id}`)).text();
+  expect(confirmation).toContain(text("ko", "booking", "confirmation.cancelledTitle"));
+  expect(confirmation).not.toContain(text("ko", "booking", "screens.failed.title"));
   expect(errors).toEqual([]);
 });
 

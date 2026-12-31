@@ -1,5 +1,6 @@
 {
   "brand": "Araha Stay",
+  "colon": "：",
   "confirmation": {
     "subject": "【Araha Stay】訂房確認通知（訂房編號：{reference}）",
     "heading": "您的訂房已確認",
@@ -40,9 +41,9 @@
   },
   "policy": {
     "heading": "取消政策",
-    "note": "以下是您訂房時同意的取消政策："
+    "note": "以下是您訂房時同意的取消政策：",
+    "freeEnded": "您訂房時，免費取消期限（{deadline}）已過。"
   },
-  "jst": "所有日期與時間皆為日本時間（JST）。",
   "help": "有任何問題或特殊需求，歡迎直接回覆這封信。我們提供中文、英文、日文和韓文服務。",
   "signoff": "Araha Stay 團隊"
 }

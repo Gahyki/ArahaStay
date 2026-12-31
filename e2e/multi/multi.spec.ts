@@ -3,6 +3,7 @@ import { localize } from "../../src/i18n/hotel";
 import { photos } from "../../src/lib/photos";
 import { galleryOf, ownSlots, shown, shownAll, storedGallery } from "../photos/support";
 import { apiDetail, apiProperties, apiSearch, query } from "../search/support";
+import { holdRoom, placeBooking } from "../support/api";
 import { watchForErrors } from "../support/errors";
 import { text } from "../support/messages";
 import { BUILDING, plan, tierIdOf, tierName, yen } from "../support/plan";
@@ -12,7 +13,8 @@ import { SECOND, SECOND_RATINGS } from "./building";
 
 // The multi-building project: its server's database has the demo seed and a made-up second building
 // (e2e/multi/seed.ts), so the paths a one-building site leaves out switch on by themselves: the results list, the
-// region filter, a rating across buildings. Read-only: these tests never hold a room.
+// region filter, a rating across buildings. Only the Search again test holds rooms, at the second building on a
+// night of its own; the others only read.
 
 const lowest = (offers: RoomOffer[]) => Math.min(...offers.flatMap((o) => o.ratePlans.map((p) => p.quote.total)));
 const stay = plan.open[0];
@@ -80,6 +82,68 @@ test("/search stays the search: a result per building with its lowest tax-inclus
     const top = hit.offers.find((offer) => offer.tier.rank === 0);
     if (top) await expect(card.locator("[data-tier]").first()).toHaveAttribute("data-tier", top.tier.code);
   }
+});
+
+test("each result and each card without dates opens its own building, with the stay", async ({ page, request }) => {
+  if (!stay) throw new Error("no open stay");
+  const asked = query(stay, "&guests=2&rooms=1");
+  const hit = (await apiSearch(request, stay, "&adults=2&rooms=1")).hits.find((one) => one.slug === SECOND.slug);
+  if (!hit) throw new Error("the second building has no offers");
+  await page.goto(`/en/search?${asked}`);
+  for (const slug of [BUILDING, SECOND.slug]) {
+    await expect(page.locator(`[data-result="${slug}"]`).getByRole("link")).toHaveAttribute(
+      "href",
+      `/en/stays/${slug}?${asked}#rooms`,
+    );
+  }
+  await page.locator(`[data-result="${SECOND.slug}"]`).getByRole("link").click();
+  await expect(page).toHaveURL(`/en/stays/${SECOND.slug}?${asked}#rooms`);
+  // Its own rooms, top tier first, at TheHotel's totals; the beds as given; its cleaning fee said in the total.
+  const totals = hit.offers.flatMap((offer) => offer.ratePlans.map((plan) => String(plan.quote.total)));
+  await expect(page.locator("[data-total]")).toHaveCount(totals.length);
+  expect(await page.locator("[data-total]").evaluateAll((all) => all.map((one) => one.dataset.total))).toEqual(totals);
+  const suite = page.locator("#room-ocean-suite_room");
+  await expect(suite).toContainText(text("en", "stays", "rooms.beds.queen", { count: 2 }));
+  await expect(suite).not.toContainText("double");
+  await expect(suite.locator("[data-fees]").first()).toHaveText(
+    text("en", "stays", "ratePlan.fees", { amount: yen(3_000, "en") }),
+  );
+  await page.goto(`/ja/stays/${SECOND.slug}?${asked}`);
+  await expect(page.locator("#room-ocean-suite_room")).toContainText("フレキシブル");
+  await expect(page.locator("#room-ocean-suite_room")).not.toContainText("Flexible");
+
+  await page.goto("/en/search");
+  for (const slug of [BUILDING, SECOND.slug]) {
+    await expect(page.locator(`[data-stay="${slug}"]`).getByRole("link")).toHaveAttribute(
+      "href",
+      new RegExp(`^/en/stays/${slug}\\?`),
+    );
+  }
+});
+
+test("Search again on the booking pages leads to the search, with the stay", async ({ page }) => {
+  const night = plan.open[1];
+  if (!night) throw new Error("no open stay");
+  const searchAgain = (scope: ReturnType<typeof page.getByTestId>) =>
+    scope.getByRole("link", { name: text("en", "booking", "screens.searchAgain") });
+  const href = `/en/search?${query(night, "&guests=2&rooms=1")}`;
+
+  // A hold given back.
+  const given = await holdRoom(page.request, { stay: night, slug: SECOND.slug });
+  expect((await page.request.delete(`/api/hotel/holds/${given.holdId}?locale=en`)).ok()).toBe(true);
+  await page.goto(`/en/book/${given.holdId}`);
+  await expect(searchAgain(page.getByTestId("screen-expired"))).toHaveAttribute("href", href);
+
+  // A booking whose payment failed for good: its confirmation page.
+  const failed = await holdRoom(page.request, { stay: night, slug: SECOND.slug });
+  const result = await placeBooking(page.request, {
+    holdId: failed.holdId,
+    locale: "en",
+    method: "card",
+    force: "fatal",
+  });
+  await page.goto(`/en/book/confirmation/${result.booking.id}`);
+  await expect(searchAgain(page.getByTestId("confirmation-cancelled"))).toHaveAttribute("href", href);
 });
 
 test("the region filter lists both regions and keeps one building", async ({ page }) => {

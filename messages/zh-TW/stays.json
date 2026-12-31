@@ -16,9 +16,9 @@
     "address": "地址",
     "addressNote": "搭計程車或使用車用導航時，請出示或輸入上方的日文地址。",
     "checkIn": "入住",
-    "checkInFrom": "{time}起",
+    "checkInFrom": "{time}起（{zone}）",
     "checkOut": "退房",
-    "checkOutBy": "{time}前"
+    "checkOutBy": "{time}前（{zone}）"
   },
   "tiers": {
     "title": "房型等級",
@@ -34,13 +34,15 @@
   "rooms": {
     "title": "選擇房型",
     "datesPrompt": "選擇日期即可查看房價並訂房。",
-    "stay": "{checkIn} – {checkOut} · {nights}晚 · {guests}位住客 · {rooms}間",
+    "stay": "<date>{checkIn}</date> – <date>{checkOut}</date> · {nights}晚 · {guests}位住客 · {rooms}間",
     "noDates": "選擇日期後即可查看房價",
     "chooseDates": "選擇日期",
     "soldOutAll": "所選日期已全部客滿",
     "soldOutAllHint": "換個日期試試看，提前或延後一天也許就有空房。",
     "tooSmallAll": "床位不足，無法容納您的同行人數",
     "tooSmallAllHint": "可增加房間數分開入住，或調整入住人數。",
+    "fewerAll": "一次預訂的房間數過多",
+    "fewerAllHint": "一次預訂只能預訂同一種房型，所選日期沒有房型能提供這麼多間。請在下方減少房間數，其餘房間另行預訂。",
     "tierFilter": "正在顯示{tier}以上的房型。",
     "showAll": "顯示全部房型",
     "topTier": "{tier} · 最高等級",
@@ -56,12 +58,16 @@
     "onlyLeft": "只剩{count}間",
     "soldOut": "所選日期已客滿",
     "tooSmall": "床位不足，無法入住{guests}位住客",
+    "onlyUnits": "此房型僅有{count}間",
+    "onlyFree": "所選日期此房型只剩{count}間",
+    "fewerRooms": "查看{count}間的價格",
     "amenities": "房內設施",
     "moreAmenities": "還有{count}項"
   },
   "ratePlan": {
     "nonRefundable": "取消後恕不退款",
     "freeUntil": "截至{deadline}可免費取消",
+    "freeThrough": "{date}（{zone}）當天及之前可免費取消",
     "freeEnded": "免費取消期限已過，現在取消將收取總價的{percent}%",
     "freeEndedFull": "免費取消期限已過，現在取消將收取全額",
     "chargeNow": "現在取消將收取總價的{percent}%",
@@ -70,6 +76,7 @@
     "holding": "保留中…",
     "label": "{room}，{plan}",
     "stayLength": "{nights}晚 · {rooms}間",
+    "fees": "總價含其他費用{amount}",
     "perNightRooms": "每晚 · {rooms}間合計",
     "policy": "取消政策"
   },
@@ -99,8 +106,10 @@
     "dates": "{checkIn} – {checkOut}",
     "soldOut": "已客滿",
     "tooSmall": "床位不足",
+    "fewer": "空房間數不足",
     "changeDates": "更改日期",
     "changeGuests": "更改人數",
+    "changeRooms": "更改房間數",
     "book": "訂房",
     "holding": "保留中…",
     "selection": "{room}，{plan}"

@@ -1,5 +1,5 @@
 import { errorMessage, localize, SITE_TIME_ZONE } from "../../src/i18n/hotel";
-import { formatZonedTime } from "../../src/lib/hotel-time";
+import { zonedTimeParts } from "../../src/lib/hotel-time";
 import { amenities, contentBySlug } from "../../src/seed/content.ts";
 import { SCARCITY_THRESHOLD } from "../../src/server/settings.ts";
 import { watchForErrors } from "../support/errors";
@@ -44,8 +44,13 @@ for (const locale of LOCALES) {
     await expect(page.locator("#amenities li")).toHaveText(expected);
 
     // Check-in and check-out at the building, with its zone, and every price tax-inclusive.
-    await expect(page.locator("[data-check-in]")).toContainText(formatZonedTime("15:00", SITE_TIME_ZONE, locale));
-    await expect(page.locator("[data-check-out]")).toContainText(formatZonedTime("11:00", SITE_TIME_ZONE, locale));
+    // The zone last, so a narrow column never leaves "から" alone on a line.
+    await expect(page.locator("[data-check-in]")).toHaveText(
+      text(locale, "stays", "facts.checkInFrom", zonedTimeParts("15:00", SITE_TIME_ZONE, locale)),
+    );
+    await expect(page.locator("[data-check-out]")).toHaveText(
+      text(locale, "stays", "facts.checkOutBy", zonedTimeParts("11:00", SITE_TIME_ZONE, locale)),
+    );
     expect(await page.locator("body").innerText()).not.toContain("\uFFFD");
     await page.waitForLoadState("networkidle");
     expect(errors).toEqual([]);
@@ -146,16 +151,40 @@ test("a party no room sleeps is told to add a room, not that the property is boo
   }
 
   // In two rooms the same party fits the two Large Family Suites, and the per-night price says it covers both. The
-  // other suites have one unit each, so not two of them.
+  // other suites have one unit each, which is not sold out; one of them does not sleep 16, so nothing is offered.
   await page.goto(`${url}&rooms=2`);
-  await expect(page.locator("[data-too-small], [data-sold-out]")).toHaveCount(0);
-  await expect(page.locator(roomCard("royal-family-suite")).locator("[data-unavailable]")).toHaveText(
-    text("en", "stays", "rooms.soldOut"),
-  );
+  await expect(page.locator("[data-too-small], [data-sold-out], [data-fewer]")).toHaveCount(0);
+  const royal = page.locator(roomCard("royal-family-suite"));
+  await expect(royal.locator("[data-unavailable]")).toHaveText(text("en", "stays", "rooms.onlyUnits", { count: 1 }));
+  await expect(royal.locator("[data-fewer-rooms]")).toHaveCount(0);
   const ratePlan = page.locator(`${roomCard("large-family-suite")} [data-rate-plan]`).first();
   await expect(ratePlan.locator("[data-per-night]")).toContainText(
     text("en", "stays", "ratePlan.perNightRooms", { rooms: 2 }),
   );
+});
+
+test("more rooms than any suite has is not 'fully booked': each says how many it has and offers that many", async ({
+  page,
+  isMobile,
+}, testInfo) => {
+  await page.goto(`${stayUrl("ja", BUILDING, openNight(testInfo))}&guests=6&rooms=3`);
+  await expect(page.locator("[data-fewer]")).toContainText(text("ja", "stays", "rooms.fewerAll"));
+  await expect(page.locator("[data-sold-out], [data-too-small], [data-rate-plan]")).toHaveCount(0);
+  const large = page.locator(roomCard("large-family-suite"));
+  await expect(large.locator("[data-unavailable]")).toHaveText(text("ja", "stays", "rooms.onlyUnits", { count: 2 }));
+  await expect(large.locator("[data-fewer-rooms]")).toHaveText(text("ja", "stays", "rooms.fewerRooms", { count: 2 }));
+  if (isMobile) {
+    const bar = page.locator('[data-bottom-bar="page"]');
+    await expect(bar).toContainText(text("ja", "stays", "bar.fewer"));
+    await expect(bar.getByRole("link", { name: text("ja", "stays", "bar.changeRooms") })).toBeVisible();
+  }
+
+  const royal = page.locator(roomCard("royal-family-suite"));
+  await royal.locator("[data-fewer-rooms]").click();
+  await expect(page).toHaveURL(/[?&]rooms=1(&|#|$)/);
+  await expect(page).toHaveURL(/[?&]guests=6(&|#|$)/);
+  await expect(royal.locator("[data-rate-plan]")).not.toHaveCount(0);
+  await expect(page.locator("[data-fewer]")).toHaveCount(0);
 });
 
 test("29 February 2027 in the URL is refused on the page, in the guest's language", async ({ page }) => {

@@ -2,12 +2,12 @@ import { isHotelError } from "@gahyki/thehotel";
 import { type ResolveOptions, resolvePendingPayments } from "@gahyki/thehotel/booking";
 import { type SweepResult, sweepExpiredHolds } from "@gahyki/thehotel/inventory";
 import { deliverPendingMessages } from "@gahyki/thehotel/outbox";
-import { mailTransport, renderBookingEmail } from "@/email";
+import { bookingEmailRenderer, mailTransport } from "@/email";
 import { paymentsFor } from "@/payments";
 import { hotel } from "./hotel";
 
 const payments = () => ({ ...hotel, payments: paymentsFor(null) });
-const delivery = () => ({ ...hotel, render: renderBookingEmail, transport: mailTransport() });
+const delivery = () => ({ ...hotel, render: bookingEmailRenderer(hotel), transport: mailTransport() });
 
 // The code or error name only: messages can carry guest details.
 const codeOf = (error: unknown) => (isHotelError(error) ? error.code : error instanceof Error ? error.name : "unknown");

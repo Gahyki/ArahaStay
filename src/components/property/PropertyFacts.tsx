@@ -7,9 +7,9 @@ type Props = {
   address: { postalCode: string | null; place: string };
   /** The building's address in Latin letters, when it has one. */
   romanized: string | null;
-  /** With the building's zone (formatZonedTime): "3:00 PM JST", "15:00 日本時間". */
-  checkIn: string;
-  checkOut: string;
+  /** At the building, its zone apart (zonedTimeParts): "15:00" and "JST". */
+  checkIn: { time: string; zone: string };
+  checkOut: { time: string; zone: string };
 };
 
 const ICON = "mt-0.5 size-6 shrink-0 text-lagoon-700";
@@ -34,13 +34,13 @@ export function PropertyFacts({ address, romanized, checkIn, checkOut }: Props) 
       <div>
         <Term icon={<Clock aria-hidden="true" className={ICON} strokeWidth={1.75} />}>{t("checkIn")}</Term>
         <dd data-check-in="" className="pl-9">
-          {t("checkInFrom", { time: checkIn })}
+          {t("checkInFrom", checkIn)}
         </dd>
       </div>
       <div>
         <Term icon={<Clock aria-hidden="true" className={ICON} strokeWidth={1.75} />}>{t("checkOut")}</Term>
         <dd data-check-out="" className="pl-9">
-          {t("checkOutBy", { time: checkOut })}
+          {t("checkOutBy", checkOut)}
         </dd>
       </div>
     </dl>

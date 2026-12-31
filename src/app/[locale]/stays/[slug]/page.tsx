@@ -19,7 +19,7 @@ import { holdStayOf } from "@/components/rooms/hold-request";
 import { RoomsSection } from "@/components/rooms/RoomsSection";
 import { defaultPlanId, noRoomReason, roomCards, selectablePlans } from "@/components/rooms/room-view";
 import { StayBar } from "@/components/rooms/StayBar";
-import { stayShortText, stayText } from "@/components/rooms/stay-view";
+import { stayShortText, stayValues } from "@/components/rooms/stay-view";
 import { ownMinTier, roomTypesFrom } from "@/components/rooms/tier-filter";
 import { searchBounds } from "@/components/search/bounds";
 import { searchHref } from "@/components/search/query";
@@ -30,7 +30,7 @@ import { MobileBottomBar } from "@/components/ui/MobileBottomBar";
 import { errorMessage, localize } from "@/i18n/hotel";
 import type { Locale } from "@/i18n/routing";
 import { japaneseAddress } from "@/lib/address";
-import { formatZonedTime } from "@/lib/hotel-time";
+import { zonedTimeParts } from "@/lib/hotel-time";
 import { placePhotos, withOwnPhotos } from "@/lib/site-photos";
 import { occupancyOf, stayHref } from "@/lib/stay-query";
 import { hotel } from "@/server/hotel";
@@ -65,18 +65,25 @@ export default async function StayPage({ params, searchParams }: Props) {
   const { locale: param, slug } = await params;
   const locale = param as Locale;
   setRequestLocale(locale);
-  const { now, query, issues, detail } = await load(slug, queryString(await searchParams));
+  const { now, query, issues, detail, units } = await load(slug, queryString(await searchParams));
   const t = await getTranslations("stays");
 
   // The building's own minimum tier, from its form or the URL: that tier and better (tier-filter.ts).
   const minTier = ownMinTier(detail.tiers, query.tier);
   const shown = roomTypesFrom(detail, minTier);
-  const rooms = roomCards(shown, { locale, t, now, occupancy: query.stay ? occupancyOf(query) : null });
+  const action = `/stays/${detail.slug}`;
+  const rooms = roomCards(shown, {
+    locale,
+    t,
+    now,
+    occupancy: query.stay ? occupancyOf(query) : null,
+    units,
+    roomsHref: (count) => `${stayHref(action, { ...query, rooms: count })}#rooms`,
+  });
   const unavailable = noRoomReason(rooms);
   const chosen = query.stay ? { ...query, stay: query.stay } : null;
   const name = localize(detail.name, locale);
   const bounds = searchBounds(now, hotel.settings);
-  const action = `/stays/${detail.slug}`;
 
   return (
     <BookingSelection plans={selectablePlans(rooms)} defaultPlanId={defaultPlanId(rooms)} stay={holdStayOf(query)}>
@@ -124,8 +131,8 @@ export default async function StayPage({ params, searchParams }: Props) {
               <PropertyFacts
                 address={japaneseAddress(detail.address)}
                 romanized={detail.address.forms?.en ?? null}
-                checkIn={formatZonedTime(detail.checkInTime, detail.timezone, locale)}
-                checkOut={formatZonedTime(detail.checkOutTime, detail.timezone, locale)}
+                checkIn={zonedTimeParts(detail.checkInTime, detail.timezone, locale)}
+                checkOut={zonedTimeParts(detail.checkOutTime, detail.timezone, locale)}
               />
             </section>
             <section aria-labelledby="tiers-title" className="space-y-3">
@@ -142,7 +149,14 @@ export default async function StayPage({ params, searchParams }: Props) {
 
         <RoomsSection
           rooms={rooms}
-          stay={chosen ? stayText(chosen, locale, t) : null}
+          stay={
+            chosen
+              ? t.rich("rooms.stay", {
+                  ...stayValues(chosen, locale),
+                  date: (date) => <span className="whitespace-nowrap">{date}</span>,
+                })
+              : null
+          }
           unavailable={unavailable}
           issues={[...new Set(issues)].map((code) => errorMessage(code, locale))}
           holdMinutes={hotel.settings.holdMinutes}
@@ -175,7 +189,7 @@ export default async function StayPage({ params, searchParams }: Props) {
           <LocationMap name={name} location={detail.location} places={detail.nearby} />
         </section>
 
-        <section aria-labelledby="reviews-title" className="space-y-4">
+        <section id="reviews" aria-labelledby="reviews-title" className="scroll-mt-20 space-y-4">
           <h2 id="reviews-title" className="text-2xl font-bold">
             {t("reviews.title")}
           </h2>

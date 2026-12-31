@@ -8,9 +8,10 @@ import { t } from "./text.ts";
 // - Tax: the site does not say whether its prices include tax; Japan's total-price rule (総額表示) has prices
 //   shown to guests include consumption tax, so they are read as tax-inclusive and entered as they are
 //   (CONSUMPTION_TAX.included): a stay costs exactly its nights at these prices.
-// - Season dates: the site names the seasons by month and holiday only. Golden Week is 29 April to 5 May,
-//   Obon 13 to 16 August and New Year 29 December to 3 January (the nights starting on those dates), and June,
-//   which the site leaves out, is off season.
+// - Season dates: the site's table gives months (off: January, April, November) and holidays (top) only, as read
+//   on 2026-12-30 and not yet confirmed by the owner. Golden Week is 29 April to 5 May, Obon 13 to 16 August and
+//   New Year 29 December to 3 January (the nights starting on those dates); June, which the site leaves out, is off
+//   season; every other night is shoulder.
 
 export type Season = "off" | "shoulder" | "top";
 

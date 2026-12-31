@@ -1,9 +1,10 @@
 import { useTranslations } from "next-intl";
 import { Container } from "@/components/ui/Container";
+import { SITE_TIME_ZONE } from "@/i18n/hotel";
 import { Link } from "@/i18n/navigation";
 import { Logo } from "./Logo";
 
-const japanYear = () => new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Asia/Tokyo" }).format(new Date());
+const siteYear = () => new Intl.DateTimeFormat("en", { year: "numeric", timeZone: SITE_TIME_ZONE }).format(new Date());
 
 export function SiteFooter() {
   const t = useTranslations("common.footer");
@@ -22,7 +23,7 @@ export function SiteFooter() {
           >
             {t("photoCredits")}
           </Link>
-          <p>{t("copyright", { year: japanYear() })}</p>
+          <p>{t("copyright", { year: siteYear() })}</p>
         </div>
       </Container>
     </footer>

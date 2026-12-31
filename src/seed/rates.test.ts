@@ -33,6 +33,18 @@ describe("seasons", () => {
   });
 });
 
+describe("prices", () => {
+  // Copied from the site's rates table (docs/architecture.md, Demo data), not from SITE_PRICES: every other check reads
+  // SITE_PRICES, so only these catch a mistyped price.
+  it("are the site's nine 'from' prices, per unit per night, tax included", () => {
+    expect(SITE_PRICES).toEqual({
+      "royal-family-suite": { off: 80_000, shoulder: 95_000, top: 110_000 },
+      "large-family-suite": { off: 39_000, shoulder: 44_000, top: 55_000 },
+      "family-suite": { off: 33_000, shoulder: 38_000, top: 43_000 },
+    });
+  });
+});
+
 describe("tax", () => {
   it("is Japan's 10% consumption tax, in the building's yen prices", () => {
     expect(building.property).toMatchObject({

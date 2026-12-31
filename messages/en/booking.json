@@ -67,8 +67,8 @@
     "heading": "Price and cancellation",
     "checkIn": "Check-in",
     "checkOut": "Check-out",
-    "from": "from {time}",
-    "until": "by {time}",
+    "from": "from {time} {zone}",
+    "until": "by {time} {zone}",
     "breakdown": "Price breakdown",
     "roomLine": "Room, {nights, plural, one {# night} other {# nights}} × {rate}",
     "roomsLine": "{rooms, plural, one {# room} other {# rooms}}, {nights, plural, one {# night} other {# nights}} × {rate}",
@@ -79,6 +79,7 @@
     "total": "Total",
     "policy": "Cancellation policy",
     "freeUntil": "Free cancellation until {deadline}",
+    "freeThrough": "Free cancellation until the end of {date} ({zone})",
     "freeEnded": "Free cancellation ended on {deadline}.",
     "noFree": "No free cancellation on this rate."
   },

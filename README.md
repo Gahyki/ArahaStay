@@ -78,9 +78,11 @@ The site decides its shape from the buildings TheHotel lists, on the server, for
 
 The room class field (the spec's minimum tier) is on the building's page and offers its own tiers by name; with more buildings `/search` offers the first building's, and TheHotel matches the others by class. Adding a building later:
 
-1. Add it to TheHotel's database (property, region and area, its own tier ladder, room types, rate plans, cancellation policy, inventory, content). There is no staff screen for that yet; `src/seed/properties.ts` and `e2e/multi/building.ts` show the fixture builders that write one.
-2. Give it photos: placeholders in TheHotel, and its own in `scripts/photos/plan.ts` under its slug ([Photos](#photos)).
-3. Nothing else: with two listed, the search, the region filter and the cross-building rating appear, and the home page lists both. The `multi` E2E project shows it working.
+1. Add it to the seed, beside the first (`src/seed/properties.ts`, its content, rates and inventory in `src/seed/`): property, region and area, its own tier ladder, room types, rate plans, cancellation policy, inventory, content. The seed, its tests and the photo plan then know it. There is no staff screen yet, and the seed refuses a database that has a building, so a live database gets the new one from a one-off script with the same fixture builders, in `src/seed/write.ts`'s order (`e2e/multi/building.ts` adds a made-up second building to the seed's data for the tests).
+2. Give it photos: placeholders in TheHotel, and its own in `scripts/photos/plan.ts` under its slug ([Photos](#photos)), which must be a seeded slug.
+3. Nothing else: with two listed, the search, the region filter and the cross-building rating appear, and the home page lists both. The `multi` E2E project shows those paths working.
+
+Every building must be in Japan's time zone: `SITE_TIME_ZONE` (Asia/Tokyo) decides today, the date picker and the URL's stay for all of them, and the stored cancellation policy and the past-date error say "Japan time". A building elsewhere needs the zone per building first.
 
 Where the site differs from the original spec, by the owner's decisions:
 

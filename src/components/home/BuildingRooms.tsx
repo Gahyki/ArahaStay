@@ -29,9 +29,7 @@ export async function BuildingRooms({ slug, query }: { slug: string; query: Stay
         <h2 id="stays-title" className="text-2xl font-bold text-ink-900 md:text-3xl">
           {t("roomsTitle")}
         </h2>
-        <p className="mt-2 max-w-2xl text-ink-600">
-          {localize(detail.name, locale)} · {t("roomsIntro")}
-        </p>
+        <p className="mt-2 max-w-2xl text-ink-600">{t("roomsIntro", { name: localize(detail.name, locale) })}</p>
         <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {rooms.map((room) => (
             <li key={room.id}>

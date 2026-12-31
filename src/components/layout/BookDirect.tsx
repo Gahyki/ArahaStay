@@ -1,17 +1,11 @@
-import { Suspense } from "react";
-import { MULTI, searchTarget } from "@/lib/site-mode";
+import { searchTarget } from "@/lib/site-mode";
 import { siteMode } from "@/server/site-mode";
 import { BookDirectLink } from "./BookDirectLink";
 
-/** "Book direct", aimed once the listing is read (src/lib/site-mode.ts); until then, and if it fails, the search. */
-export function BookDirect({ className }: { className?: string }) {
-  return (
-    <Suspense fallback={<BookDirectLink target={searchTarget(MULTI)} className={className} />}>
-      <AimedBookDirect className={className} />
-    </Suspense>
-  );
-}
-
-async function AimedBookDirect({ className }: { className?: string }) {
+/**
+ * "Book direct", aimed by the listing (src/lib/site-mode.ts; the search if it fails). No Suspense boundary of its own:
+ * one in the layout outlives a navigation, so a quick click hydrated it on the next page's path (React error #418).
+ */
+export async function BookDirect({ className }: { className?: string }) {
   return <BookDirectLink target={searchTarget(await siteMode())} className={className} />;
 }

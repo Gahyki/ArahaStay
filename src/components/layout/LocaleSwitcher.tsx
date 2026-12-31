@@ -7,7 +7,11 @@ import { useId } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { type Locale, localeNames, routing } from "@/i18n/routing";
 
-type Props = { placement: "header" | "bottom" };
+type Props = {
+  placement: "header" | "bottom";
+  // Beside a page's action in the phone bar: below 400 px the total needs the room, so the globe alone.
+  compact?: boolean;
+};
 
 // A native popover: light-dismiss and keyboard handling come from the browser.
 const panels: Record<Props["placement"], string> = {
@@ -16,7 +20,7 @@ const panels: Record<Props["placement"], string> = {
     "fixed inset-x-0 top-auto bottom-0 m-0 w-full max-w-none rounded-b-none pb-[calc(1rem+env(safe-area-inset-bottom))]",
 };
 
-export function LocaleSwitcher({ placement }: Props) {
+export function LocaleSwitcher({ placement, compact = false }: Props) {
   const locale = useLocale() as Locale;
   const pathname = usePathname();
   const query = Object.fromEntries(useSearchParams());
@@ -32,8 +36,8 @@ export function LocaleSwitcher({ placement }: Props) {
         className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-ink-400 bg-white px-3 text-base font-medium text-ink-900 hover:bg-sand-100"
       >
         <Globe aria-hidden="true" className="size-5 text-lagoon-700" strokeWidth={1.75} />
-        {/* Below 400 px the bar's total needs the room: the globe alone, named by the button's label. */}
-        <span lang={locale} className={placement === "bottom" ? "max-[25rem]:sr-only" : undefined}>
+        {/* The button's label still names the language. */}
+        <span lang={locale} className={compact ? "max-[25rem]:sr-only" : undefined}>
           {localeNames[locale]}
         </span>
       </button>

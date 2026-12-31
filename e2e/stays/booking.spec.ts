@@ -142,6 +142,8 @@ test("on the narrowest phone the bar's total ends before Book, in every language
     await page.goto(stayUrl(locale, BUILDING, openStay("stays", 1, testInfo)));
     const bar = page.locator('[data-bottom-bar="page"]');
     await expectLeftOf(bar.getByTestId("bar-total").locator("[data-price-amount]"), bar.getByRole("button").last());
+    // Beside Book, the switcher is down to its globe.
+    expect((await bar.locator("[popovertarget] span[lang]").boundingBox())?.width).toBeLessThanOrEqual(1);
     // Nothing on the page (the stay line's unbreakable dates, say) pushes it wider than the phone.
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(NARROW_PHONE.width);
   }

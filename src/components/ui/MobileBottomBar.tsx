@@ -16,12 +16,12 @@ export function MobileBottomBar({ children, kind = "page" }: Props) {
   const row = "mx-auto flex max-w-xl items-center gap-3 px-4 py-3";
   return (
     <section
-      aria-label={t("bottomBar")}
+      aria-label={t(children ? "bottomBar" : "language.label")}
       data-bottom-bar={kind}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-sand-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
       <div className={children ? row : `${row} justify-center`}>
-        <LocaleSwitcher placement="bottom" />
+        <LocaleSwitcher placement="bottom" compact={Boolean(children)} />
         {children && <div className="flex min-w-0 flex-1 items-center justify-end gap-3">{children}</div>}
       </div>
     </section>

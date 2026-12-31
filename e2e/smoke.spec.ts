@@ -1,4 +1,5 @@
 import { watchForErrors } from "./support/errors";
+import { NARROW_PHONE } from "./support/layout";
 import { messages } from "./support/messages";
 import { BUILDING, LOCALES, openStay } from "./support/plan";
 import { expect, test } from "./support/test";
@@ -70,17 +71,22 @@ test("the header and the phone bar hold the language switcher and no booking lin
   }
 });
 
-// Alone in the bar, the switcher sits in its middle.
+// Alone in the bar, the switcher sits in its middle and keeps its language's name, on the narrowest phone too.
 test("the language switcher stays within one thumb's reach on phones", async ({ page, isMobile }) => {
   test.skip(!isMobile, "phones only");
   await page.goto("/ko");
-  const bar = page.locator('[data-bottom-bar="default"]');
+  const bar = page.getByRole("region", { name: messages("ko", "common").language.label, exact: true });
+  await expect(bar).toHaveAttribute("data-bottom-bar", "default");
   await expect(bar).toBeVisible();
   const viewport = page.viewportSize();
   const box = await bar.getByRole("button").boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(44);
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan((viewport?.height ?? 0) * 0.75);
   expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - (viewport?.width ?? 0) / 2)).toBeLessThan(2);
+  await page.setViewportSize({ ...NARROW_PHONE });
+  const name = bar.locator("[popovertarget] span[lang]");
+  await expect(name).toHaveText("한국어");
+  expect((await name.boundingBox())?.width).toBeGreaterThan(16);
 });
 
 // Runs in the page: each CJK character drawn on a canvas, compared with a character no font has.

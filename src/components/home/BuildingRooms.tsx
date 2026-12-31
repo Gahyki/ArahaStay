@@ -6,6 +6,7 @@ import { roomCards } from "@/components/rooms/room-view";
 import { STAY_CARD_SIZES } from "@/components/search/StayCard";
 import { Badge } from "@/components/ui/Badge";
 import { Container } from "@/components/ui/Container";
+import { Words } from "@/components/ui/Words";
 import { localize } from "@/i18n/hotel";
 import { Link } from "@/i18n/navigation";
 import { withOwnPhotos } from "@/lib/site-photos";
@@ -61,7 +62,7 @@ export async function BuildingRooms({ slug, query }: { slug: string; query: Stay
                 <div className="flex flex-1 flex-col gap-3 p-5">
                   <h3 className="text-lg font-bold text-ink-900">
                     <Link href={`${page}#${room.anchor}`} className="after:absolute after:inset-0 after:content-['']">
-                      {room.name}
+                      <Words text={room.name} locale={locale} />
                     </Link>
                   </h3>
                   <ul className="flex flex-col gap-1 text-ink-600">

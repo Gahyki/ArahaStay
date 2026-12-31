@@ -214,11 +214,13 @@ describe("availability", () => {
           kind: "fewer",
           text: "There's only one room of this kind",
           action: { label: "Show prices for 1 room", href: "/stays/test-stay?rooms=1#rooms" },
+          fitsWhenFree: true,
         },
         {
           kind: "fewer",
           text: "Only one room of this kind free for these dates",
           action: { label: "Show prices for 1 room", href: "/stays/test-stay?rooms=1#rooms" },
+          fitsWhenFree: true,
         },
       ]);
       expect(noRoomReason(cards)).toBe("fewer");
@@ -233,6 +235,7 @@ describe("availability", () => {
         kind: "fewer",
         text: "There are only 2 rooms of this kind",
         action: { label: "Show prices for 2 rooms", href: "/stays/test-stay?rooms=2#rooms" },
+        fitsWhenFree: true,
       });
     });
 
@@ -243,12 +246,44 @@ describe("availability", () => {
         [large.id, { available: 0, total: 2 }],
       ]);
       expect(cards.map((card) => card.availability)).toEqual([
-        { kind: "fewer", text: "There's only one room of this kind", action: null },
-        { kind: "sold_out" },
+        { kind: "fewer", text: "There's only one room of this kind", action: null, fitsWhenFree: false },
+        { kind: "sold_out", fitsWhenFree: true },
       ]);
       expect(noRoomReason(cards)).toBe("sold_out");
       const alone = cardsFor(16, 2, [[royal.id, { available: 1, total: 1 }]]).slice(0, 1);
       expect(noRoomReason(alone)).toBe("too_small");
+    });
+
+    it("says other dates can help when the party fits all the rooms of a kind and some are taken", () => {
+      // 16 guests in two rooms: one Large Family Suite is booked, and both would sleep them.
+      const cards = cardsFor(16, 2, [
+        [royal.id, { available: 1, total: 1 }],
+        [large.id, { available: 1, total: 2 }],
+      ]);
+      expect(cards.map((card) => card.availability)).toEqual([
+        { kind: "fewer", text: "There's only one room of this kind", action: null, fitsWhenFree: false },
+        { kind: "fewer", text: "Only one room of this kind free for these dates", action: null, fitsWhenFree: true },
+      ]);
+      expect(noRoomReason(cards)).toBe("sold_out");
+    });
+
+    it("says no room sleeps the party when even all the rooms of each kind would not, whatever is taken", () => {
+      // 20 guests in three rooms: both Large Family Suites sleep 16, and the Royal Family Suite, one room, 15.
+      expect(
+        noRoomReason(
+          cardsFor(20, 3, [
+            [royal.id, { available: 1, total: 1 }],
+            [large.id, { available: 1, total: 2 }],
+          ]),
+        ),
+      ).toBe("too_small");
+      // 17 in two rooms on a night the Royal Family Suite is booked: free, it would still be one room for 15.
+      const booked = cardsFor(17, 2, [[royal.id, { available: 0, total: 1 }]]);
+      expect(booked.map((card) => card.availability)).toEqual([
+        { kind: "sold_out", fitsWhenFree: false },
+        { kind: "too_small", text: "Not enough beds for 17 guests" },
+      ]);
+      expect(noRoomReason(booked)).toBe("too_small");
     });
 
     it("is sold out when none is free, or as many as asked for are and TheHotel still offered none", () => {

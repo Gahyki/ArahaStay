@@ -106,7 +106,7 @@
     "dates": "{checkIn} ~ {checkOut}",
     "soldOut": "만실",
     "tooSmall": "정원 초과",
-    "fewer": "객실 수 부족",
+    "fewer": "객실 수 초과",
     "changeDates": "날짜 변경",
     "changeGuests": "인원 변경",
     "changeRooms": "객실 수 변경",

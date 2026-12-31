@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Price } from "@/components/ui/Price";
+import { Words } from "@/components/ui/Words";
 import { Link } from "@/i18n/navigation";
 import { formatPrice } from "@/lib/price";
 import { RatePlanOption } from "./RatePlanOption";
@@ -17,6 +18,7 @@ const SHOWN_AMENITIES = 5;
 
 export function RoomCard({ room }: { room: RoomCardView }) {
   const t = useTranslations("stays.rooms");
+  const locale = useLocale();
   const { availability } = room;
   const shown = room.amenities.slice(0, SHOWN_AMENITIES);
   const more = room.amenities.slice(SHOWN_AMENITIES);
@@ -53,7 +55,7 @@ export function RoomCard({ room }: { room: RoomCardView }) {
           <div className="flex min-w-0 flex-col gap-4 p-4 md:p-6">
             <header>
               <h3 id={`${room.anchor}-name`} className="text-2xl font-bold text-balance">
-                {room.name}
+                <Words text={room.name} locale={locale} />
               </h3>
               <p className="mt-1 text-pretty text-ink-600">{room.description}</p>
             </header>

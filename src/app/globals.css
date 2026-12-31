@@ -77,8 +77,9 @@
   html:is([lang="ja"], [lang="zh-CN"], [lang="zh-TW"]) {
     text-autospace: normal;
   }
-  /* Headings, and short labels marked .phrase, break between phrases: never "ロイヤルファミリース / イート", unless one
-     phrase is wider than a 320 px phone, where it still breaks rather than widening the page. */
+  /* Headings, and short labels marked .phrase, break between phrases: never "ロイヤルファミリース / イート". A phrase
+     wider than its line still breaks rather than widen the page, so the room and tier names also say where their
+     words end (Words, src/i18n/word-breaks.ts). */
   html[lang="ja"] :is(h1, h2, h3, .phrase) {
     word-break: auto-phrase;
     overflow-wrap: anywhere;

@@ -106,7 +106,7 @@
     "dates": "{checkIn} – {checkOut}",
     "soldOut": "已订满",
     "tooSmall": "床位不足",
-    "fewer": "空房间数不足",
+    "fewer": "房间数过多",
     "changeDates": "更改日期",
     "changeGuests": "更改人数",
     "changeRooms": "更改房间数",

@@ -10,10 +10,11 @@ import type { StaysTranslator } from "./translator";
 export type RoomAvailability =
   | { kind: "no_dates" }
   | { kind: "open"; ratePlans: RatePlanSummary[]; scarcity: string | null }
-  | { kind: "sold_out" }
+  /** `fitsWhenFree`: its rooms, all free and no more than asked for, sleep the party, so other dates can help. */
+  | { kind: "sold_out"; fitsWhenFree: boolean }
   | { kind: "too_small"; text: string }
   /** Fewer rooms of the kind free than asked for; `action` offers that many when they sleep the party. */
-  | { kind: "fewer"; text: string; action: { label: string; href: string } | null };
+  | { kind: "fewer"; text: string; action: { label: string; href: string } | null; fitsWhenFree: boolean };
 
 /** A room type's rooms for the stay (TheHotel's getAvailability): free on every night, and on its fewest night. */
 export interface RoomUnits {
@@ -123,30 +124,35 @@ function availability(room: RoomTypeView, offer: RoomOffer | null, context: Room
   }
   // A one-unit suite asked for as two rooms is not sold out: say how many there are.
   const units = context.units?.get(room.id);
-  if (!units || units.available < 1 || units.available >= occupancy.rooms) return { kind: "sold_out" };
+  const sleeps = (count: number) => guests <= room.maxGuests * count;
+  // As many as asked for sleep the party (above), so only fewer rooms in all can fall short.
+  const fitsWhenFree = sleeps(units?.total ?? occupancy.rooms);
+  if (!units || units.available < 1 || units.available >= occupancy.rooms) return { kind: "sold_out", fitsWhenFree };
   const count = units.available;
-  const sleeps = guests <= room.maxGuests * count;
   return {
     kind: "fewer",
     text: count < units.total ? t("rooms.onlyFree", { count }) : t("rooms.onlyUnits", { count }),
     action:
-      sleeps && context.roomsHref ? { label: t("rooms.fewerRooms", { count }), href: context.roomsHref(count) } : null,
+      sleeps(count) && context.roomsHref
+        ? { label: t("rooms.fewerRooms", { count }), href: context.roomsHref(count) }
+        : null,
+    fitsWhenFree,
   };
 }
 
 export type NoRoomReason = "sold_out" | "too_small" | "fewer";
 
 /**
- * Why nothing is on sale for the chosen stay: fewer rooms would open some, no room sleeps the party, or sold out.
- * Null while anything is.
+ * Why nothing is on sale for the chosen stay: fewer rooms would open some, other dates would (sold out), or neither
+ * (no room sleeps the party). Null while anything is.
  */
 export function noRoomReason(cards: RoomCardView[]): NoRoomReason | null {
-  const kinds = cards.map(({ availability }) =>
-    availability.kind === "fewer" && !availability.action ? "too_small" : availability.kind,
-  );
-  if (kinds.length === 0 || kinds.some((kind) => kind === "open" || kind === "no_dates")) return null;
-  if (kinds.includes("fewer")) return "fewer";
-  return kinds.every((kind) => kind === "too_small") ? "too_small" : "sold_out";
+  const states = cards.map((card) => card.availability);
+  if (states.length === 0 || states.some(({ kind }) => kind === "open" || kind === "no_dates")) return null;
+  if (states.some((state) => state.kind === "fewer" && state.action)) return "fewer";
+  return states.some((state) => (state.kind === "sold_out" || state.kind === "fewer") && state.fitsWhenFree)
+    ? "sold_out"
+    : "too_small";
 }
 
 export interface SelectablePlan {

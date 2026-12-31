@@ -106,10 +106,10 @@
     "dates": "{checkIn} – {checkOut}",
     "soldOut": "Sold out",
     "tooSmall": "No room fits",
-    "fewer": "Fewer rooms free",
+    "fewer": "Too many rooms",
     "changeDates": "Change dates",
     "changeGuests": "Edit guests",
-    "changeRooms": "Change rooms",
+    "changeRooms": "Edit rooms",
     "book": "Book",
     "holding": "Holding…",
     "selection": "{room}, {plan}"

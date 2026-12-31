@@ -2,7 +2,10 @@ import { type Clock, createHotelDeps, type IsoDate } from "@gahyki/thehotel";
 import { addDays, localToInstant } from "@gahyki/thehotel/dates";
 import { describeDb } from "@gahyki/thehotel/testing/vitest";
 import { beforeAll, expect, it } from "vitest";
+import { noRoomReason, roomCards } from "@/components/rooms/room-view";
+import { staysT } from "@/components/rooms/test-data";
 import { SITE_TIME_ZONE } from "@/i18n/hotel";
+import { occupancyOf } from "@/lib/stay-query";
 import { buildSeed } from "@/seed/build.ts";
 import { SLUGS } from "@/seed/plan.ts";
 import { writeSeed } from "@/seed/write.ts";
@@ -55,6 +58,26 @@ describeDb("the property page's data", (database) => {
     expect((await byCode(`${oneLeft}&guests=6&rooms=2`))["large-family-suite"]).toEqual({ available: 1, total: 2 });
     expect(await byCode(`${openStay}&guests=2`)).toEqual({});
     expect(await byCode("guests=2")).toEqual({});
+  });
+
+  it("tells a party the night is booked, not that no room sleeps it, when one of the rooms that would is taken", async () => {
+    // As the page reads it: 16 guests in two rooms fit the two Large Family Suites, and one is booked on oneLeft.
+    const reason = async (search: string) => {
+      const data = await load(morning, SLUGS.arahaStay, `${search}&guests=16&rooms=2`);
+      if (!data) throw new Error("the building should load");
+      const occupancy = occupancyOf(data.query);
+      const cards = roomCards(data.detail, {
+        locale: "en",
+        t: staysT("en"),
+        now: data.now,
+        occupancy,
+        units: data.units,
+      });
+      return noRoomReason(cards);
+    };
+    const { oneLeft } = seed.plan;
+    expect(await reason(`checkIn=${oneLeft.checkIn}&checkOut=${oneLeft.checkOut}`)).toBe("sold_out");
+    expect(await reason(openStay)).toBeNull();
   });
 
   it("ignores a bad tier, which this page does not use, and keeps every other problem with the link", async () => {

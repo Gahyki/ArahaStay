@@ -106,7 +106,7 @@
     "dates": "{checkIn}〜{checkOut}",
     "soldOut": "満室",
     "tooSmall": "定員超過",
-    "fewer": "空室数が不足",
+    "fewer": "客室数超過",
     "changeDates": "日程を変更",
     "changeGuests": "人数を変更",
     "changeRooms": "客室数を変更",

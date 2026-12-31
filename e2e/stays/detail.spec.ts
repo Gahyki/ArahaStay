@@ -1,8 +1,10 @@
 import { errorMessage, localize, SITE_TIME_ZONE } from "../../src/i18n/hotel";
+import { wordPieces } from "../../src/i18n/word-breaks";
 import { zonedTimeParts } from "../../src/lib/hotel-time";
 import { amenities, contentBySlug } from "../../src/seed/content.ts";
 import { SCARCITY_THRESHOLD } from "../../src/server/settings.ts";
 import { watchForErrors } from "../support/errors";
+import { lineStarts } from "../support/layout";
 import { text } from "../support/messages";
 import { BUILDING, LOCALES, openStay, plan, roomCard, tierName, topTierName } from "../support/plan";
 import { expect, test } from "../support/test";
@@ -163,6 +165,24 @@ test("a party no room sleeps is told to add a room, not that the property is boo
   );
 });
 
+test("a party only rooms already taken would sleep is told to try other dates, not that no room sleeps it", async ({
+  page,
+  isMobile,
+}) => {
+  // 16 guests in two rooms fit the two Large Family Suites, and one of them is booked on the one-left night.
+  await page.goto(`${stayUrl("en", BUILDING, plan.oneLeft)}&guests=16&rooms=2`);
+  await expect(page.locator("[data-sold-out]")).toContainText(text("en", "stays", "rooms.soldOutAll"));
+  await expect(page.locator("[data-too-small], [data-fewer], [data-rate-plan]")).toHaveCount(0);
+  await expect(page.locator(`${roomCard("large-family-suite")} [data-unavailable]`)).toHaveText(
+    text("en", "stays", "rooms.onlyFree", { count: 1 }),
+  );
+  if (isMobile) {
+    const bar = page.locator('[data-bottom-bar="page"]');
+    await expect(bar).toContainText(text("en", "stays", "bar.soldOut"));
+    await expect(bar.getByRole("link", { name: text("en", "stays", "bar.changeDates") })).toBeVisible();
+  }
+});
+
 test("more rooms than any suite has is not 'fully booked': each says how many it has and offers that many", async ({
   page,
   isMobile,
@@ -185,6 +205,46 @@ test("more rooms than any suite has is not 'fully booked': each says how many it
   await expect(page).toHaveURL(/[?&]guests=6(&|#|$)/);
   await expect(royal.locator("[data-rate-plan]")).not.toHaveCount(0);
   await expect(page.locator("[data-fewer]")).toHaveCount(0);
+});
+
+test("on phones the bar says there are too many rooms as briefly as it says the other states", async ({
+  page,
+  isMobile,
+}, testInfo) => {
+  test.skip(!isMobile, "phones only");
+  for (const locale of LOCALES) {
+    await page.goto(`${stayUrl(locale, BUILDING, openNight(testInfo))}&guests=6&rooms=3`);
+    const status = page
+      .locator('[data-bottom-bar="page"]')
+      .getByText(text(locale, "stays", "bar.fewer"), { exact: true });
+    // Two lines at most in English, as "No room fits" takes; one in Japanese, Chinese and Korean.
+    for (const width of [320, 360, 412]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect((await lineStarts(status)).length, `${locale} at ${width} px`).toBeLessThanOrEqual(
+        locale === "en" ? 1 : 0,
+      );
+    }
+  }
+});
+
+test("on phones a Japanese room or tier name wraps only between its words", async ({ page, isMobile }, testInfo) => {
+  test.skip(!isMobile, "phones only");
+  await page.goto(stayUrl("ja", BUILDING, openNight(testInfo)));
+  const names = page.locator("article[data-room] h3, [data-tier] .phrase");
+  await expect(names).toHaveCount(6);
+  for (const width of [320, 344, 360, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const name of await names.all()) {
+      const shown = (await name.textContent()) ?? "";
+      const ends = new Set(wordPieces(shown, "ja").map((_, index, pieces) => pieces.slice(0, index).join("").length));
+      const starts = await lineStarts(name);
+      const lines = [0, ...starts].map((start, index) => shown.slice(start, [...starts, shown.length][index]));
+      expect(
+        starts.every((start) => ends.has(start)),
+        `${lines.join(" / ")} at ${width} px`,
+      ).toBe(true);
+    }
+  }
 });
 
 test("29 February 2027 in the URL is refused on the page, in the guest's language", async ({ page }) => {

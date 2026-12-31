@@ -1,0 +1,37 @@
+{
+  "meta": {
+    "title": "Araha Stay – 沖繩寬敞公寓住宿",
+    "description": "沖繩北谷適合家庭和結伴出遊的公寓，附完整廚房和免費停車場，開車很快就到安良波海灘和美國村。在官網直接訂房可享本站優惠價格，所有價格皆含稅。"
+  },
+  "hero": {
+    "eyebrow": "沖繩・北谷",
+    "title": "您在沖繩的私人公寓",
+    "subtitle": "全家人都住得寬敞，配備完整廚房，幾分鐘即可抵達海灘。",
+    "checkAvailability": "查看空房"
+  },
+  "socialProof": {
+    "title": "住客評價",
+    "across": "{count}棟公寓大樓的綜合評分",
+    "single": "入住{name}的旅客評分",
+    "quotesLabel": "住客怎麼說",
+    "previous": "上一則評價",
+    "next": "下一則評價",
+    "allReviews": "查看全部住客評價"
+  },
+  "stays": {
+    "title": "我們的公寓大樓",
+    "intro": "每棟大樓都是整間公寓，附廚房、洗衣機和烘乾機，一家大小都住得寬敞。",
+    "see": "查看房型與價格",
+    "roomsTitle": "我們的房型",
+    "roomsIntro": "每間都是整間公寓，附完整廚房、洗衣機和烘乾機。",
+    "roomsSee": "查看價格並預訂"
+  },
+  "location": {
+    "title": "像在地人一樣生活",
+    "intro": "到附近的便利商店買點東西，傍晚開車五分鐘去安良波海灘看夕陽。看看附近有什麼。",
+    "tabsLabel": "選擇公寓大樓",
+    "photosLabel": "{name}周邊",
+    "previousPhoto": "上一張照片",
+    "nextPhoto": "下一張照片"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "brand": "Araha Stay",
+  "colon": "：",
+  "confirmation": {
+    "subject": "【Araha Stay】訂房確認通知（訂房編號：{reference}）",
+    "heading": "您的訂房已確認",
+    "intro": "感謝您透過官網直接訂房。入住需要的資訊都整理在下方。"
+  },
+  "cancellation": {
+    "subject": "【Araha Stay】訂房取消通知（訂房編號：{reference}）",
+    "heading": "您的訂房已取消",
+    "intro": "我們已取消這筆訂房。取消費用依照您訂房時同意的取消政策計算。",
+    "money": "取消費用與退款",
+    "fee": "取消費用",
+    "refund": "退款金額",
+    "refundNote": "款項會退回您付款時使用的信用卡或電子錢包，可能需要幾天才會顯示在帳單上。"
+  },
+  "greeting": "{name} 您好：",
+  "reference": "訂房編號",
+  "property": "住宿",
+  "address": "地址",
+  "room": "房型",
+  "rooms": "{count, plural, other {#間}}",
+  "guests": "入住人數",
+  "adults": "{count, plural, other {成人#位}}",
+  "children": "{count, plural, other {兒童#位}}",
+  "checkIn": "入住",
+  "checkInAt": "{date} {time}起",
+  "checkOut": "退房",
+  "checkOutAt": "{date} {time}前",
+  "length": "入住晚數",
+  "nights": "{count, plural, other {#晚}}",
+  "price": {
+    "heading": "費用",
+    "roomNight": "房價（{date}）",
+    "roomNightRooms": "房價 × {rooms}間（{date}）",
+    "feeQuantity": "{name} × {quantity}",
+    "tax": "消費稅",
+    "taxIncluded": "含{name}",
+    "total": "總計（含稅）"
+  },
+  "policy": {
+    "heading": "取消政策",
+    "note": "以下是您訂房時同意的取消政策：",
+    "freeEnded": "您訂房時，免費取消期限（{deadline}）已過。"
+  },
+  "help": "有任何問題或特殊需求，歡迎直接回覆這封信。我們提供中文、英文、日文和韓文服務。",
+  "signoff": "Araha Stay 團隊"
+}

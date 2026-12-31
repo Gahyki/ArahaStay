@@ -1,0 +1,124 @@
+{
+  "meta": {
+    "title": "Search stays"
+  },
+  "form": {
+    "label": "Search stays",
+    "checkIn": "Check-in",
+    "checkOut": "Check-out",
+    "addDate": "Add date",
+    "guests": "Guests",
+    "rooms": "Rooms",
+    "tier": "Room class",
+    "anyTier": "Any room",
+    "tierAtLeast": "{tier} or better",
+    "region": "Destination",
+    "anyRegion": "All destinations",
+    "submit": "Search",
+    "fieldNames": {
+      "dates": "Dates",
+      "guests": "Guests",
+      "rooms": "Rooms",
+      "tier": "Room class",
+      "region": "Destination"
+    }
+  },
+  "picker": {
+    "dialog": "Choose your dates",
+    "previous": "Previous month",
+    "next": "Next month",
+    "month": "{month} {year}",
+    "months": {
+      "jan": "January",
+      "feb": "February",
+      "mar": "March",
+      "apr": "April",
+      "may": "May",
+      "jun": "June",
+      "jul": "July",
+      "aug": "August",
+      "sep": "September",
+      "oct": "October",
+      "nov": "November",
+      "dec": "December"
+    },
+    "weekdays": {
+      "sun": "Su",
+      "mon": "Mo",
+      "tue": "Tu",
+      "wed": "We",
+      "thu": "Th",
+      "fri": "Fr",
+      "sat": "Sa"
+    },
+    "today": "today",
+    "chooseCheckIn": "Choose your check-in date",
+    "chooseCheckOut": "Now choose check-out (up to {max} nights)",
+    "nights": "{count, plural, one {# night} other {# nights}}",
+    "note": "Dates are in Japan time.",
+    "clear": "Clear",
+    "done": "Done"
+  },
+  "errors": {
+    "checkInMissing": "Choose your check-in date.",
+    "checkOutMissing": "Choose your check-out date.",
+    "dateInvalid": "That date doesn't exist. Please choose a day from the calendar.",
+    "checkOutNotAfterCheckIn": "Check-out must be at least one night after check-in.",
+    "inPast": "Check-in can't be in the past. Today in Japan is {today}.",
+    "tooLong": "You can book up to {max} nights at a time.",
+    "tooFar": "We take bookings for check-in up to {last}.",
+    "guestsInvalid": "Choose how many guests are coming.",
+    "roomsInvalid": "Choose 1 to {max} rooms, and no more rooms than guests.",
+    "tierInvalid": "Choose a room class from the list.",
+    "regionInvalid": "Choose a destination from the list.",
+    "invalid": "Please check this field."
+  },
+  "results": {
+    "title": "Find your stay",
+    "checkFields": "Please check the highlighted fields above.",
+    "pickDates": "Choose your dates to see prices with tax included",
+    "seeStay": "See the apartment",
+    "count": "{count, plural, one {# stay has rooms for you} other {# stays have rooms for you}}",
+    "none": "No stay has rooms for these dates and choices. Try other dates, a different number of rooms or any room class.",
+    "summary": "{checkIn} – {checkOut} · {nights, plural, one {# night} other {# nights}} · {guests, plural, one {# guest} other {# guests}} · {rooms, plural, one {# room} other {# rooms}}",
+    "tiersLabel": "Room classes with rooms for you",
+    "tierFrom": "from <price></price>",
+    "onlyLeft": "Only {count} left",
+    "totalFor": "Total for {nights, plural, one {# night} other {# nights}}, {guests, plural, one {# guest} other {# guests}}",
+    "seeRooms": "See rooms",
+    "unavailableTitle": "No rooms that match your search"
+  },
+  "rating": {
+    "outOf": "out of 10",
+    "words": {
+      "exceptional": "Exceptional",
+      "excellent": "Excellent",
+      "veryGood": "Very good",
+      "good": "Good"
+    },
+    "sample": "{count, plural, one {# sample review} other {# sample reviews}}",
+    "verified": "{count, plural, one {# verified review} other {# verified reviews}}"
+  },
+  "reviews": {
+    "outOf": "out of 10",
+    "sampleBadge": "Sample review",
+    "translated": "Translated from {language}",
+    "showOriginal": "show original",
+    "languages": {
+      "en": "English",
+      "ja": "Japanese",
+      "zhCN": "Simplified Chinese",
+      "zhTW": "Traditional Chinese",
+      "ko": "Korean"
+    },
+    "none": "No reviews yet.",
+    "sampleNote": "These are sample reviews for this demo. Real, verified guest reviews will replace them."
+  },
+  "location": {
+    "placesLabel": "Places near {name}",
+    "walk": "{minutes} min walk",
+    "drive": "{minutes} min by car",
+    "mapLabel": "Map of {name} and nearby places",
+    "tilesFailed": "The map didn't load. The list shows what's nearby and how long it takes to get there."
+  }
+}

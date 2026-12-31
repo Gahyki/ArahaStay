@@ -1,0 +1,40 @@
+{
+  "brand": "Araha Stay",
+  "skipToContent": "Skip to main content",
+  "bottomBar": "Language and booking",
+  "language": {
+    "label": "Language",
+    "current": "Language: {name}"
+  },
+  "price": {
+    "taxIncluded": "tax incl.",
+    "perNight": "per night",
+    "total": "total"
+  },
+  "footer": {
+    "tagline": "Spacious apartment stays in Okinawa.",
+    "pricesNote": "All prices are in Japanese yen and include tax.",
+    "photoCredits": "Photo credits",
+    "copyright": "© {year} Araha Stay"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This page doesn't exist or has moved.",
+    "back": "Back to home"
+  },
+  "error": {
+    "title": "We couldn't load this page",
+    "body": "Something went wrong on our side. Please try again in a moment.",
+    "retry": "Try again"
+  },
+  "credits": {
+    "title": "Photo credits",
+    "intro": "The photos on this site and the license each one is used under.",
+    "ownPhotos": "Photos of our apartments and their neighborhood are Araha Stay's own or used with permission. The openly licensed photos below stand in wherever we have none of our own, each under its license.",
+    "by": "Photo by {name}",
+    "source": "Source: <link>{site}</link>",
+    "license": "License: <link>{name}</link>",
+    "changes": "Resized and compressed for the web.",
+    "publicDomain": "Public domain"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "meta": {
+    "title": "Araha Stay – 冲绳宽敞公寓住宿",
+    "description": "冲绳北谷适合家庭和结伴出游的公寓，配有全套厨房和免费停车场，开车很快就到安良波海滩和美国村。官网直订可享本站优惠价格，所有价格均已含税。"
+  },
+  "hero": {
+    "eyebrow": "冲绳 · 北谷",
+    "title": "您在冲绳的私享公寓",
+    "subtitle": "全家人都住得宽敞，配备完整厨房，几分钟即可到达海滩。",
+    "checkAvailability": "查看空房"
+  },
+  "socialProof": {
+    "title": "住客评价",
+    "across": "{count}栋公寓楼的综合评分",
+    "single": "入住{name}的客人的评分",
+    "quotesLabel": "住客评价",
+    "previous": "上一条评价",
+    "next": "下一条评价",
+    "allReviews": "查看全部住客评价"
+  },
+  "stays": {
+    "title": "我们的公寓楼",
+    "intro": "每栋楼都是整套公寓，配有厨房、洗衣机和烘干机，一大家子也住得宽敞。",
+    "see": "查看房型和价格",
+    "roomsTitle": "我们的房型",
+    "roomsIntro": "每间都是整套公寓，配有全套厨房、洗衣机和烘干机。",
+    "roomsSee": "查看价格并预订"
+  },
+  "location": {
+    "title": "像当地人一样生活",
+    "intro": "在附近的便利店买点东西，傍晚开车五分钟去安良波海滩看日落。看看附近都有什么。",
+    "tabsLabel": "选择公寓楼",
+    "photosLabel": "{name}周边",
+    "previousPhoto": "上一张照片",
+    "nextPhoto": "下一张照片"
+  }
+}

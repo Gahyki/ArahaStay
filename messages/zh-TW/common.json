@@ -1,0 +1,40 @@
+{
+  "brand": "Araha Stay",
+  "skipToContent": "跳至主要內容",
+  "bottomBar": "語言與預訂",
+  "language": {
+    "label": "語言",
+    "current": "語言：{name}"
+  },
+  "price": {
+    "taxIncluded": "含稅",
+    "perNight": "每晚",
+    "total": "總價"
+  },
+  "footer": {
+    "tagline": "沖繩的寬敞公寓式住宿。",
+    "pricesNote": "所有價格均以日圓計價，並已含稅。",
+    "photoCredits": "圖片來源",
+    "copyright": "© {year} Araha Stay"
+  },
+  "notFound": {
+    "title": "找不到頁面",
+    "body": "此頁面不存在或已移動。",
+    "back": "返回首頁"
+  },
+  "error": {
+    "title": "無法載入此頁面",
+    "body": "我們這邊發生了問題。請稍後再試。",
+    "retry": "重試"
+  },
+  "credits": {
+    "title": "圖片來源",
+    "intro": "本網站使用的圖片及其各自的授權條款。",
+    "ownPhotos": "客房及周邊的照片為 Araha Stay 所有，或經授權使用。凡是沒有自有照片的地方，皆使用以下開放授權的圖片，並遵循各自的授權條款。",
+    "by": "攝影：{name}",
+    "source": "來源：<link>{site}</link>",
+    "license": "授權條款：<link>{name}</link>",
+    "changes": "已為網頁調整尺寸並壓縮。",
+    "publicDomain": "公有領域"
+  }
+}

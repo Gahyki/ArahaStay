@@ -1,0 +1,239 @@
+{
+  "steps": {
+    "label": "Booking steps",
+    "dates": "Dates",
+    "room": "Room",
+    "details": "Details & payment",
+    "position": "Step {step} of {total}",
+    "done": "done"
+  },
+  "page": {
+    "title": "Your details and payment",
+    "intro": "Almost there. No account needed, and your room is held while you finish."
+  },
+  "summary": {
+    "heading": "Your stay",
+    "nights": "{count, plural, one {# night} other {# nights}}",
+    "guests": "{count, plural, one {# guest} other {# guests}}",
+    "rooms": "{count, plural, one {# room} other {# rooms}}",
+    "refundable": "Free cancellation available",
+    "nonRefundable": "Non-refundable rate",
+    "cancellationFee": "Cancellation fees apply",
+    "changeRoom": "Change room"
+  },
+  "countdown": {
+    "held": "Room held for {time}",
+    "ended": "Your hold has ended"
+  },
+  "fields": {
+    "heading": "Guest details",
+    "intro": "The name of the guest who will check in.",
+    "givenName": "First name",
+    "familyName": "Last name",
+    "givenNameLatin": "First name in Latin letters",
+    "familyNameLatin": "Last name in Latin letters",
+    "latinIntro": "Please also write your name in Latin letters (A–Z), as on your passport.",
+    "email": "Email",
+    "emailHint": "We'll send your confirmation here.",
+    "emailHintDemo": "Kept with your booking. This demo site sends no emails.",
+    "phoneCountry": "Country code",
+    "phoneCountryPlaceholder": "Choose",
+    "phone": "Mobile number",
+    "phoneHint": "So we can reach you on the day you arrive.",
+    "mainCountries": "Most guests",
+    "allCountries": "All countries and regions",
+    "specialRequests": "Special requests",
+    "specialRequestsHint": "An early check-in, a baby cot, a late arrival… We'll do our best; requests depend on availability.",
+    "optional": "optional",
+    "marketing": "Email me occasional offers and Okinawa travel tips. You can unsubscribe at any time.",
+    "acceptTerms": "I accept the cancellation policy and agree to pay the total shown.",
+    "savedHeading": "Guest",
+    "saved": "Your details are saved with this booking.",
+    "errors": {
+      "summary": "Please check the highlighted fields.",
+      "givenName": "Enter your first name.",
+      "familyName": "Enter your last name.",
+      "latinRequired": "Add this name in Latin letters, as on your passport.",
+      "latinInvalid": "Use letters only, as on your passport.",
+      "email": "Enter an email address like name@example.com.",
+      "phone": "Check the number and the country code.",
+      "phoneCountry": "Choose a country code, or start the number with +.",
+      "specialRequests": "Keep requests to 1,000 characters of plain text.",
+      "acceptTerms": "Please accept the cancellation policy to continue.",
+      "general": "Please check your details and try again."
+    }
+  },
+  "review": {
+    "heading": "Price and cancellation",
+    "checkIn": "Check-in",
+    "checkOut": "Check-out",
+    "from": "from {time} {zone}",
+    "until": "by {time} {zone}",
+    "breakdown": "Price breakdown",
+    "roomLine": "Room, {nights, plural, one {# night} other {# nights}} × {rate}",
+    "roomsLine": "{rooms, plural, one {# room} other {# rooms}}, {nights, plural, one {# night} other {# nights}} × {rate}",
+    "feeTimes": "{name} × {quantity}",
+    "fee": "Fee",
+    "tax": "{name} ({percent}%)",
+    "taxIncluded": "{name} included ({percent}%)",
+    "total": "Total",
+    "policy": "Cancellation policy",
+    "freeUntil": "Free cancellation until {deadline}",
+    "freeThrough": "Free cancellation until the end of {date} ({zone})",
+    "freeEnded": "Free cancellation ended on {deadline}.",
+    "noFree": "No free cancellation on this rate."
+  },
+  "payment": {
+    "heading": "Payment",
+    "legend": "How would you like to pay?",
+    "methods": {
+      "card": "Credit or debit card",
+      "alipay": "Alipay",
+      "wechat_pay": "WeChat Pay",
+      "kakao_pay": "Kakao Pay"
+    },
+    "hints": {
+      "card": "Visa, Mastercard, JCB, American Express",
+      "alipay": "Approve the payment in Alipay",
+      "wechat_pay": "Scan a QR code with WeChat",
+      "kakao_pay": "Approve the payment in KakaoTalk"
+    },
+    "mockCard": "Card details are entered here once a payment provider is connected. This demo needs no card number and charges nothing.",
+    "pay": "Pay now",
+    "continueTo": "Continue to {method}",
+    "continue": "Continue",
+    "sending": "Processing…",
+    "total": "Total"
+  },
+  "screens": {
+    "confirmed": "Booked! Opening your confirmation…",
+    "confirmedElsewhere": {
+      "title": "Your booking is confirmed",
+      "body": "Your payment went through. The booking's details open in the browser where you started it, so you can close this page."
+    },
+    "redirect": {
+      "title": "Taking you to {method}…",
+      "resumeTitle": "Finish paying with {method}",
+      "body": "Finish the payment there and you'll come straight back here.",
+      "link": "Continue to {method}"
+    },
+    "qr": {
+      "title": "Scan to pay with {method}",
+      "body": "Scan this code with your phone to pay. This page updates by itself once you've paid.",
+      "phoneBody": "On this phone, open the payment page. On another phone, scan this code. This page updates by itself once you've paid.",
+      "alt": "QR code to pay with {method}",
+      "open": "Open payment page",
+      "waiting": "Waiting for your payment…",
+      "loadFailed": "The QR code didn't load."
+    },
+    "actionBlocked": {
+      "title": "We can't open this payment page",
+      "body": "For your safety we only open payment pages we trust. Your room is still held; check again in a moment."
+    },
+    "unfinished": {
+      "title": "This payment isn't finished yet",
+      "body": "Finish it in the payment app, or go back to the page where you started this booking. Your room is still held."
+    },
+    "declined": {
+      "title": "Your payment didn't go through",
+      "attemptsLeft": "{count, plural, one {# more try} other {# more tries}} before the hold is released.",
+      "hint": "Try again, or choose another way to pay. Your room is still held.",
+      "elsewhere": "To try again or pay another way, go back to the page where you started this booking. Your room is still held."
+    },
+    "declineReasons": {
+      "insufficient_funds": "There isn't enough money available on this card or account.",
+      "card_declined": "Your card issuer declined the payment.",
+      "expired_card": "This card has expired.",
+      "incorrect_cvc": "The security code didn't match.",
+      "authentication_required": "Your bank needs you to confirm this payment.",
+      "fraud_suspected": "Your bank stopped this payment as a precaution. Contact them, or pay another way.",
+      "limit_exceeded": "This payment is over your spending limit.",
+      "wallet_cancelled": "The payment was cancelled in the wallet.",
+      "other": "The payment provider didn't approve this payment."
+    },
+    "pending": {
+      "title": "We're confirming your payment",
+      "body": "This usually takes a few seconds. You won't be charged twice.",
+      "checking": "Checking…"
+    },
+    "inProgress": {
+      "title": "Still processing",
+      "body": "Your payment is still being processed. We'll check again in a moment.",
+      "bodyLater": "Your payment is still being processed. Please check again in a moment."
+    },
+    "network": {
+      "title": "We couldn't reach our server",
+      "body": "Your booking may already have gone through. Check again: you won't be booked or charged twice."
+    },
+    "checkAgain": "Check again",
+    "failed": {
+      "title": "This booking couldn't be completed",
+      "released": "The room has been released.",
+      "reasons": {
+        "attempts_exhausted": "The payment was declined too many times. Nothing has been charged.",
+        "hold_expired": "The hold ran out before the payment was finished. Nothing has been charged.",
+        "hold_released": "The room hold was given up before the payment was finished.",
+        "inventory_lost": "The room was taken before your payment arrived. Anything charged will be refunded.",
+        "provider_error": "The payment provider couldn't process this payment. Nothing has been charged.",
+        "staff_cancelled": "This booking was cancelled by our team."
+      }
+    },
+    "expired": {
+      "title": "Your room hold has ended",
+      "body": "We hold rooms for a short time while you book. Your room may still be free: search again with the same dates."
+    },
+    "used": {
+      "title": "This stay is already booked",
+      "body": "Check your email for the confirmation and your booking reference.",
+      "demoBody": "Its details open only in the browser it was booked with. This demo site sends no emails."
+    },
+    "priceChanged": {
+      "title": "The price has changed",
+      "body": "The price for this stay changed after you chose it. Please choose your room again to see the latest prices.",
+      "newTotal": "New total"
+    },
+    "soldOut": {
+      "title": "Someone just booked the last one",
+      "body": "This room is no longer available for your dates, but other rooms may be."
+    },
+    "error": {
+      "title": "Something went wrong"
+    },
+    "searchAgain": "Search again",
+    "backToRooms": "See available rooms",
+    "tryAgain": "Try again"
+  },
+  "return": {
+    "title": "Finishing your payment…",
+    "body": "Please keep this page open."
+  },
+  "confirmation": {
+    "title": "Your booking is confirmed",
+    "thanks": "Thank you, {name}. We look forward to welcoming you.",
+    "reference": "Booking reference",
+    "emailed": "We've emailed your confirmation. Keep your booking reference handy for check-in.",
+    "notEmailed": "This demo site sends no emails, so note your booking reference: you'll need it at check-in.",
+    "room": "Room",
+    "guests": "Guests",
+    "total": "Total",
+    "policy": "Your cancellation policy",
+    "policyNote": "The policy you accepted when you booked.",
+    "help": "Need to change or cancel? Reply to your confirmation email and our team will help.",
+    "pendingTitle": "We're still confirming your payment",
+    "pendingBody": "This can take a moment. Your room stays held while we wait for the payment provider.",
+    "backToPayment": "Back to payment",
+    "cancelledTitle": "This booking was cancelled",
+    "home": "Back to home"
+  },
+  "checkEmail": {
+    "title": "Check your email",
+    "body": "For your privacy, booking details open only in the browser you booked with. Your confirmation email has everything, including your booking reference.",
+    "demoTitle": "Open your booking where you made it",
+    "demoBody": "For your privacy, booking details open only in the browser you booked with. This demo site sends no emails."
+  },
+  "meta": {
+    "book": "Guest details and payment",
+    "confirmation": "Booking confirmation",
+    "return": "Finishing your payment"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "brand": "Araha Stay",
+  "skipToContent": "跳到主要内容",
+  "bottomBar": "语言与预订",
+  "language": {
+    "label": "语言",
+    "current": "语言：{name}"
+  },
+  "price": {
+    "taxIncluded": "含税",
+    "perNight": "每晚",
+    "total": "总价"
+  },
+  "footer": {
+    "tagline": "冲绳的宽敞公寓式住宿。",
+    "pricesNote": "所有价格均以日元计价，并已含税。",
+    "photoCredits": "图片来源",
+    "copyright": "© {year} Araha Stay"
+  },
+  "notFound": {
+    "title": "找不到页面",
+    "body": "该页面不存在或已移动。",
+    "back": "返回首页"
+  },
+  "error": {
+    "title": "无法加载此页面",
+    "body": "我们这边出现了问题。请稍后再试。",
+    "retry": "重试"
+  },
+  "credits": {
+    "title": "图片来源",
+    "intro": "本网站使用的图片及其各自的许可协议。",
+    "ownPhotos": "客房及周边的照片归 Araha Stay 所有，或经许可使用。凡是没有自有照片的地方，均使用以下开放许可的图片，并遵循各自的许可协议。",
+    "by": "摄影：{name}",
+    "source": "来源：<link>{site}</link>",
+    "license": "许可协议：<link>{name}</link>",
+    "changes": "已为网页调整尺寸并压缩。",
+    "publicDomain": "公有领域"
+  }
+}

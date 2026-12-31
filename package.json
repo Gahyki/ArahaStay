@@ -1,0 +1,64 @@
+{
+  "name": "arahastay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "next dev -H \"${HOST:-127.0.0.1}\" -p \"${PORT:-3000}\"",
+    "build": "next build",
+    "start": "next start -H \"${HOST:-127.0.0.1}\" -p \"${PORT:-3000}\"",
+    "db:push": "prisma db update --no-advance-ref",
+    "db:migrate": "prisma db migrate --no-advance-ref",
+    "db:verify": "prisma db verify",
+    "seed": "node --env-file-if-exists=.env src/seed/index.ts",
+    "photos:import": "node scripts/photos/import.ts",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:db": "node -e \"if (!process.env.TEST_DATABASE_URL) { console.error('Set TEST_DATABASE_URL to a migrated template database (README, Checks)'); process.exit(1); }\" && vitest run db.test",
+    "test:e2e": "playwright test",
+    "seed:e2e-multi": "node --env-file-if-exists=.env e2e/multi/seed.ts",
+    "check:leaks": "bash scripts/check-no-leaks.sh .",
+    "test:leaks": "bash scripts/check-no-leaks.test.sh"
+  },
+  "dependencies": {
+    "@gahyki/thehotel": "github:Gahyki/TheHotel#e6929eed0e1a5b8e517b41c15a8610e6e805cc0f3fe2c50f4e8c13b4111f2166",
+    "@prisma/orm-family-sql": "8.0.1",
+    "@prisma/orm-framework": "8.0.1",
+    "@prisma/orm-postgres": "8.0.1",
+    "@prisma/orm-target-postgres": "8.0.1",
+    "@prisma/orm-toolchain": "8.0.1",
+    "@vercel/functions": "4.0.8",
+    "leaflet": "1.9.4",
+    "lucide-react": "1.96.0",
+    "next": "16.5.3",
+    "next-intl": "4.17.5",
+    "pg": "8.23.1",
+    "qrcode-generator": "2.0.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@formatjs/icu-messageformat-parser": "3.5.24",
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/leaflet": "1.9.23",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "prisma": "8.0.1",
+    "sharp": "0.35.6",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "tar": "8.2.3"
+  }
+}

@@ -1,0 +1,7 @@
+# `vercel deploy` from a clone uploads every file except Vercel's default list, which keeps `.env`.
+# Never list public/photos/site/: git ignores it, and this upload is how the property's own photos reach Vercel.
+.env
+.env.*
+test-results
+playwright-report
+coverage

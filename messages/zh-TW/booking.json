@@ -1,0 +1,239 @@
+{
+  "steps": {
+    "label": "訂房步驟",
+    "dates": "日期",
+    "room": "房型",
+    "details": "資料與付款",
+    "position": "第{step}步，共{total}步",
+    "done": "已完成"
+  },
+  "page": {
+    "title": "填寫資料並付款",
+    "intro": "快完成了！不需註冊帳號，填寫期間我們會幫您保留房間。"
+  },
+  "summary": {
+    "heading": "您的行程",
+    "nights": "{count, plural, other {#晚}}",
+    "guests": "{count, plural, other {#位住客}}",
+    "rooms": "{count, plural, other {#間}}",
+    "refundable": "可免費取消",
+    "nonRefundable": "不可退款方案",
+    "cancellationFee": "取消需支付費用",
+    "changeRoom": "重新選擇房型"
+  },
+  "countdown": {
+    "held": "房間保留中，剩餘 {time}",
+    "ended": "房間保留時間已結束"
+  },
+  "fields": {
+    "heading": "住客資料",
+    "intro": "請填寫辦理入住的住客姓名。",
+    "givenName": "名字",
+    "familyName": "姓氏",
+    "givenNameLatin": "英文名字",
+    "familyNameLatin": "英文姓氏",
+    "latinIntro": "請同時以英文字母（A–Z）填寫姓名，拼法須與護照相同。",
+    "email": "電子郵件",
+    "emailHint": "訂房確認信會寄到這個信箱。",
+    "emailHintDemo": "會隨訂房資料一起保存。這個示範網站不會寄送電子郵件。",
+    "phoneCountry": "國碼",
+    "phoneCountryPlaceholder": "請選擇",
+    "phone": "手機號碼",
+    "phoneHint": "方便我們在您抵達當天與您聯絡。",
+    "mainCountries": "常用",
+    "allCountries": "所有國家和地區",
+    "specialRequests": "特殊需求",
+    "specialRequestsHint": "例如提早入住、嬰兒床、較晚抵達等。我們會盡量安排，但需視當天情況而定。",
+    "optional": "選填",
+    "marketing": "以電子郵件接收優惠資訊和沖繩旅遊小撇步，可隨時取消訂閱。",
+    "acceptTerms": "我接受取消政策，並同意支付顯示的總金額。",
+    "savedHeading": "住客",
+    "saved": "您的資料已隨這筆訂房儲存。",
+    "errors": {
+      "summary": "請檢查標示的欄位。",
+      "givenName": "請填寫名字。",
+      "familyName": "請填寫姓氏。",
+      "latinRequired": "請以英文字母填寫，拼法須與護照相同。",
+      "latinInvalid": "請只填寫字母，與護照上的相同。",
+      "email": "請填寫有效的電子郵件，例如 name@example.com。",
+      "phone": "請確認手機號碼和國碼。",
+      "phoneCountry": "請選擇國碼，或以「+」開頭輸入號碼。",
+      "specialRequests": "特殊需求請以 1,000 字內的文字說明。",
+      "acceptTerms": "請先接受取消政策才能繼續。",
+      "general": "請確認您的資料後再試一次。"
+    }
+  },
+  "review": {
+    "heading": "價格與取消政策",
+    "checkIn": "入住",
+    "checkOut": "退房",
+    "from": "{time}起（{zone}）",
+    "until": "{time}前（{zone}）",
+    "breakdown": "價格明細",
+    "roomLine": "房價 {nights, plural, other {#晚}} × {rate}",
+    "roomsLine": "房價 {rooms, plural, other {#間}}，{nights, plural, other {#晚}} × {rate}",
+    "feeTimes": "{name} × {quantity}",
+    "fee": "其他費用",
+    "tax": "{name}（{percent}%）",
+    "taxIncluded": "含{name}（{percent}%）",
+    "total": "總金額",
+    "policy": "取消政策",
+    "freeUntil": "{deadline}前可免費取消",
+    "freeThrough": "{date}（{zone}）當天及之前可免費取消",
+    "freeEnded": "免費取消期限已於{deadline}結束。",
+    "noFree": "此方案不提供免費取消。"
+  },
+  "payment": {
+    "heading": "付款",
+    "legend": "請選擇付款方式",
+    "methods": {
+      "card": "信用卡或簽帳金融卡",
+      "alipay": "支付寶",
+      "wechat_pay": "微信支付",
+      "kakao_pay": "Kakao Pay"
+    },
+    "hints": {
+      "card": "Visa、Mastercard、JCB、American Express",
+      "alipay": "在支付寶中確認付款",
+      "wechat_pay": "用微信掃描 QR Code 付款",
+      "kakao_pay": "在 KakaoTalk 中確認付款"
+    },
+    "mockCard": "串接金流服務後，這裡會顯示信用卡資料輸入欄。這個示範版不需卡號，也不會扣款。",
+    "pay": "立即付款",
+    "continueTo": "前往{method}",
+    "continue": "繼續",
+    "sending": "處理中…",
+    "total": "總金額"
+  },
+  "screens": {
+    "confirmed": "訂房成功！正在開啟確認頁面…",
+    "confirmedElsewhere": {
+      "title": "您的訂房已確認",
+      "body": "付款已完成。訂房內容會在您開始訂房的瀏覽器中顯示，您可以關閉這個頁面。"
+    },
+    "redirect": {
+      "title": "正在前往{method}…",
+      "resumeTitle": "請在{method}完成付款",
+      "body": "在那裡完成付款後，會自動回到這個頁面。",
+      "link": "前往{method}"
+    },
+    "qr": {
+      "title": "請用{method}掃描付款",
+      "body": "請用手機掃描這個 QR Code 完成付款。付款成功後，頁面會自動更新。",
+      "phoneBody": "用這支手機付款請開啟付款頁面；用其他手機付款請掃描這個 QR Code。付款成功後，頁面會自動更新。",
+      "alt": "{method}付款 QR Code",
+      "open": "開啟付款頁面",
+      "waiting": "正在等待付款…",
+      "loadFailed": "QR Code 無法載入。"
+    },
+    "actionBlocked": {
+      "title": "無法開啟這個付款頁面",
+      "body": "為了您的安全，我們只會開啟可信任的付款頁面。房間仍為您保留，請稍後再查詢一次。"
+    },
+    "unfinished": {
+      "title": "付款尚未完成",
+      "body": "請在付款應用程式中完成付款，或回到您開始訂房的頁面。房間仍為您保留。"
+    },
+    "declined": {
+      "title": "付款沒有成功",
+      "attemptsLeft": "還可以再試{count, plural, other {#次}}，之後房間就不再保留。",
+      "hint": "請再試一次，或改用其他付款方式。房間仍為您保留。",
+      "elsewhere": "如需再試一次或改用其他付款方式，請回到您開始訂房的頁面。房間仍為您保留。"
+    },
+    "declineReasons": {
+      "insufficient_funds": "這張卡或帳戶的可用額度不足。",
+      "card_declined": "發卡銀行拒絕了這筆付款。",
+      "expired_card": "這張卡已過期。",
+      "incorrect_cvc": "安全碼不正確。",
+      "authentication_required": "發卡銀行需要您驗證這筆付款。",
+      "fraud_suspected": "基於安全考量，發卡銀行暫停了這筆付款。請與銀行聯絡，或改用其他付款方式。",
+      "limit_exceeded": "這筆付款超過了您的消費額度。",
+      "wallet_cancelled": "已在電子錢包中取消付款。",
+      "other": "金流服務沒有核准這筆付款。"
+    },
+    "pending": {
+      "title": "正在確認您的付款",
+      "body": "通常只要幾秒鐘，不會重複扣款。",
+      "checking": "查詢中…"
+    },
+    "inProgress": {
+      "title": "仍在處理中",
+      "body": "付款仍在處理中，我們稍後會再查詢一次。",
+      "bodyLater": "付款仍在處理中，請稍後再查詢一次。"
+    },
+    "network": {
+      "title": "無法連上伺服器",
+      "body": "您的訂房可能已經成功。請再查詢一次，不會重複訂房或扣款。"
+    },
+    "checkAgain": "再查詢一次",
+    "failed": {
+      "title": "無法完成訂房",
+      "released": "房間已釋出。",
+      "reasons": {
+        "attempts_exhausted": "付款被拒絕的次數過多，沒有任何扣款。",
+        "hold_expired": "付款完成前，房間保留時間已結束，沒有任何扣款。",
+        "hold_released": "付款完成前，房間保留已被取消。",
+        "inventory_lost": "付款確認前，房間已被訂走。已扣的款項將全額退還。",
+        "provider_error": "金流服務無法處理這筆付款，沒有任何扣款。",
+        "staff_cancelled": "這筆訂房已由我們的工作人員取消。"
+      }
+    },
+    "expired": {
+      "title": "房間保留時間已結束",
+      "body": "訂房期間我們只能短暫保留房間。房間可能還有空房，請用相同日期重新搜尋。"
+    },
+    "used": {
+      "title": "這個行程已經訂好了",
+      "body": "請查看確認信中的訂房內容和訂房編號。",
+      "demoBody": "訂房內容只能在訂房時使用的瀏覽器中查看。這個示範網站不會寄送電子郵件。"
+    },
+    "priceChanged": {
+      "title": "價格有變動",
+      "body": "您選擇房型後，這個行程的價格有所變動。請重新選擇房型，查看最新價格。",
+      "newTotal": "最新總金額"
+    },
+    "soldOut": {
+      "title": "最後一間剛剛被訂走了",
+      "body": "您選的日期這個房型已經客滿，其他房型可能還有空房。"
+    },
+    "error": {
+      "title": "發生了一點問題"
+    },
+    "searchAgain": "重新搜尋",
+    "backToRooms": "查看可訂房型",
+    "tryAgain": "再試一次"
+  },
+  "return": {
+    "title": "正在完成付款…",
+    "body": "請不要關閉這個頁面。"
+  },
+  "confirmation": {
+    "title": "訂房已確認",
+    "thanks": "{name}，感謝您的訂房，期待您的光臨。",
+    "reference": "訂房編號",
+    "emailed": "確認信已寄到您的信箱。辦理入住時請準備好訂房編號。",
+    "notEmailed": "這個示範網站不會寄送電子郵件，請記下訂房編號，辦理入住時需要出示。",
+    "room": "房型",
+    "guests": "人數",
+    "total": "總金額",
+    "policy": "您的取消政策",
+    "policyNote": "這是您訂房時接受的取消政策。",
+    "help": "需要更改或取消嗎？請直接回覆確認信，我們的工作人員會協助您。",
+    "pendingTitle": "仍在確認您的付款",
+    "pendingBody": "可能需要一點時間。在金流服務確認之前，房間會一直為您保留。",
+    "backToPayment": "回到付款",
+    "cancelledTitle": "這筆訂房已取消",
+    "home": "回到首頁"
+  },
+  "checkEmail": {
+    "title": "請查看您的電子郵件",
+    "body": "為了保護您的隱私，訂房內容只能在訂房時使用的瀏覽器中查看。確認信裡有完整資訊，包括訂房編號。",
+    "demoTitle": "請在訂房時使用的瀏覽器中查看",
+    "demoBody": "為了保護您的隱私，訂房內容只能在訂房時使用的瀏覽器中查看。這個示範網站不會寄送電子郵件。"
+  },
+  "meta": {
+    "book": "填寫資料並付款",
+    "confirmation": "訂房確認",
+    "return": "正在完成付款"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "meta": {
+    "title": "Araha Stay – Spacious apartment stays in Okinawa",
+    "description": "Apartments for families and groups in Chatan, Okinawa, with full kitchens and free parking, a short drive from Araha Beach and American Village. Book direct for our best rate, with tax included."
+  },
+  "hero": {
+    "eyebrow": "Chatan · Okinawa",
+    "title": "Your private Okinawa apartment",
+    "subtitle": "Room for the whole family, a full kitchen, and the beach a few minutes away.",
+    "checkAvailability": "Check availability"
+  },
+  "socialProof": {
+    "title": "Guest reviews",
+    "across": "Across our {count, plural, one {# building} other {# buildings}}",
+    "single": "From guests who stayed at {name}",
+    "quotesLabel": "What guests say",
+    "previous": "Previous review",
+    "next": "Next review",
+    "allReviews": "Read all reviews"
+  },
+  "stays": {
+    "title": "Our buildings",
+    "intro": "Each building has whole apartments with a kitchen, a washer and a dryer, and room for everyone.",
+    "see": "See rooms and prices",
+    "roomsTitle": "Our rooms",
+    "roomsIntro": "Each one is a whole apartment, with a full kitchen, a washer and a dryer.",
+    "roomsSee": "See prices and book"
+  },
+  "location": {
+    "title": "Live like a local",
+    "intro": "Snacks from the convenience store down the street, and the sunset at Araha Beach, five minutes by car. Here is what's nearby.",
+    "tabsLabel": "Choose a building",
+    "photosLabel": "Around {name}",
+    "previousPhoto": "Previous photo",
+    "nextPhoto": "Next photo"
+  }
+}

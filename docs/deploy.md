@@ -83,7 +83,7 @@ DATABASE_URL="$(npx neonctl@9.26.0 connection-string preview --ssl verify-full)"
 
 `npm run seed` writes the demo: the real building with its units and seasonal prices, SAMPLE reviews and fixture bookings with `example.com` guests, and refuses a database that is not empty. Seed `main` the same way only for a demo; for a real launch, load the real inventory and verified reviews instead.
 
-TheHotel's schema starts from one migration (`20261231T1458_init`), so these steps migrate empty branches. A branch migrated under a TheHotel pin from before that is not moved forward: `npm run db:migrate` stops on it (`MIGRATION.SIGNATURE_NOT_IN_GRAPH`), or finds it up to date, with an older seed's data, when it went through every old step. Drop its tables and Prisma's records (never on a branch with real bookings; the roles stay), run the loop above again, then seed it:
+TheHotel's schema starts from one migration (`20261231T1624_init`), so these steps migrate empty branches. A branch migrated under a TheHotel pin from before that is not moved forward: `npm run db:migrate` stops on it (`MIGRATION.SIGNATURE_NOT_IN_GRAPH`), whether it went through the old steps or an earlier initial migration. Drop its tables and Prisma's records (never on a branch with real bookings; the roles stay), run the loop above again, then seed it:
 
 ```sh
 psql "$(npx neonctl@9.26.0 connection-string preview --ssl verify-full)" -c "DO \$\$ BEGIN EXECUTE (SELECT 'DROP TABLE ' || string_agg(format('public.%I', tablename), ', ') || ' CASCADE' FROM pg_tables WHERE schemaname = 'public'); END \$\$; DROP SCHEMA prisma CASCADE;"

@@ -74,6 +74,14 @@ export async function pay(page: Page, testInfo: TestInfo): Promise<void> {
   await button.click();
 }
 
+/** The hold countdown's minutes and seconds, as seconds. */
+export async function secondsLeft(page: Page): Promise<number> {
+  const countdown = page.getByTestId("hold-countdown");
+  await expect(countdown).toHaveText(/\b\d+:\d\d\b/);
+  const [, minutes, seconds] = /\b(\d+):(\d\d)\b/.exec((await countdown.textContent()) ?? "") ?? [];
+  return Number(minutes) * 60 + Number(seconds);
+}
+
 export async function expectConfirmation(page: Page, locale: Locale): Promise<string> {
   await page.waitForURL(new RegExp(`/${locale}/book/confirmation/[0-9a-f-]{36}$`));
   await expect(page.locator("html")).toHaveAttribute("lang", locale);

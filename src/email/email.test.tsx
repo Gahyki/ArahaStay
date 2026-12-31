@@ -48,7 +48,7 @@ function message(
     amount: 18_000 * rooms,
   });
   const payload: BookingMessagePayload = {
-    version: 2,
+    version: 1,
     bookingId: "0b5c6a1e-3f7d-4c2a-9e1b-2d4f6a8c0e12",
     reference: "AB12CD34",
     status: kind === "booking_confirmation" ? "confirmed" : "cancelled",

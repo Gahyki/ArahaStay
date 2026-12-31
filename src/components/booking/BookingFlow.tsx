@@ -106,6 +106,8 @@ export function BookingFlow(props: Props) {
   const mock = useRef(props.mockPayment);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const shownKind = useRef<Screen["kind"] | null>(null);
+  // The countdown end whose re-check went out: once the countdown has run out, onExpire runs after every render.
+  const recheckedEnd = useRef<number | null>(null);
   const onHoldPage = props.holdId !== null;
   // A wallet may bring the guest back in another browser, which has no hold cookie: its answers carry no hold id, and
   // TheHotel takes only the provider's return from it (no payment), so re-checks send that again.
@@ -307,11 +309,17 @@ export function BookingFlow(props: Props) {
   }, [screen, send, handover]);
 
   const onExpire = () => {
-    if (inFlight.current) return;
     // Once a booking request went out, the server, not this countdown, says how it ended.
-    const action = atHoldEnd(screen, last.current !== null || bookingRef.current !== null);
+    const action = atHoldEnd(screen, {
+      sent: last.current !== null || bookingRef.current !== null,
+      inFlight: inFlight.current,
+      rechecked: recheckedEnd.current === expiresAt,
+    });
     if (action === "expire") setScreen({ kind: "expired" });
-    else if (action === "recheck" && screen) checkAgain(screen);
+    else if (action === "recheck" && screen) {
+      recheckedEnd.current = expiresAt;
+      checkAgain(screen);
+    }
   };
 
   const update = <F extends keyof GuestFields>(field: F, value: GuestFields[F]) => {

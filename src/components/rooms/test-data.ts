@@ -78,7 +78,7 @@ export function quote(total: number, nights = 2, rooms = 1): PriceQuote {
   const fees = 3_000;
   const taxAmount = Math.floor(total / 11);
   return {
-    version: 2,
+    version: 1,
     currency: "JPY",
     nights,
     rooms,

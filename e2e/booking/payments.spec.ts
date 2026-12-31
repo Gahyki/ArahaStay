@@ -1,22 +1,22 @@
 import { DEFAULT_SETTINGS } from "@gahyki/thehotel";
-import type { Page } from "@playwright/test";
 import { holdAnyRoom } from "../support/api";
 import { bookingsOfHold, succeeded } from "../support/db";
 import { watchForErrors } from "../support/errors";
 import { text } from "../support/messages";
 import { LOCALES } from "../support/plan";
 import { expect, test } from "../support/test";
-import { chooseMethod, decideAtProvider, expectConfirmation, fillGuest, lane, pay, runIndex } from "./helpers";
+import {
+  chooseMethod,
+  decideAtProvider,
+  expectConfirmation,
+  fillGuest,
+  lane,
+  pay,
+  runIndex,
+  secondsLeft,
+} from "./helpers";
 
 const isPlace = (url: URL) => url.pathname === "/api/hotel/bookings";
-
-/** The hold countdown's minutes and seconds, as seconds. */
-async function secondsLeft(page: Page): Promise<number> {
-  const countdown = page.getByTestId("hold-countdown");
-  await expect(countdown).toHaveText(/\b\d+:\d\d\b/);
-  const [, minutes, seconds] = /\b(\d+):(\d\d)\b/.exec((await countdown.textContent()) ?? "") ?? [];
-  return Number(minutes) * 60 + Number(seconds);
-}
 
 for (const locale of LOCALES) {
   test.describe(locale, () => {

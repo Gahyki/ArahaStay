@@ -2,7 +2,7 @@
 
 import { Clock } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { deviceNow, formatRemaining, remainingMs } from "./countdown";
 
 type Props = {
@@ -11,6 +11,7 @@ type Props = {
   serverNow: number;
   /** offsetFor(serverNow, deviceNow()); null until measured in the browser. */
   offset: number | null;
+  /** Called after every render once the countdown has run out, so an answer that lands after it is seen too. */
   onExpire: () => void;
 };
 
@@ -20,19 +21,13 @@ const SOON_MS = 2 * 60_000;
 export function HoldCountdown({ expiresAt, serverNow, offset, onExpire }: Props) {
   const t = useTranslations("booking.countdown");
   const [ticked, setTicked] = useState<number | null>(null);
-  const expire = useRef(onExpire);
-  useEffect(() => {
-    expire.current = onExpire;
-  });
 
   useEffect(() => {
     if (offset === null) return;
     const tick = () => {
       const now = deviceNow();
       setTicked(now);
-      const ms = remainingMs(expiresAt, now, offset);
-      if (ms === 0) expire.current();
-      return ms;
+      return remainingMs(expiresAt, now, offset);
     };
     if (tick() === 0) return;
     const timer = setInterval(() => {
@@ -44,6 +39,11 @@ export function HoldCountdown({ expiresAt, serverNow, offset, onExpire }: Props)
   // Until the browser has measured its clock (and on the server), the server's own time: hydration sees the same text.
   const left =
     ticked === null || offset === null ? remainingMs(expiresAt, serverNow, 0) : remainingMs(expiresAt, ticked, offset);
+  const ended = ticked !== null && offset !== null && left === 0;
+  useEffect(() => {
+    if (ended) onExpire();
+  });
+
   const soon = left <= SOON_MS;
   return (
     <p

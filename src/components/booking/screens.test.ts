@@ -8,6 +8,7 @@ import {
   DECLINE_REASONS,
   ERROR_SCREENS,
   FAILED_REASONS,
+  type HoldEnd,
   isTerminal,
   openingCountdownEnd,
   recheckRequest,
@@ -330,7 +331,16 @@ describe("where the hold countdown ends as the page opens", () => {
 });
 
 describe("the hold countdown reaching zero", () => {
-  const ends = (screen: Screen | null, sent = true) => atHoldEnd(screen, sent);
+  const ends = (screen: Screen | null, sent = true, end: Partial<HoldEnd> = {}) =>
+    atHoldEnd(screen, { sent, inFlight: false, rechecked: false, ...end });
+  const declined: Screen = { kind: "declined", bookingId: "b-1", declineCode: "card_declined", attemptsLeft: 1 };
+  const rechecks: Screen[] = [
+    { kind: "pending", bookingId: "b-1", reason: "timeout" },
+    { kind: "in_progress", bookingId: "b-1" },
+    { kind: "action_blocked", bookingId: "b-1" },
+    { kind: "unfinished", bookingId: "b-1" },
+    { kind: "redirect", bookingId: "b-1", url: `${origin}/x`, follow: false },
+  ];
 
   it("ends the hold on the page when nothing was sent, or the server's answer already carried the hold's end", () => {
     expect(ends(null, false)).toBe("expire");
@@ -355,5 +365,16 @@ describe("the hold countdown reaching zero", () => {
     expect(ends({ kind: "confirmed", bookingId: "b-1" })).toBe("keep");
     expect(ends({ kind: "failed", reason: "hold_expired" })).toBe("keep");
     expect(ends({ kind: "price_changed", total: { amount: 1, currency: "JPY" } })).toBe("keep");
+  });
+
+  it("waits for a request in flight: its answer gets the choice when it lands, a decline ending the hold", () => {
+    for (const screen of [null, declined, ...rechecks]) expect(ends(screen, true, { inFlight: true })).toBe("keep");
+    expect(ends(declined)).toBe("expire");
+  });
+
+  it("re-checks once per end: the answer to that re-check keeps its screen, and a decline still ends the hold", () => {
+    for (const screen of rechecks) expect(ends(screen, true, { rechecked: true })).toBe("keep");
+    expect(ends(declined, true, { rechecked: true })).toBe("expire");
+    expect(ends(null, false, { rechecked: true })).toBe("expire");
   });
 });

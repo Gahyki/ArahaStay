@@ -4,7 +4,7 @@ import { watchForErrors } from "../support/errors";
 import { text } from "../support/messages";
 import { BUILDING, LOCALES } from "../support/plan";
 import { expect, test } from "../support/test";
-import { chooseMethod, expectConfirmation, fillGuest, lane, pay, runIndex } from "./helpers";
+import { chooseMethod, expectConfirmation, fillGuest, lane, pay, runIndex, secondsLeft } from "./helpers";
 
 // The E2E server runs with one-minute holds (HOTEL_HOLD_MINUTES=1).
 for (const locale of LOCALES) {
@@ -80,4 +80,98 @@ test("en: a payment whose answer was lost is not called expired when the countdo
   } finally {
     await cancelBookingsOf(holdId);
   }
+});
+
+test("en: a decline that lands after the countdown ran out ends the hold on the page", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  const errors = await watchForErrors(page);
+  const holdId = await holdAnyRoom(
+    page.request,
+    lane("decline", runIndex("en", testInfo)),
+    runIndex("en", testInfo),
+    "en",
+  );
+  // The page's clock jumps to the end of the countdown; TheHotel's runs as it does, so the retry is still sent.
+  await page.clock.install();
+  await page.goto(`/en/book/${holdId}?mockPayment=decline:insufficient_funds`);
+  await fillGuest(page, "en");
+  await chooseMethod(page, "card");
+  await pay(page, testInfo);
+  const declined = page.getByTestId("screen-declined");
+  await expect(declined).toBeVisible();
+  await page.clock.fastForward((await secondsLeft(page)) * 1000 - 3000);
+  await expect(page.getByTestId("hold-countdown")).toHaveText(/\b0:0[1-4]\b/);
+
+  // The retry is declined too; its answer reaches the page only after the countdown has run out.
+  let release = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let answered = () => {};
+  const fetched = new Promise<void>((resolve) => {
+    answered = resolve;
+  });
+  await page.route(
+    (url) => /^\/api\/hotel\/bookings\/[^/]+\/payment$/.test(url.pathname),
+    async (route) => {
+      const headers = { ...route.request().headers(), "x-mock-payment": "decline:card_declined" };
+      const response = await route.fetch({ headers });
+      answered();
+      await released;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  await pay(page, testInfo);
+  await fetched;
+  await page.clock.fastForward(10_000);
+  await expect(page.getByText(text("en", "booking", "countdown.ended"))).toBeVisible();
+  release();
+
+  await expect(page.getByTestId("screen-expired")).toBeVisible();
+  await expect(declined).toHaveCount(0);
+  const [booking, ...more] = await bookingsOfHold(holdId);
+  expect(more).toEqual([]);
+  expect(booking?.payment.declines).toBe(2);
+  expect(errors).toEqual([]);
+});
+
+test("en: once the countdown ran out, a payment still in progress is asked about once", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  // Every re-check is answered PAYMENT_IN_PROGRESS (409) here, in place of TheHotel.
+  const errors = await watchForErrors(page, { allowNetworkErrors: true });
+  const holdId = await holdAnyRoom(
+    page.request,
+    lane("timeout", runIndex("en", testInfo)),
+    runIndex("en", testInfo),
+    "en",
+  );
+  await page.clock.install();
+  await page.goto(`/en/book/${holdId}?mockPayment=timeout`);
+  let rechecks = 0;
+  await page.route(
+    (url) => /^\/api\/hotel\/bookings\/[^/]+\/payment$/.test(url.pathname),
+    async (route) => {
+      rechecks += 1;
+      const bookingId = new URL(route.request().url()).pathname.split("/")[4];
+      await route.fulfill({ status: 409, json: { error: { code: "PAYMENT_IN_PROGRESS", details: { bookingId } } } });
+    },
+  );
+  await fillGuest(page, "en");
+  await chooseMethod(page, "card");
+  await pay(page, testInfo);
+  await expect(page.getByTestId("screen-pending")).toBeVisible({ timeout: 15_000 });
+  // The timeout's one automatic re-check, 3 seconds later.
+  const inProgress = page.getByTestId("screen-in_progress");
+  await expect(inProgress).toBeVisible({ timeout: 15_000 });
+  expect(rechecks).toBe(1);
+
+  await page.clock.fastForward((await secondsLeft(page)) * 1000 + 1000);
+  await expect(page.getByText(text("en", "booking", "countdown.ended"))).toBeVisible();
+  await expect.poll(() => rechecks).toBe(2);
+  // Still in progress: the page keeps that screen, and the next re-check is the guest's Check again.
+  await page.waitForTimeout(2000);
+  await expect(inProgress).toBeVisible();
+  expect(rechecks).toBe(2);
+  expect(errors).toEqual([]);
 });

@@ -224,22 +224,35 @@ export function openingCountdownEnd(expiresAt: string | null, answer?: ApiAnswer
   return end ? Date.parse(end) : null;
 }
 
+export interface HoldEnd {
+  /** A booking request went out. */
+  sent: boolean;
+  /** A request is in flight: the page waits for its answer. */
+  inFlight: boolean;
+  /** This end already sent its re-check. */
+  rechecked: boolean;
+}
+
 /**
- * When the hold countdown reaches zero. The countdown is the page's own estimate: once a payment was sent, TheHotel
- * may have extended the hold and may still confirm a late success, so the page asks it (`recheck`) or keeps the
- * screen whose Check again asks it (`keep`) rather than declare the hold over (`expire`). A decline leaves nothing in
- * flight: TheHotel ends that hold at payBefore, where the countdown ends, and its rooms are on sale from then.
+ * What the page does once the hold countdown has run out. The countdown is the page's own estimate: once a payment
+ * was sent, TheHotel may have extended the hold and may still confirm a late success, so the page asks it (`recheck`,
+ * once per end) or keeps the screen whose Check again asks it (`keep`) rather than declare the hold over (`expire`).
+ * It is asked again after every render from then on, so the answer to a request in flight at the end gets the same
+ * choice when it lands. A decline leaves nothing in flight: TheHotel ends that hold at payBefore, where the countdown
+ * ends, and its rooms are on sale from then.
  */
-export function atHoldEnd(screen: Screen | null, sent: boolean): "expire" | "keep" | "recheck" {
-  if (!sent || screen === null) return "expire";
+export function atHoldEnd(screen: Screen | null, end: HoldEnd): "expire" | "keep" | "recheck" {
+  if (end.inFlight) return "keep";
+  if (!end.sent || screen === null) return "expire";
+  const recheck = end.rechecked ? "keep" : "recheck";
   switch (screen.kind) {
     case "pending":
     case "in_progress":
     case "action_blocked":
     case "unfinished":
-      return "recheck";
+      return recheck;
     case "redirect":
-      return screen.follow ? "keep" : "recheck";
+      return screen.follow ? "keep" : recheck;
     case "network":
     case "qr":
       return "keep";

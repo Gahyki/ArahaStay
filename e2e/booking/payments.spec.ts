@@ -1,3 +1,5 @@
+import { DEFAULT_SETTINGS } from "@gahyki/thehotel";
+import type { Page } from "@playwright/test";
 import { holdAnyRoom } from "../support/api";
 import { bookingsOfHold, succeeded } from "../support/db";
 import { watchForErrors } from "../support/errors";
@@ -7,6 +9,14 @@ import { expect, test } from "../support/test";
 import { chooseMethod, decideAtProvider, expectConfirmation, fillGuest, lane, pay, runIndex } from "./helpers";
 
 const isPlace = (url: URL) => url.pathname === "/api/hotel/bookings";
+
+/** The hold countdown's minutes and seconds, as seconds. */
+async function secondsLeft(page: Page): Promise<number> {
+  const countdown = page.getByTestId("hold-countdown");
+  await expect(countdown).toHaveText(/\b\d+:\d\d\b/);
+  const [, minutes, seconds] = /\b(\d+):(\d\d)\b/.exec((await countdown.textContent()) ?? "") ?? [];
+  return Number(minutes) * 60 + Number(seconds);
+}
 
 for (const locale of LOCALES) {
   test.describe(locale, () => {
@@ -27,6 +37,16 @@ for (const locale of LOCALES) {
       await expect(declined).toContainText(text(locale, "booking", "screens.declined.title"));
       await expect(declined).toContainText(text(locale, "booking", "screens.declineReasons.insufficient_funds"));
       await expect(page.getByTestId("hold-countdown")).toBeVisible();
+      // The countdown ends at TheHotel's payBefore: the booking's payment deadline (placed + the one-minute hold +
+      // grace) less the stale limit, a minute before the hold the decline's authorize kept (now + grace), and long
+      // after the one-minute hold the page opened with.
+      const { paymentGraceSeconds: grace, paymentAttemptStaleSeconds: stale } = DEFAULT_SETTINGS;
+      const payBefore = async () => {
+        const left = await secondsLeft(page);
+        expect(left).toBeGreaterThan(60);
+        expect(left).toBeLessThanOrEqual(60 + grace - stale);
+      };
+      await payBefore();
       // The switch applied to one payment only.
       expect(new URL(page.url()).searchParams.get("mockPayment")).toBeNull();
 
@@ -37,6 +57,7 @@ for (const locale of LOCALES) {
         text(locale, "booking", "screens.declineReasons.insufficient_funds"),
       );
       await expect(page.locator("#guest-givenName")).toHaveCount(0);
+      await payBefore();
 
       await chooseMethod(page, "kakao_pay");
       await pay(page, testInfo);

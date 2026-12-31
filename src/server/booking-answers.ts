@@ -1,3 +1,4 @@
+import type { HotelSettings } from "@gahyki/thehotel";
 import { type BookingView, toPublicBookingView } from "@gahyki/thehotel/booking";
 import { DECLINE_CODES, type DeclineCode } from "@gahyki/thehotel/payments";
 import type { ApiAnswer, WireBooking, WireResult } from "@/components/booking/booking-api";
@@ -30,24 +31,36 @@ export function redactAnswer(json: unknown, holdIds: readonly string[]): unknown
 
 /**
  * Where a pending booking's payment stands, as POST /bookings/:id/payment would answer it (TheHotel's answer for
- * the booking's state), read from its attempts without calling the provider.
+ * the booking's state), read from its attempts without calling the provider. `paymentDeadline` is the booking's
+ * (findPaymentDeadline): payBefore is the hold's expiry, or paymentAttemptStaleSeconds before the deadline when that
+ * is sooner (an open action keeps the hold's expiry).
  */
-export function pendingAnswer(view: BookingView, maxPaymentDeclines: number): ApiAnswer {
+export function pendingAnswer(
+  view: BookingView,
+  paymentDeadline: Date,
+  settings: Pick<HotelSettings, "maxPaymentDeclines" | "paymentAttemptStaleSeconds">,
+): ApiAnswer {
   const booking = wireBooking(view);
-  const holdExpiresAt = view.holdExpiresAt?.toISOString() ?? new Date(0).toISOString();
-  const result = (data: Record<string, unknown>): ApiAnswer => ({
+  const expiry = view.holdExpiresAt ?? new Date(0);
+  const lastSend = paymentDeadline.getTime() - settings.paymentAttemptStaleSeconds * 1000;
+  const result = (data: Record<string, unknown>, payBefore = Math.min(expiry.getTime(), lastSend)): ApiAnswer => ({
     kind: "result",
-    result: { booking, holdExpiresAt, ...data } as WireResult,
+    result: {
+      booking,
+      holdExpiresAt: expiry.toISOString(),
+      payBefore: new Date(payBefore).toISOString(),
+      ...data,
+    } as WireResult,
   });
   const last = lastAuthorize(view);
   if (last?.status === "requires_action" && last.action)
-    return result({ outcome: "action_required", action: last.action });
+    return result({ outcome: "action_required", action: last.action }, expiry.getTime());
   if (last?.status === "declined") {
     const known = (DECLINE_CODES as readonly string[]).includes(last.declineCode ?? "");
     return result({
       outcome: "declined",
       declineCode: (known ? last.declineCode : "other") as DeclineCode,
-      attemptsLeft: Math.max(0, maxPaymentDeclines - view.payment.declines),
+      attemptsLeft: Math.max(0, settings.maxPaymentDeclines - view.payment.declines),
     });
   }
   if (last?.status === "timed_out") return result({ outcome: "pending", reason: "timeout" });

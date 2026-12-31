@@ -1,9 +1,10 @@
 import { createHealthHandler } from "@gahyki/thehotel/http";
+import { logApiError } from "@/server/error-log";
 import { hotel } from "@/server/hotel";
 
 export const dynamic = "force-dynamic";
 
-const health = createHealthHandler(hotel);
+const health = createHealthHandler(hotel, { onError: logApiError });
 
 // Answers from the database through TheHotel's contract. Takes precedence over the catch-all route. `holdCap`
 // says whether the per-client hold cap is on: false on a deployment means VERCEL never reached the runtime.

@@ -281,17 +281,41 @@ describeDb("mock payments under TheHotel's booking flow", (database) => {
     expect(result).toMatchObject({ outcome: "failed", reason: "provider_error" });
   });
 
-  it("staff cancellation refunds through the adapter that took the payment", async () => {
-    const result = await book("card");
+  it("a return that cannot finish the payment gives way to the guest's own", async () => {
+    const result = await book("alipay");
+    if (result.outcome !== "action_required") throw new Error(result.outcome);
+    // Anyone with the booking id may send a return first; the mock answers it as still open.
+    const junk = await retryPayment(via(), { bookingId: result.booking.id, providerReturn: { out_trade_no: "x" } });
+    expect(junk).toMatchObject({ outcome: "action_required" });
+    const paid = await retryPayment(via(), {
+      bookingId: result.booking.id,
+      providerReturn: returnFor(result.action, "approve"),
+    });
+    expect(paid.outcome).toBe("confirmed");
+  });
+
+  it.each(PAYMENT_METHODS)("staff cancellation refunds %s through its own adapter", async (method) => {
+    const result = await book(method);
+    if (result.outcome === "action_required") {
+      const paid = await retryPayment(via(), {
+        bookingId: result.booking.id,
+        providerReturn: returnFor(result.action, "approve"),
+      });
+      expect(paid.outcome).toBe("confirmed");
+    } else {
+      expect(result.outcome).toBe("confirmed");
+    }
     const admin = await createTestAdmin();
     const cancelled = await cancelBooking(via(), {
       bookingId: result.booking.id,
       admin,
       reason: "Guest asked by phone",
     });
-    expect(cancelled.refund).toMatchObject({ outcome: "success", status: "refunded", method: "card" });
+    expect(cancelled.refund).toMatchObject({ outcome: "success", status: "refunded", method });
     expect(cancelled.booking.payment.refundedAmount).toBe(cancelled.evaluation.refund);
     expect(cancelled.evaluation.refund).toBeGreaterThan(0);
     expect(cancelled.refund).toMatchObject({ amount: cancelled.evaluation.refund, currency: "JPY" });
+    // The adapters report what they were asked for, so TheHotel flags no amount_mismatch.
+    expect(cancelled.booking.payment.attempts.filter((attempt) => attempt.errorCode)).toEqual([]);
   });
 });

@@ -14,6 +14,7 @@ import { paymentsFor } from "@/payments";
 import { apiLocale } from "@/server/api-locale";
 import { bookingRouteOf } from "@/server/api-paths";
 import { redactAnswer } from "@/server/booking-answers";
+import { logApiError } from "@/server/error-log";
 import { allowsGuest } from "@/server/guest-access";
 import { HOLD_COOKIE, holdCookieOptions, readHoldIds, withHoldId } from "@/server/hold-cookie";
 import { releaseReplacedHolds } from "@/server/hold-replace";
@@ -26,13 +27,20 @@ import { findHold, findHoldIdOfBooking } from "@/server/load";
 export const dynamic = "force-dynamic";
 
 const BASE = "/api/hotel";
-const ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
 let api: BookingApi | undefined;
 
 // Built on the first request, so `next build` never runs it.
 function bookingApi(): BookingApi {
-  api ??= createBookingApi({ deps: hotel, payments: paymentsFor, adminGuard, guestAccess, basePath: BASE, onChange });
+  api ??= createBookingApi({
+    deps: hotel,
+    payments: paymentsFor,
+    adminGuard,
+    guestAccess,
+    basePath: BASE,
+    onChange,
+    onError: logApiError,
+  });
   return api;
 }
 
@@ -110,11 +118,6 @@ async function handle(request: Request): Promise<Response> {
     } catch (error) {
       console.error(`booking API POST holds check failed: ${error instanceof Error ? error.name : "unknown"}`);
     }
-  }
-  if (response.status >= 500) {
-    // TheHotel answers INTERNAL without a log line. The method and route say where; never a body, a guest or an id.
-    const path = new URL(request.url).pathname.replace(ID, ":id");
-    console.error(`booking API ${request.method} ${path} answered ${response.status}`);
   }
   // A wallet's return may come from another browser (guestAccess lets only it in there): see redactAnswer.
   if (route === "payment" && response.ok) {

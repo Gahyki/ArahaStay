@@ -46,7 +46,7 @@ type Props = {
   /** Known when a booking already exists (wallet return, retry): payments go to POST /bookings/:id/payment. */
   bookingId: string | null;
   total: Amount | null;
-  /** The hold's expiresAt (ISO). */
+  /** The hold's expiresAt (ISO), where the countdown ends until an answer gives its payBefore. */
   expiresAt: string | null;
   serverNow: number;
   /** ?mockPayment=, sent once as x-mock-payment with the next payment. */
@@ -170,7 +170,7 @@ export function BookingFlow(props: Props) {
     (answer: ApiAnswer, request: BookingRequest | null, quiet: boolean) => {
       const answered = screenFor(answer, window.location.origin, request !== null);
       if (answered.booking) learn(answered.booking);
-      if (answered.holdExpiresAt) setExpiresAt(Date.parse(answered.holdExpiresAt));
+      if (answered.payBefore) setExpiresAt(Date.parse(answered.payBefore));
       // The force switch is spent once a payment ran; a refused form leaves it for the next try.
       if (request?.mockPayment && answered.screen.kind !== "fields") mock.current = null;
       // Focus goes to a new screen, not to the one a poll brings again, and not on opening.

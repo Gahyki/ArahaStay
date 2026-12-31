@@ -25,7 +25,7 @@ import { firstParam } from "@/lib/stay-query";
 import { pendingAnswer } from "@/server/booking-answers";
 import { HOLD_COOKIE, readHoldIds } from "@/server/hold-cookie";
 import { hotel } from "@/server/hotel";
-import { findBooking, findBookingOfHold, findHold } from "@/server/load";
+import { findBooking, findBookingOfHold, findHold, findPaymentDeadline } from "@/server/load";
 import { siteMode } from "@/server/site-mode";
 import { UsedPanel } from "../_lib/panels";
 import { holdPageState } from "../_lib/state";
@@ -97,6 +97,7 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
   }
 
   const free = freeCancellation(freeCancellationDeadline(hold.policy), now);
+  const deadline = state.bookingId ? await findPaymentDeadline(hotel, state.bookingId) : null;
   return (
     <Container className="py-8 md:py-12">
       {header}
@@ -131,9 +132,7 @@ export default async function BookPage({ params, searchParams }: PageProps<"/[lo
           searchAgainHref={searchAgainHref}
           searchTarget={target}
           roomsHref={roomsHref}
-          initialAnswer={
-            state.bookingId && booking ? pendingAnswer(booking, hotel.settings.maxPaymentDeclines) : undefined
-          }
+          initialAnswer={booking && deadline ? pendingAnswer(booking, deadline, hotel.settings) : undefined}
         />
       </div>
     </Container>

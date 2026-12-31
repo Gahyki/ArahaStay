@@ -14,31 +14,37 @@ export const providers: Readonly<Record<MockMethod, MockProvider>> = {
   kakao_pay: kakaoPay,
 };
 
-// Capture, refund and cancel carry no method, so they go to the adapter whose reference it is. TheHotel's booking
-// fixtures (the demo seed) carry fixture_<n>; the mock settles those like a card, so staff can cancel seeded stays.
-function owner(reference: string): MockProvider | null {
-  if (reference.startsWith("fixture_")) return card;
-  return Object.values(providers).find((provider) => provider.owns(reference)) ?? null;
-}
-
-function unknownPayment(operation: PaymentOperation): Promise<PaymentResult> {
-  return Promise.resolve(failed(operation, "resource_missing", "No payment has this reference.", false, {}));
-}
-
 // TheHotel sends only the methods the site registered (PAYMENT_METHODS), each of which has an adapter here.
 function adapter(method: string): MockProvider {
   if (!isMockMethod(method)) throw new Error(`No mock adapter for payment method ${method}`);
   return providers[method];
 }
 
-/** Picks the adapter: by method for authorize and retrieve, by provider reference for the rest. */
+// TheHotel's booking fixtures (the demo seed) carry fixture_<n>; every adapter settles those, so staff can cancel
+// seeded stays.
+const isFixture = (reference: string) => /^fixture_\d+$/.test(reference);
+
+/** The method's adapter when it handed out the reference: a provider refuses a payment it never made. */
+function holder(method: string, reference: string): MockProvider | null {
+  const provider = adapter(method);
+  return provider.owns(reference) || isFixture(reference) ? provider : null;
+}
+
+function unknownPayment(operation: PaymentOperation): Promise<PaymentResult> {
+  return Promise.resolve(failed(operation, "resource_missing", "No payment has this reference.", false, {}));
+}
+
+/** Picks the adapter by the request's method: TheHotel names the attempt's on every request. */
 export function createRouter(ctx: MockContext): PaymentPort {
   return {
     authorize: (request) => adapter(request.method).authorize(request, ctx),
-    capture: (request) => owner(request.providerReference)?.capture(request, ctx) ?? unknownPayment("capture"),
+    capture: (request) =>
+      holder(request.method, request.providerReference)?.capture(request, ctx) ?? unknownPayment("capture"),
     cancelAuthorization: (request) =>
-      owner(request.providerReference)?.cancelAuthorization(request, ctx) ?? unknownPayment("cancel_authorization"),
-    refund: (request) => owner(request.providerReference)?.refund(request, ctx) ?? unknownPayment("refund"),
+      holder(request.method, request.providerReference)?.cancelAuthorization(request, ctx) ??
+      unknownPayment("cancel_authorization"),
+    refund: (request) =>
+      holder(request.method, request.providerReference)?.refund(request, ctx) ?? unknownPayment("refund"),
     retrieve: (request) => adapter(request.method).retrieve(request, ctx),
   };
 }

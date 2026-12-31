@@ -41,7 +41,7 @@ export function chargeOf(request: Charge): Charge {
 
 export interface MockProvider {
   method: MockMethod;
-  /** True for the provider references this adapter hands out (capture, refund and cancel carry no method). */
+  /** True for the provider references this adapter hands out; a capture, refund or cancel of another is refused. */
   owns(reference: string): boolean;
   /** The query the provider sends the guest back with, after Approve or Cancel on its page. */
   returnQuery(session: string, charge: Charge, decision: Decision): Record<string, string>;

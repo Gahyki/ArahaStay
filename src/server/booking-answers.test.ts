@@ -28,7 +28,13 @@ describe("booking API answers", () => {
   it("give an open payment's provider page only to that browser too", () => {
     const action = { type: "redirect", url: "/mock-pay/kakao_pay?session=T1" };
     const open = {
-      data: { ...answer.data, outcome: "action_required", action, holdExpiresAt: "2028-02-28T06:00:00Z" },
+      data: {
+        ...answer.data,
+        outcome: "action_required",
+        action,
+        holdExpiresAt: "2028-02-28T06:00:00Z",
+        payBefore: "2028-02-28T06:00:00Z",
+      },
     };
     expect(redactAnswer(open, [holdId])).toBe(open);
     expect(redactAnswer(open, [])).toEqual({
@@ -36,6 +42,7 @@ describe("booking API answers", () => {
         outcome: "action_required",
         booking: { id: "b", quote: { total: 45_600, currency: "JPY" } },
         holdExpiresAt: "2028-02-28T06:00:00Z",
+        payBefore: "2028-02-28T06:00:00Z",
       },
     });
   });

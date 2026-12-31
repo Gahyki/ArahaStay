@@ -387,12 +387,12 @@ describe("the guest's decision on the provider page", () => {
   });
 });
 
-describe("capture, refund and cancel go to the adapter that owns the reference", () => {
+describe("capture, refund and cancel go to the adapter of their method", () => {
   it.each(PAYMENT_METHODS)("%s", async (method) => {
     const payments = port();
     const paid = await payments.authorize(authorize(method));
     const ref = reference(paid) as string;
-    const follow = { ...CHARGE, providerReference: ref };
+    const follow = { ...CHARGE, method, providerReference: ref };
     const capture = await payments.capture({ idempotencyKey: paymentIdempotencyKey(BOOKING, "capture", 1), ...follow });
     expect(capture).toMatchObject({ outcome: "success", status: "captured", method, providerReference: ref });
     const refund = await payments.refund({
@@ -412,6 +412,7 @@ describe("capture, refund and cancel go to the adapter that owns the reference",
     expect(reference(replay)).toBe(reference(refund));
     const cancel = await payments.cancelAuthorization({
       idempotencyKey: paymentIdempotencyKey(BOOKING, "cancel_authorization", 1),
+      method,
       providerReference: ref,
     });
     // A cancel moves no money, and its request names no currency.
@@ -432,27 +433,47 @@ describe("capture, refund and cancel go to the adapter that owns the reference",
       expect(await ask(operation)).toBeNull();
   });
 
-  it("refunds the demo seed's fixture payments like a card", async () => {
-    const result = await port().refund({
-      idempotencyKey: paymentIdempotencyKey(BOOKING, "refund", 1),
-      amount: 30_000,
-      currency: "JPY",
-      providerReference: "fixture_7",
-      reason: "admin_cancellation",
-    });
-    expect(result).toMatchObject({ outcome: "success", status: "refunded", amount: 30_000, currency: "JPY" });
+  it.each(PAYMENT_METHODS)("%s settles the demo seed's fixture payments", async (method) => {
+    const fixture = { ...CHARGE, method, providerReference: "fixture_7" };
+    const results = [
+      await port().capture({ idempotencyKey: paymentIdempotencyKey(BOOKING, "capture", 1), ...fixture }),
+      await port().refund({
+        idempotencyKey: paymentIdempotencyKey(BOOKING, "refund", 1),
+        ...fixture,
+        amount: 30_000,
+        reason: "admin_cancellation",
+      }),
+      await port().cancelAuthorization({
+        idempotencyKey: paymentIdempotencyKey(BOOKING, "cancel_authorization", 1),
+        method,
+        providerReference: "fixture_7",
+      }),
+    ];
+    expect(results.map((result) => [result.outcome, result.outcome === "success" && result.method])).toEqual([
+      ["success", method],
+      ["success", method],
+      ["success", method],
+    ]);
+    expect(results[1]).toMatchObject({ status: "refunded", amount: 30_000, currency: "JPY" });
   });
 
-  it("refuses a reference no adapter handed out, without retrying", async () => {
+  it.each(PAYMENT_METHODS)("%s refuses a reference it never handed out, without retrying", async (method) => {
     const payments = port();
-    const unknown = { ...CHARGE, providerReference: "ch_someone_else" };
-    const results = [
-      await payments.capture({ idempotencyKey: "k1", ...unknown }),
-      await payments.refund({ idempotencyKey: "k2", ...unknown, reason: "other" }),
-      await payments.cancelAuthorization({ idempotencyKey: "k3", providerReference: "" }),
-    ];
-    for (const result of results)
-      expect(result).toMatchObject({ outcome: "error", errorCode: "resource_missing", retryable: false });
+    // References the other adapters handed out.
+    const others: string[] = [];
+    for (const [n, other] of PAYMENT_METHODS.filter((each) => each !== method).entries()) {
+      others.push(reference(await payments.authorize(authorize(other, n + 2))) as string);
+    }
+    for (const providerReference of [...others, "ch_someone_else", "fixture_", "fixture_7x", ""]) {
+      const unknown = { ...CHARGE, method, providerReference };
+      const results = [
+        await payments.capture({ idempotencyKey: "k1", ...unknown }),
+        await payments.refund({ idempotencyKey: "k2", ...unknown, reason: "other" }),
+        await payments.cancelAuthorization({ idempotencyKey: "k3", method, providerReference }),
+      ];
+      for (const result of results)
+        expect(result).toMatchObject({ outcome: "error", errorCode: "resource_missing", retryable: false });
+    }
   });
 });
 

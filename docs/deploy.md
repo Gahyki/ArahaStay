@@ -198,7 +198,7 @@ curl -s -w '%{http_code}\n' "$site/no-such-file.txt" | grep -o '<html lang="ja">
 npx vercel@69.11.1 logs --environment production --query 'level:error' --since 1h
 ```
 
-`holdCap` is `false` when `VERCEL` did not reach the runtime (step 5): the per-client hold cap is then off and nothing else says so. A booking API answer of 500 writes `booking API <method> <route> answered 500` to the error log (TheHotel itself logs nothing); `npx vercel@69.11.1 logs requests --query 'httpStatus >= 500'` lists those requests too.
+`holdCap` is `false` when `VERCEL` did not reach the runtime (step 5): the per-client hold cap is then off and nothing else says so. A booking API or health answer of 500 writes `booking API <method> <route> failed: <code or error name>` to the error log (TheHotel's `onError`); `npx vercel@69.11.1 logs requests --query 'httpStatus >= 500'` lists those requests too.
 
 Then book a stay on the Preview deployment in two languages and check that the confirmation page opens, the hold countdown runs and the runtime log shows `email not sent (no mail provider): booking_confirmation <locale> <reference>` (the log transport never prints an address, a subject or a body). The log transport sends nothing, and the site says so to guests ("This demo site sends no emails"). TheHotel still marks each message `sent`, so messages from this demo never go out later, once a real provider is connected.
 

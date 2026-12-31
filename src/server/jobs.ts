@@ -1,21 +1,18 @@
-import { isHotelError } from "@gahyki/thehotel";
 import { type ResolveOptions, resolvePendingPayments } from "@gahyki/thehotel/booking";
 import { type SweepResult, sweepExpiredHolds } from "@gahyki/thehotel/inventory";
 import { deliverPendingMessages } from "@gahyki/thehotel/outbox";
 import { bookingEmailRenderer, mailTransport } from "@/email";
 import { paymentsFor } from "@/payments";
+import { errorCodeOf } from "./error-log";
 import { hotel } from "./hotel";
 
 const payments = () => ({ ...hotel, payments: paymentsFor(null) });
 const delivery = () => ({ ...hotel, render: bookingEmailRenderer(hotel), transport: mailTransport() });
 
-// The code or error name only: messages can carry guest details.
-const codeOf = (error: unknown) => (isHotelError(error) ? error.code : error instanceof Error ? error.name : "unknown");
-
 // An attempt whose adapter threw: the resolver goes on with the others and tries it again on a later run.
 const reportUnsettled: NonNullable<ResolveOptions["onError"]> = (error, attempt) =>
   console.error(
-    `payment not settled: ${attempt.operation} #${attempt.attemptNo} of booking ${attempt.bookingId} (${codeOf(error)})`,
+    `payment not settled: ${attempt.operation} #${attempt.attemptNo} of booking ${attempt.bookingId} (${errorCodeOf(error)})`,
   );
 
 // Settles payments first, so an email the settlement queued goes out in the same pass.
@@ -56,7 +53,7 @@ async function attempt<T>(job: string, run: () => Promise<T>): Promise<T | { err
   try {
     return await run();
   } catch (error) {
-    const code = codeOf(error);
+    const code = errorCodeOf(error);
     console.error(`${job} failed: ${code}`);
     return { error: code };
   }

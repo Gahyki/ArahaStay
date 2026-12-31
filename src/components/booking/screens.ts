@@ -58,9 +58,10 @@ export type Screen =
 
 export interface Answered {
   screen: Screen;
-  /** The booking a result was about, for the next request and the countdown. */
+  /** The booking a result was about, for the next request. */
   booking: WireBooking | null;
-  holdExpiresAt: string | null;
+  /** Where the countdown ends: TheHotel's payBefore, the last moment paying is sure to work (by the hold's expiry). */
+  payBefore: string | null;
 }
 
 const terminal = new Set<Screen["kind"]>(["failed", "expired", "price_changed", "sold_out"]);
@@ -143,16 +144,16 @@ function failedReason(value: string): BookingCancellationCode {
  * offered as a link, not opened, as when the page opens on an action the guest already left (Back from a wallet).
  */
 export function screenFor(answer: ApiAnswer, origin: string, follow = true): Answered {
-  if (answer.kind === "network") return { screen: { kind: "network" }, booking: null, holdExpiresAt: null };
+  if (answer.kind === "network") return { screen: { kind: "network" }, booking: null, payBefore: null };
   if (answer.kind === "error") {
-    return { screen: ERROR_SCREENS[answer.code](answer.details, answer.code), booking: null, holdExpiresAt: null };
+    return { screen: ERROR_SCREENS[answer.code](answer.details, answer.code), booking: null, payBefore: null };
   }
   const { result } = answer;
   const { booking } = result;
   const bookingId = booking.id;
   switch (result.outcome) {
     case "confirmed":
-      return { screen: { kind: "confirmed", bookingId }, booking, holdExpiresAt: null };
+      return { screen: { kind: "confirmed", bookingId }, booking, payBefore: null };
     case "action_required": {
       const { action } = result;
       const screen: Screen = !action
@@ -160,7 +161,7 @@ export function screenFor(answer: ApiAnswer, origin: string, follow = true): Ans
         : action.type === "qr"
           ? { kind: "qr", bookingId, data: action.data, openUrl: sameSiteUrl(action.data, origin) }
           : sameSiteRedirect(bookingId, action.url, origin, follow);
-      return { screen, booking, holdExpiresAt: result.holdExpiresAt };
+      return { screen, booking, payBefore: result.payBefore };
     }
     case "declined":
       return {
@@ -171,16 +172,16 @@ export function screenFor(answer: ApiAnswer, origin: string, follow = true): Ans
           attemptsLeft: Math.max(0, result.attemptsLeft),
         },
         booking,
-        holdExpiresAt: result.holdExpiresAt,
+        payBefore: result.payBefore,
       };
     case "pending":
       return {
         screen: { kind: "pending", bookingId, reason: result.reason === "timeout" ? "timeout" : "provider_error" },
         booking,
-        holdExpiresAt: result.holdExpiresAt,
+        payBefore: result.payBefore,
       };
     case "failed":
-      return { screen: { kind: "failed", reason: failedReason(result.reason) }, booking, holdExpiresAt: null };
+      return { screen: { kind: "failed", reason: failedReason(result.reason) }, booking, payBefore: null };
   }
 }
 

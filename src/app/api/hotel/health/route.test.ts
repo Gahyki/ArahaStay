@@ -27,10 +27,15 @@ describe("GET /api/hotel/health", () => {
     expect((await (await get()).json()).data.holdCap).toBe(false);
   });
 
-  it("passes a database failure through as TheHotel answers it", async () => {
-    hotel.db.orm.public.Property.aggregate.mockRejectedValue(new Error("connection refused"));
+  it("passes a database failure through as TheHotel answers it, and logs which error it was", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    hotel.db.orm.public.Property.aggregate.mockRejectedValue(new TypeError("connection refused"));
     const response = await get();
     expect(response.status).toBe(500);
     expect((await response.json()).error.code).toBe("INTERNAL");
+    expect(log.mock.calls.map((call) => call.join(" "))).toEqual([
+      "booking API GET /api/hotel/health failed: TypeError",
+    ]);
+    log.mockRestore();
   });
 });

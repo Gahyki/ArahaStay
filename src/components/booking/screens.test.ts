@@ -27,13 +27,16 @@ const result = (data: Record<string, unknown>): ApiAnswer => ({
 const error = (code: ErrorCode, details: Record<string, unknown> = {}): ApiAnswer => ({ kind: "error", code, details });
 const screen = (answer: ApiAnswer) => screenFor(answer, origin).screen;
 const expires = "2028-02-27T06:15:00.000Z";
+// TheHotel's open answers carry the hold's expiry and payBefore, which may come first: the countdown ends there.
+const payBy = "2028-02-27T06:13:00.000Z";
+const open = { holdExpiresAt: expires, payBefore: payBy };
 
 describe("results of POST /bookings and POST /bookings/:id/payment", () => {
   it("confirmed opens the confirmation", () => {
     expect(screenFor(result({ outcome: "confirmed" }), origin)).toEqual({
       screen: { kind: "confirmed", bookingId: "b-1" },
       booking,
-      holdExpiresAt: null,
+      payBefore: null,
     });
   });
 
@@ -42,21 +45,21 @@ describe("results of POST /bookings and POST /bookings/:id/payment", () => {
       result({
         outcome: "action_required",
         action: { type: "redirect", url: "/ja/mock-pay/alipay?b=1" },
-        holdExpiresAt: expires,
+        ...open,
       }),
       origin,
     );
     expect(answered).toEqual({
       screen: { kind: "redirect", bookingId: "b-1", url: `${origin}/ja/mock-pay/alipay?b=1`, follow: true },
       booking,
-      holdExpiresAt: expires,
+      payBefore: payBy,
     });
     expect(
       screen(
         result({
           outcome: "action_required",
           action: { type: "redirect", url: `${origin}/ko/mock-pay/kakao_pay` },
-          holdExpiresAt: expires,
+          ...open,
         }),
       ),
     ).toEqual({ kind: "redirect", bookingId: "b-1", url: `${origin}/ko/mock-pay/kakao_pay`, follow: true });
@@ -66,7 +69,7 @@ describe("results of POST /bookings and POST /bookings/:id/payment", () => {
     const answer = result({
       outcome: "action_required",
       action: { type: "redirect", url: "/ja/mock-pay/alipay?b=1" },
-      holdExpiresAt: expires,
+      ...open,
     });
     expect(screenFor(answer, origin, false).screen).toEqual({
       kind: "redirect",
@@ -79,9 +82,7 @@ describe("results of POST /bookings and POST /bookings/:id/payment", () => {
   it.each(["https://evil.example/pay", "//evil.example/pay", "javascript:alert(1)", "/\\evil.example"])(
     "action_required never follows an off-site redirect (%s)",
     (url) => {
-      expect(
-        screen(result({ outcome: "action_required", action: { type: "redirect", url }, holdExpiresAt: expires })),
-      ).toEqual({
+      expect(screen(result({ outcome: "action_required", action: { type: "redirect", url }, ...open }))).toEqual({
         kind: "action_blocked",
         bookingId: "b-1",
       });
@@ -94,7 +95,7 @@ describe("results of POST /bookings and POST /bookings/:id/payment", () => {
         result({
           outcome: "action_required",
           action: { type: "qr", data: "/zh-CN/mock-pay/wechat_pay?b=1" },
-          holdExpiresAt: expires,
+          ...open,
         }),
       ),
     ).toEqual({
@@ -108,42 +109,37 @@ describe("results of POST /bookings and POST /bookings/:id/payment", () => {
         result({
           outcome: "action_required",
           action: { type: "qr", data: "weixin://wxpay/bizpayurl?pr=abc" },
-          holdExpiresAt: expires,
+          ...open,
         }),
       ),
     ).toEqual({ kind: "qr", bookingId: "b-1", data: "weixin://wxpay/bizpayurl?pr=abc", openUrl: null });
   });
 
   it("action_required without the provider's page (a browser without the hold) says the payment is still open", () => {
-    expect(screenFor(result({ outcome: "action_required", holdExpiresAt: expires }), origin)).toEqual({
+    expect(screenFor(result({ outcome: "action_required", ...open }), origin)).toEqual({
       screen: { kind: "unfinished", bookingId: "b-1" },
       booking,
-      holdExpiresAt: expires,
+      payBefore: payBy,
     });
   });
 
   it.each(DECLINE_CODES)("declined (%s) shows its reason and the attempts left", (declineCode) => {
-    const answered = screenFor(
-      result({ outcome: "declined", declineCode, attemptsLeft: 2, holdExpiresAt: expires }),
-      origin,
-    );
+    const answered = screenFor(result({ outcome: "declined", declineCode, attemptsLeft: 2, ...open }), origin);
     expect(answered.screen).toEqual({ kind: "declined", bookingId: "b-1", declineCode, attemptsLeft: 2 });
-    expect(answered.holdExpiresAt).toBe(expires);
+    expect(answered.payBefore).toBe(payBy);
   });
 
   it("declined with a code the site does not know reads as other", () => {
-    expect(
-      screen(result({ outcome: "declined", declineCode: "new_code", attemptsLeft: 1, holdExpiresAt: expires })),
-    ).toMatchObject({
+    expect(screen(result({ outcome: "declined", declineCode: "new_code", attemptsLeft: 1, ...open }))).toMatchObject({
       declineCode: "other",
     });
   });
 
   it.each(["timeout", "provider_error"])("pending (%s) is re-checked with the same attempt", (reason) => {
-    expect(screenFor(result({ outcome: "pending", reason, holdExpiresAt: expires }), origin)).toEqual({
+    expect(screenFor(result({ outcome: "pending", reason, ...open }), origin)).toEqual({
       screen: { kind: "pending", bookingId: "b-1", reason },
       booking,
-      holdExpiresAt: expires,
+      payBefore: payBy,
     });
   });
 
@@ -157,7 +153,7 @@ describe("results of POST /bookings and POST /bookings/:id/payment", () => {
     expect(screenFor({ kind: "network" }, origin)).toEqual({
       screen: { kind: "network" },
       booking: null,
-      holdExpiresAt: null,
+      payBefore: null,
     });
   });
 

@@ -17,7 +17,7 @@ import { buildSeed } from "@/seed/build";
 import { SLUGS } from "@/seed/plan";
 import { writeSeed } from "@/seed/write";
 import { pendingAnswer, wireBooking } from "@/server/booking-answers";
-import { findBooking, findBookingOfHold, findHold, findHoldIdOfBooking } from "@/server/load";
+import { findBooking, findBookingOfHold, findHold, findHoldIdOfBooking, findPaymentDeadline } from "@/server/load";
 import { SITE_SETTINGS } from "@/server/settings";
 import { holdPageState, returnPageState } from "./state";
 
@@ -179,7 +179,9 @@ describeDb("the booking pages' reads", (database) => {
       // reference) is what the page reads back.
       const { guest: _guest, reference: _reference, ...booking } = toPublicBookingView(result.booking);
       const answered = JSON.parse(JSON.stringify({ ...result, booking }));
-      expect(pendingAnswer(view, deps.settings.maxPaymentDeclines)).toEqual({ kind: "result", result: answered });
+      const deadline = await findPaymentDeadline(deps, view.id);
+      if (!deadline) throw new Error("booking has no payment deadline");
+      expect(pendingAnswer(view, deadline, deps.settings)).toEqual({ kind: "result", result: answered });
       expect(JSON.stringify(answered)).not.toMatch(/陳|美玲|Chen|Mei-Ling/);
       if (outcome === "declined") {
         // A re-check (no payment) of a declined booking: TheHotel answers the decline and starts no attempt.
@@ -188,6 +190,51 @@ describeDb("the booking pages' reads", (database) => {
         expect(JSON.parse(JSON.stringify({ ...again, booking: rechecked }))).toEqual(answered);
       }
       expect(payments.calls).toHaveLength(calls);
+    },
+  );
+
+  it.each([
+    ["declined", 10],
+    ["action_required", 11],
+  ] as const)(
+    "reads payBefore after a late retry that keeps the hold past the deadline's margin (%s)",
+    async (outcome, night) => {
+      const clock = createTestClock(localToInstant(TODAY, "09:00", SITE_TIME_ZONE));
+      const late = createHotelDeps({ db: database().db, clock, settings: SITE_SETTINGS });
+      const { stay, ratePlanId } = await flexiblePlan(seed.plan.open[night]);
+      const hold = await createHold(late, { ratePlanId, stay, occupancy: couple, clientKey: null });
+      const payments = createFakePaymentPort({ clock });
+      payments.queue("authorize", "declined", outcome);
+      const card = (token: string) => ({ method: "card" as const, token });
+      const placed = await placeBooking(
+        { ...late, payments },
+        {
+          holdId: hold.id,
+          guest: guestOf(`late-${outcome}@example.com`),
+          payment: card("tok_mock_1"),
+          acceptTerms: true,
+        },
+      );
+      // Near the hold's end a retry keeps the rooms paymentGraceSeconds more, past the deadline less the stale limit.
+      clock.advance({ minutes: 14 });
+      const result = await retryPayment(
+        { ...late, payments },
+        { bookingId: placed.booking.id, payment: card("tok_mock_2") },
+      );
+      if (result.outcome !== outcome) throw new Error(result.outcome);
+      const deadline = await findPaymentDeadline(late, result.booking.id);
+      if (!deadline) throw new Error("booking has no payment deadline");
+      const lastSend = deadline.getTime() - late.settings.paymentAttemptStaleSeconds * 1000;
+      expect(result.holdExpiresAt.getTime()).toBeGreaterThan(lastSend);
+      // A decline's retry must reach the provider by then; an open action lasts as long as the hold.
+      expect(result.payBefore.getTime()).toBe(outcome === "declined" ? lastSend : result.holdExpiresAt.getTime());
+      const view = await findBooking(late, result.booking.id);
+      if (!view) throw new Error("booking not found");
+      const { guest: _guest, reference: _reference, ...booking } = toPublicBookingView(result.booking);
+      expect(pendingAnswer(view, deadline, late.settings)).toEqual({
+        kind: "result",
+        result: JSON.parse(JSON.stringify({ ...result, booking })),
+      });
     },
   );
 
@@ -204,7 +251,7 @@ describeDb("the booking pages' reads", (database) => {
     const row = await database().db.orm.public.Booking.where({ holdId: hold.id }).select("id").first();
     const view = await findBooking(deps, row?.id);
     if (!view) throw new Error("booking not found");
-    expect(pendingAnswer(view, deps.settings.maxPaymentDeclines)).toEqual({
+    expect(pendingAnswer(view, new Date(0), deps.settings)).toEqual({
       kind: "error",
       code: "PAYMENT_IN_PROGRESS",
       details: { bookingId: view.id },
